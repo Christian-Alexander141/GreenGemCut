@@ -1,0 +1,435 @@
+# GreenGemCut – Projektplan
+
+Stand: 10.12.2026 · Grundlage: [Projektantrag](projektantrag.md) · Status: Entwurf, Grundsatzentscheidungen vom 10.12.2026 eingearbeitet
+
+---
+
+## 1. Kurzfassung und Positionierung
+
+### 1.1 Kurzfassung
+
+Ziel des ersten Entwicklungsabschnitts (MVP) ist eine IntelliJ-basierte Umgebung, in der ein Greencode-Skript geschrieben, geprüft und als 3D-Stein betrachtet werden kann. Lichtsimulation, Maschinenanbindung und eine eigenständige IDE-Distribution folgen danach.
+
+Gegenüber der Phasenfolge im Antrag schlägt dieser Plan drei Weichenstellungen vor:
+
+1. **Kern zuerst, IDE danach.** Parser, Compiler, Geometrie-Engine und Materialdatenbank entstehen als reine Kotlin-Bibliotheken ohne IntelliJ-Abhängigkeit. Sie sind damit ohne IDE testbar und lassen sich später direkt für Kommandozeile, Export und Maschinenschnittstelle wiederverwenden.
+2. **Durchstich vor Breite.** Ein einfacher Stein läuft früh einmal komplett durch Skript → Compiler → Geometrie → 3D. Erst danach wird jede Stufe ausgebaut. Die größten Risiken liegen im Sprachdesign und in der Geometrie, nicht im Editor – die sollen zuerst auf den Tisch.
+3. **Plugin zuerst, eigenständige Anwendung zu Release 1.0.** Bis Release 0.1 läuft GreenGemCut als Plugin in IntelliJ IDEA – der schnellste Weg zu einem funktionierenden Editor. Schleifer sollen aber keine Programmierumgebung installieren müssen: Für Release 1.0 wird daraus eine eigenständige Anwendung auf derselben Codebasis (nach dem Vorbild von Android Studio). Das kostet erheblichen Zusatzaufwand (Build, Branding, Installer, Updates) und folgt deshalb nach dem MVP.
+
+**Team:** Die Entwicklung leistet zunächst eine Person zusammen mit Claude Code als KI-Assistent; perspektivisch wächst das Team auf 2–3 Personen. Die fachliche Prüfung übernimmt der Edelsteinschleifer Alex Schmitt, der nur sehr wenig Zeit hat. Fachwissen erarbeiten wir daher weitgehend selbst, seine Einbindung beschränkt sich auf wenige, gut vorbereitete Termine (Abschnitt 3).
+
+Geschätzter Aufwand bis MVP: **ca. 21–27 Wochen für eine Person in Vollzeit** (Details und Neubewertung in Abschnitt 7).
+
+### 1.2 Positionierung: Open Source und Alternative zu Gem Cut Studio
+
+GreenGemCut ist ein **Open-Source-Projekt** und soll eine freie Alternative zu kommerzieller Schliffdesign-Software wie **Gem Cut Studio** werden. Gem Cut Studio ist nach Angaben aus Fachquellen ein Windows-Programm für rund 99 USD, mit dem Schliffe entworfen und per Lichtsimulation beurteilt werden (vor einer öffentlichen Gegenüberstellung am Herstellerangebot prüfen).
+
+Ein Schleifer wechselt nur, wenn GreenGemCut das Wesentliche ebenfalls kann und darüber hinaus echte Vorteile bietet.
+
+**Was GreenGemCut mindestens können muss:**
+
+- Schliffe entwerfen und in 3D ansehen
+- Druckbares Schliffdiagramm
+- Lichtsimulation zur Beurteilung der Brillanz
+- Einfache Installation ohne Vorkenntnisse
+- Übernahme vorhandener Entwürfe
+
+**Womit GreenGemCut sich abhebt:**
+
+- Frei und quelloffen, keine Lizenzkosten
+- Läuft unter Windows, macOS und Linux
+- Greencode als offener, textbasierter Standard: versionierbar (z. B. mit Git), vergleichbar, einfach weiterzugeben
+- Prüfungen schon beim Schreiben: Syntax, Geometrie, Materialdaten, kritischer Winkel
+- Grundlage für die spätere Ansteuerung von Schleifmaschinen
+
+**Folgerungen für den Plan:**
+
+- Release 0.1 (MVP) beweist das Konzept. Eine echte Alternative ist erst **Release 1.0** mit Schliffdiagramm, Lichtsimulation, Import und eigenständiger Anwendung (Abschnitt 8).
+- Eigenständige Entwicklung: keine Übernahme von Code, Grafiken oder Bedienoberfläche anderer Programme; Import nur über offen dokumentierte Formate.
+- Das Projekt wird von Beginn an öffentlich entwickelt (README, Beitragsanleitung, öffentliche Roadmap), damit Mitentwickler und Schleifer aus der Community einsteigen können.
+
+---
+
+## 2. Umfang des MVP
+
+**Enthalten**
+
+- Sprachspezifikation Greencode 0.1 mit Referenzbeispielen
+- Editor: Dateityp, Syntaxhervorhebung, Fehleranzeige, Autovervollständigung, Vorlagen, Befehlsdokumentation, Strukturansicht
+- Compiler: Syntax- und Semantikprüfung, Geometrieberechnung, Winkel-, Material- und Symmetrieprüfungen
+- Materialdatenbank, mitgeliefert und projektbezogen erweiterbar
+- Schliff-Emulator: 3D-Ansicht, Drehen/Zoomen, Facettenauswahl, Maße und Winkel, Live-Aktualisierung, Variantenvergleich
+- Projektverwaltung: Assistent „Neues Schliffprojekt“ mit Vorlagen
+- Schleifanleitung als Export (Facettentabelle zum Ausdrucken), damit Greencode-Schliffe ohne Maschinenschnittstelle real geschliffen werden können
+- Kommandozeilenwerkzeug zum Prüfen und Exportieren (OBJ/STL/JSON) – fällt durch die Kernarchitektur fast nebenbei ab und dient als Testwerkzeug
+
+**Nicht enthalten (spätere Ausbaustufen, siehe Abschnitt 8)**
+
+- Physikalische Licht- und Materialsimulation
+- Maschinenschnittstelle
+- Eigenständige IDE-Distribution
+- Konkave Schliffe (z. B. mit zylindrischen Schleifscheiben) – das MVP beschränkt sich auf ebene Facetten
+
+---
+
+## 3. Team und fachliche Einbindung
+
+### 3.1 Rollen
+
+| Rolle | Wer | Aufgaben |
+|---|---|---|
+| Projektverantwortung & Entwicklung | Projektinhaber | Entscheidungen, Prioritäten, Entwicklung, Review aller Ergebnisse, Kontakt zum Fachexperten |
+| KI-Assistent | Claude Code | Code und Tests, Entwürfe für Spezifikation und Dokumentation, Fachrecherche, Vorbereitung der Unterlagen für Fachtermine |
+| Fachexperte Edelsteinschliff | Alex Schmitt | Prüfung von Sprache, Referenzschliffen und Prüfregeln; Praxistest am Schleifgerät |
+| Weitere Entwickler (perspektivisch 1–2) | offen | siehe 3.3 |
+
+Ergebnisse des KI-Assistenten werden vom Projektverantwortlichen geprüft, bevor sie übernommen werden; Tests sind dafür Pflicht.
+
+### 3.2 Fachliche Einbindung bei wenig Zeit
+
+Grundsatz: **Wir erarbeiten das Fachwissen selbst, Alex Schmitt prüft und korrigiert.** Quellen sind Fachliteratur zum Facettenschliff, veröffentlichte Schliffdiagramme und Materialtabellen. Fragen an ihn sammeln wir laufend in `docs/fachfragen.md` und stellen sie gebündelt, statt ihn einzeln anzusprechen. Zu jedem Termin gibt es vorbereitete Unterlagen und konkrete Fragen; wo möglich läuft die Prüfung asynchron (Unterlagen schicken, Rückmeldung wenn er Zeit hat).
+
+| Termin | Zeitpunkt | Dauer | Inhalt | Vorbereitung durch uns |
+|---|---|---|---|---|
+| F1 – Arbeitsweise | M1, erste Woche | ca. 1–2 h | Wie er arbeitet, welche Maschine und Teilscheibe, wie er Schliffe dokumentiert, typische Fehler | Fragenkatalog |
+| F2 – Sprachentwurf | Ende M1 | ca. 1 h | Liest Syntaxentwurf und 2–3 Referenzschliffe: verständlich, eindeutig, vollständig? | Spezifikationsentwurf, Referenzskripte, Ansichten der Steine |
+| F3 – Prüfregeln | Ende M3 | ca. 1 h, gern asynchron | Sind die Warnungen sinnvoll, fehlen Prüfungen, stimmen die Grenzwerte? | Liste aller Meldungen mit Beispielen |
+| F4 – Praxistest | M6 | ein Schliff, nach seinem Zeitplan | Schleift einen Stein nach Greencode-Schleifanleitung und meldet Abweichungen | Gedruckte Schleifanleitung, Material abgestimmt |
+
+Gesamtbedarf: ca. 4–5 Stunden plus ein Praxisschliff. Den Termin für F4 vereinbaren wir frühzeitig, spätestens zu Beginn von M5.
+
+### 3.3 Wachstum auf 2–3 Personen
+
+Die Modulgrenzen erlauben eine saubere Aufteilung. Ein sinnvoller Einstiegszeitpunkt ist ab M3, wenn die Kern-Schnittstellen stehen:
+
+- **Person 2:** Schliff-Emulator (`emulator-web` und Toolfenster) parallel zur IDE-Integration
+- **Person 3:** Geometrie und Prüfregeln oder Referenzschliffe, Tests und Dokumentation
+
+Als Open-Source-Projekt können Mitentwickler auch aus der Community kommen – ebenso Schleifer, die ab Release 0.1 testen und damit Alex Schmitt entlasten. Damit der Einstieg leichtfällt, werden Architekturentscheidungen (ADRs), Spezifikation, CI und eine Beitragsanleitung von Anfang an gepflegt.
+
+---
+
+## 4. Fachliches Grundmodell
+
+Greencode sollte die Begriffe abbilden, mit denen Facettenschleifer heute schon arbeiten (Schliffdiagramme), statt neue zu erfinden. Das senkt die Einstiegshürde und erleichtert die spätere Maschinenanbindung, weil Facettiermaschinen mit denselben Größen arbeiten.
+
+| Begriff | Bedeutung im Modell |
+|---|---|
+| Teilscheibe (Index Gear) | Rasterung der Drehposition, üblich sind 96, 120, 80, 72 oder 64 Teilungen |
+| Index | Drehposition einer Facette auf der Teilscheibe |
+| Winkel | Neigung der Facette gegen die Rondistebene (0° = Tafel, 90° = Rondiste) |
+| Etage | Gruppe zusammengehöriger Facetten: Pavillon, Rondiste, Krone, Tafel |
+| Schnittvorgabe | Wie tief geschliffen wird: bis zum Mittelpunkt, bis zum Treffpunkt mit bereits geschliffenen Facetten, oder auf feste Tiefe/Größe |
+| Symmetrie | n-zählige Drehsymmetrie, optional gespiegelt; erzeugt aus einem Index alle symmetrischen Positionen |
+| Reihenfolge | Schleifreihenfolge – Treffpunkte beziehen sich immer auf bereits geschliffene Facetten |
+
+**Geometrie:** Jede Facette ist eine Ebene, die alles auf ihrer Außenseite vom Stein abträgt. Der fertige Stein ist damit der Schnitt aller Halbräume, also ein konvexes Polyeder. Das hält die Geometrie-Engine überschaubar: Rohkörper anlegen, nacheinander mit Ebenen beschneiden; bei Treffpunkt-Vorgaben wird die Ebenentiefe so bestimmt, dass die Ebene durch den gemeinsamen Punkt der referenzierten Facetten läuft.
+
+**Materialparameter (Startumfang):**
+
+| Parameter | Verwendung |
+|---|---|
+| Brechungsindex n | Kritischer Winkel = arcsin(1/n), Grundlage der Winkelprüfung |
+| Dispersion | Später: Feuer/Lichtsimulation |
+| Doppelbrechung | Hinweis zur Orientierung des Rohsteins |
+| Härte (Mohs) | Hinweise zu Schleif- und Poliermitteln |
+| Spaltbarkeit | Warnung, wenn eine Facette nahezu parallel zu einer Spaltebene liegt |
+| Dichte | Gewicht in Karat aus dem berechneten Volumen |
+| Empfohlene Winkelbereiche | Erfahrungswerte für Pavillon und Krone, Grundlage für Warnungen |
+
+Beispiel: Quarz hat n ≈ 1,544 und damit einen kritischen Winkel von ≈ 40,4°. Liegt der Pavillonwinkel darunter, tritt Licht durch den Pavillon aus und der Stein wirkt in der Mitte „leer“ (Fenster) – der Compiler meldet eine Warnung.
+
+Startdatensatz: ca. 10–12 gängige Schleifmaterialien (u. a. Quarz, Beryll, Korund, Topas, Turmalin, Granat, Spinell, Peridot, Zirkon, Diamant, Zirkonia). Die Werte stammen aus Fachliteratur und werden bei F3 stichprobenartig geprüft.
+
+---
+
+## 5. Greencode – erster Syntaxentwurf
+
+Der folgende Entwurf dient als Diskussionsgrundlage für Meilenstein M1. Die Winkel sind Platzhalter, kein geprüfter Schliff.
+
+```text
+greencode 0.1
+
+stone "Beispiel Rundschliff" {
+    material  quartz
+    gear      96
+    symmetry  8 mirror
+    size      10.0 mm                         // Rondistendurchmesser
+
+    pavilion {
+        P1  angle 43.00  index 96   cut center      // Hauptfacetten bis zur Mitte
+        G1  angle 90.00  index 96   girdle          // Rondiste, legt den Umriss fest
+        P2  angle 42.00  index 3    meet P1, G1     // gespiegelt: 3, 9, 15 … 93
+    }
+
+    crown {
+        C1  angle 37.00  index 96   meet G1
+        C2  angle 25.00  index 6    meet C1
+        T   table                   ratio 55 %
+    }
+}
+```
+
+Mit `gear 96` und `symmetry 8 mirror` wird `index 96` automatisch zu 96, 12, 24 … 84 erweitert; `index 3` wird gespiegelt zu 3, 9, 15 … 93. Der Schleifer schreibt also nur die Grundposition, der Compiler erzeugt alle Facetten und prüft, ob die Angaben zur Symmetrie passen.
+
+Grundsätze für das Sprachdesign:
+
+- Eine Facettengruppe pro Zeile, die Reihenfolge im Skript ist die Schleifreihenfolge.
+- Alle Größen tragen Einheiten (`°`, `mm`, `%`), Standardwerte werden im Projekt festgelegt.
+- Schlüsselwörter auf Englisch, damit Greencode international als Austauschformat taugt (entschieden, siehe Abschnitt 12).
+- Die Sprache ist versioniert (`greencode 0.1`), damit ältere Skripte eindeutig interpretierbar bleiben.
+
+---
+
+## 6. Architektur
+
+### 6.1 Datenfluss
+
+```text
+ Greencode-Datei (.grcode)
+       │
+       ▼
+ Lexer / Parser ──► AST (mit Quellpositionen)
+                         │
+                         ▼
+             Semantik: Namensauflösung, Symmetrie-Expansion, Reihenfolge
+                         │
+ Materialdatenbank ──►   ▼
+             Schliffmodell + Plausibilitätsprüfungen
+                         │
+                         ▼
+             Geometrie-Engine (konvexes Polyeder, Maße, Winkel)
+                         │
+      ┌──────────────────┼──────────────────┬──────────────────┬───────────────────┐
+      ▼                  ▼                  ▼                  ▼                   ▼
+ Diagnosen im      3D-Emulator         Export             Schleifanleitung    (später)
+ Editor            (JCEF + three.js)   OBJ / STL / JSON   (Facettentabelle)   Maschinenschnittstelle
+```
+
+### 6.2 Module
+
+Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der IntelliJ-Plattform ab.**
+
+| Modul | Inhalt | Hängt ab von |
+|---|---|---|
+| `greencode-lang` | Lexer, Parser, AST mit Quellpositionen, Diagnose-Modell | – |
+| `gem-geometry` | Vektoren, Ebenen, konvexes Polyeder, Ebenenschnitt, Treffpunkt-Berechnung, Messungen (Winkel, Maße, Volumen) | – |
+| `gem-materials` | Materialschema, mitgelieferte Daten (JSON), Laden projekteigener Materialien | – |
+| `greencode-compiler` | Namensauflösung, Symmetrie-Expansion, Schliffmodell, alle Plausibilitätsprüfungen, Schleifanleitung | lang, geometry, materials |
+| `greencode-cli` | `greencode check <datei>`, `greencode build <datei> --export obj\|stl\|json\|anleitung` | compiler |
+| `intellij-plugin` | Dateityp, Highlighting, PSI, Fehleranzeige, Vervollständigung, Doku, Vorlagen, Projekt-Assistent, Emulator-Toolfenster | compiler |
+| `emulator-web` | three.js-Viewer, wird vom Plugin über JCEF eingebettet | – |
+
+### 6.3 Technische Entscheidungen (Empfehlung)
+
+| Thema | Empfehlung | Begründung |
+|---|---|---|
+| Sprache & Build | Kotlin, Gradle (Kotlin DSL), IntelliJ Platform Gradle Plugin 2.x | Standardweg für IntelliJ-Plugins; Kotlin passt zum Ökosystem |
+| Zielplattform | IntelliJ IDEA (aktuelle Version beim Setup fixieren), JDK gemäß Plattformvorgabe | Stabile, quelloffene Basis; Version fixieren schützt vor API-Brüchen |
+| Parser | Handgeschriebener Parser in `greencode-lang` als Referenz; im Plugin PSI über Grammar-Kit, tiefere Prüfungen über den Compiler (`ExternalAnnotator`) | IntelliJ braucht eigene PSI-Bäume für Editorfunktionen, der Compiler muss ohne IntelliJ laufen. Greencode ist klein und zeilenorientiert, die doppelte Grammatik ist daher günstig; ein gemeinsamer Testkorpus stellt sicher, dass beide dieselbe Sprache akzeptieren. Alternative: eine ANTLR-Grammatik für beides (eine Quelle, aber schwächere Fehlertoleranz im Editor). |
+| 3D-Darstellung | JCEF (in IntelliJ eingebautes Chromium) mit three.js; Geometrie als JSON | WebGL ist ausgereift, JCEF ist Teil der JetBrains Runtime, und die spätere Lichtsimulation kann als WebGL-Shader im selben Viewer laufen. Rückfallebene, wenn JCEF nicht verfügbar ist: Export und externer Viewer. |
+| Numerik | `double` mit zentralem Toleranzkonzept | Exakte Arithmetik ist für Facettengeometrie unnötig; entscheidend ist, dass Grenzfälle (Treffpunkt knapp verfehlt) als Diagnose gemeldet statt still falsch berechnet werden |
+| Materialdaten | JSON-Dateien mit Schema, im Plugin mitgeliefert, pro Projekt ergänzbar | Einfach zu pflegen und zu versionieren, keine Datenbank-Infrastruktur nötig |
+| Texte und Meldungen | Über Message-Bundles von Anfang an übersetzbar | Ermöglicht Deutsch und Englisch ohne Umbau (Sprachwahl siehe Abschnitt 12) |
+
+### 6.4 Aufbau eines Schliffprojekts (Entwurf)
+
+```text
+MeinSchliffprojekt/
+├── greengemcut.toml        # Projekteinstellungen: Standard-Teilscheibe, Einheiten, Toleranzen
+├── cuts/
+│   ├── rundschliff.grcode
+│   └── oval-variante.grcode
+├── materials/              # optionale eigene Materialien
+│   └── turmalin-rot.json
+└── out/                    # Exporte (OBJ/STL/JSON, Schleifanleitungen, später Maschinendaten)
+```
+
+---
+
+## 7. Meilensteine
+
+Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezifikation und Geometrie kommen vor dem Editor-Komfort.
+
+**Zur Schätzung:** Der Aufwand gilt für eine Person in Vollzeit. Wie stark die Unterstützung durch den KI-Assistenten und die tatsächlich verfügbare Zeit den Zeitplan verändern, bewerten wir nach M2 anhand des echten Fortschritts neu. Kommt eine zweite Person ab M3 dazu, können M4 und M5 parallel laufen (MVP dann ca. 15–19 Wochen).
+
+| # | Meilenstein | Antrag | Fachtermin | Aufwand |
+|---|---|---|---|---|
+| M0 | Projektgrundlage | – | – | 1 Woche |
+| M1 | Konzeption & Spezifikation | Phase 1 | F1, F2 | 2–3 Wochen |
+| M2 | Durchstich (Skript bis 3D) | Teile von 3 + 4 | – | 3–4 Wochen |
+| M3 | Compiler & Validierung | Phase 3 | F3 | 4–5 Wochen |
+| M4 | IDE-Integration | Phase 2 | – | 4–5 Wochen |
+| M5 | Schliff-Emulator | Phase 4 | F4 terminieren | 4–5 Wochen |
+| M6 | Erprobung & Release 0.1 | Phase 5 | F4 | 3–4 Wochen |
+| | **Summe MVP** | | | **21–27 Wochen** |
+
+### M0 – Projektgrundlage (1 Woche)
+
+- Gradle-Multimodulprojekt mit den Modulen aus 6.2 (zunächst leer)
+- CI mit GitHub Actions: Build und Tests bei jedem Push
+- Codestil (ktlint oder detekt), Branch- und Review-Regeln, Issue-Board mit den Meilensteinen
+- Open-Source-Grundlagen: README mit Projektziel, Beitragsanleitung (`CONTRIBUTING.md`), Verhaltenskodex, Issue-Vorlagen, öffentliche Roadmap als GitHub-Milestones
+- **Abnahme:** `./gradlew build` läuft in CI grün; ein leeres Plugin startet in der Sandbox-IDE (`./gradlew runIde`).
+
+### M1 – Konzeption & Spezifikation (2–3 Wochen)
+
+- Fachrecherche: Schliffdiagramm-Konventionen, Facettiermaschinen und Teilscheiben, Materialdaten
+- F1 mit Alex Schmitt: Arbeitsweise, Maschine, Dokumentation, typische Fehler
+- Sprachspezifikation Greencode 0.1 in `docs/spec/`: Syntax, Semantik der Schnittvorgaben, Symmetrie, Reihenfolge, Einheiten
+- Fünf Referenzschliffe von Hand in Greencode, aus klassischen bzw. frei verfügbaren Schliffen: z. B. einfacher Rundschliff, Rundbrillant, Treppenschliff (Smaragdschliff), Oval, Kissen
+- Materialschema und Startdatensatz
+- Architekturentscheidungen als kurze Entscheidungsprotokolle (ADRs) in `docs/adr/`
+- F2 mit Alex Schmitt: Prüfung von Spezifikationsentwurf und Referenzskripten
+- **Abnahme:** Alex Schmitt bestätigt nach F2, dass die Referenzskripte verständlich sind und den Schliff eindeutig beschreiben.
+
+### M2 – Durchstich (3–4 Wochen)
+
+- Parser für eine Teilmenge: `stone`, `material`, `gear`, `symmetry`, Facetten mit `angle`, `index`, `cut center` / `meet` / fester Tiefe
+- Geometrie-Engine: Rohkörper, Ebenenschnitt, Treffpunkt-Berechnung, Grundmaße
+- CLI: `greencode build rundschliff.grcode --export obj`
+- Minimaler three.js-Viewer, zunächst eigenständig im Browser
+- **Abnahme:** Der einfache Rundschliff läuft vom Skript bis zur 3D-Ansicht; Facettenzahl und Hauptmaße stimmen mit einer Handrechnung überein.
+- **Danach:** Zeitplan anhand des tatsächlichen Fortschritts neu schätzen.
+
+### M3 – Compiler & Validierung (4–5 Wochen)
+
+- Vollständiger Parser für Greencode 0.1 mit Fehlertoleranz und genauen Positionsangaben
+- Semantik: Auflösung der Treffpunkt-Referenzen, Symmetrie-Expansion, Prüfung der Reihenfolge
+- Plausibilitätsprüfungen:
+  - Wertebereiche: Winkel 0–90°, Index innerhalb der Teilscheibe, Symmetrie teilt die Teilscheibe
+  - Symmetriefehler: Indexangaben passen nicht zur gewählten Symmetrie
+  - Treffpunkt nicht erreichbar oder nicht eindeutig
+  - Facette wird durch spätere Facetten vollständig abgetragen
+  - Facette ohne Wirkung (trägt nichts ab)
+  - Pavillonwinkel unter dem kritischen Winkel des Materials
+  - Facette nahezu parallel zu einer Spaltebene
+  - Proportionen außerhalb üblicher Bereiche (z. B. Tafelgröße, Kronenhöhe, Pavillontiefe)
+- Materialdatenbank angebunden, projekteigene Materialien ladbar
+- Jede Meldung hat einen Code (z. B. `GC-E012`), einen verständlichen Text, die Position im Skript und wenn möglich einen Behebungshinweis
+- F3 mit Alex Schmitt: Prüfregeln und Grenzwerte
+- **Abnahme:** Alle Referenzschliffe kompilieren ohne Fehler; für jede Meldung existiert mindestens ein Testfall, der sie auslöst, und einer, der sie nicht auslöst.
+
+### M4 – IDE-Integration (4–5 Wochen)
+
+- Dateityp `.grcode` mit Symbol, Lexer, Syntaxhervorhebung, einstellbares Farbschema
+- PSI-Parser, Strukturansicht (Etagen und Facetten), Klammer- und Kommentarunterstützung
+- Fehler und Warnungen des Compilers direkt im Editor
+- Autovervollständigung: Befehle, Facettennamen bei `meet`, Materialien
+- Schnelldokumentation (Strg+Q) für Befehle und Materialien
+- Datei- und Live-Vorlagen für Standardschliffe
+- Projekt-Assistent „Neues Schliffprojekt“
+- **Abnahme:** Ein Referenzschliff lässt sich im Editor neu schreiben; Fehler erscheinen beim Tippen an der richtigen Stelle.
+
+### M5 – Schliff-Emulator (4–5 Wochen)
+
+- Toolfenster mit JCEF und dem three.js-Viewer aus M2
+- Drehen, Zoomen, Standardansichten (Krone, Pavillon, Seite)
+- Facette anklicken → Name, Winkel, Index, Fläche; Sprung zur Zeile im Skript und umgekehrt
+- Bemaßung: Länge, Breite, Höhe, Kronenhöhe, Pavillontiefe, Tafelgröße, Verhältnisse, Volumen und Gewicht in Karat
+- Live-Aktualisierung nach Änderungen am Skript
+- Variantenvergleich: zwei Skripte oder Parametersätze nebeneinander
+- Termin für den Praxistest F4 mit Alex Schmitt vereinbaren
+- **Abnahme:** Eine Winkeländerung im Editor ist in weniger als einer Sekunde im 3D-Modell sichtbar.
+
+### M6 – Erprobung & Release 0.1 (3–4 Wochen)
+
+- Schleifanleitung exportieren: Facettentabelle mit Reihenfolge, Index-Positionen, Winkeln und Schnittvorgaben, druckbar (HTML/PDF)
+- Referenzschliffe gegen bekannte Werte prüfen (Maße, Winkel, Facettenzahl)
+- F4 Praxistest: Alex Schmitt schleift einen Stein nach Greencode-Schleifanleitung
+- Meldungstexte und Bedienung anhand der Rückmeldungen überarbeiten
+- Benutzerhandbuch und Sprachreferenz
+- Release 0.1 als Plugin (ZIP, optional JetBrains Marketplace)
+- **Abnahme:** Kriterien aus Abschnitt 9.
+
+---
+
+## 8. Nach dem MVP – Ausbaustufen
+
+| Stufe | Inhalt |
+|---|---|
+| A1 – Vollständiges Schliffdiagramm | Ausbau der Schleifanleitung zum Schliffdiagramm mit Ansichten von Krone, Pavillon und Seite, wie Schleifer es von Papierdiagrammen kennen. Kandidat für Release 0.2. |
+| A2 – Import bestehender Formate | Import gängiger Schliffdiagramm-Formate (z. B. GemCAD-ASC), um vorhandene Entwürfe zu übernehmen und als zusätzliche Testdaten zu nutzen |
+| A3 – Eigenständige IDE | Eigene Distribution auf Basis von IntelliJ Community: Branding, nur relevante Plugins, Installer, Update-Kanal |
+| A4 – Licht- und Materialsimulation | Raytracing mit Brechung, Totalreflexion und Dispersion; Kennzahlen wie Lichtrückgabe; Darstellung im bestehenden WebGL-Viewer |
+| A5 – Maschinenschnittstelle (Antrag Phase 6) | Zuerst ein maschinenneutrales Format für die Schleifsequenz (Facette, Index, Winkel, Zieltiefe bzw. Treffpunkt, Reihenfolge); danach Treiber je Steuerung, Statusrückmeldung und Fortschritt. Startet mit einer Marktübersicht verfügbarer Maschinen und Protokolle. |
+
+**Release 1.0 – „echte Alternative“:** Release 1.0 ist erreicht, wenn ein Schleifer GreenGemCut im Alltag statt Gem Cut Studio nutzen kann. Dafür sind nach dem MVP A1 bis A4 nötig, empfohlen in der Reihenfolge A1 → A3 → A4 → A2: Das Schliffdiagramm ist klein und sofort nützlich, die eigenständige Anwendung senkt die Einstiegshürde, die Lichtsimulation ist der größte Brocken. A5 folgt nach Release 1.0. Den Aufwand für A1–A4 schätzen wir nach Release 0.1 auf Basis der dann bekannten Geschwindigkeit.
+
+---
+
+## 9. Abnahmekriterien MVP
+
+Abgeleitet aus Abschnitt 9 des Antrags:
+
+1. Ein Schliffprojekt lässt sich anlegen; `.grcode`-Dateien werden mit Hervorhebung, Vervollständigung und Dokumentation bearbeitet.
+2. Syntax- und Plausibilitätsfehler erscheinen an der richtigen Stelle im Skript.
+3. Die fünf Referenzschliffe kompilieren und werden korrekt in 3D dargestellt (Maßabweichung zu den Referenzwerten unterhalb einer in M1 festgelegten Toleranz).
+4. Die Prüfung auf den kritischen Winkel funktioniert für alle Materialien der Datenbank.
+5. Facetten, Maße und Winkel lassen sich im Emulator abfragen.
+6. Alex Schmitt hat mindestens einen Stein nach Greencode-Schleifanleitung real geschliffen und bestätigt, dass die Anleitung den Schliff eindeutig und reproduzierbar beschreibt.
+
+---
+
+## 10. Qualitätssicherung
+
+| Bereich | Vorgehen |
+|---|---|
+| Parser | Golden-File-Tests: Skript → erwarteter AST bzw. erwartete Meldungen; gemeinsamer Korpus für Kern- und PSI-Parser |
+| Geometrie | Invarianten bei jedem Test: Eulersche Polyederformel (E − K + F = 2), Volumen > 0, alle Ecken liegen in allen Halbräumen, Ergebnis ist symmetrisch wie angegeben; dazu Referenzwerte bekannter Schliffe |
+| Compiler | Je Meldung ein auslösender und ein nicht auslösender Testfall |
+| Plugin | IntelliJ-Testframework für Parsing, Hervorhebung und Vervollständigung; Plugin Verifier gegen die Ziel-IDE-Versionen in CI |
+| KI-erstellter Code | Review durch den Projektverantwortlichen vor Übernahme; keine Änderung ohne Tests |
+| Fachlich | Prüfung durch Alex Schmitt in F2–F4 |
+
+---
+
+## 11. Risiken
+
+| Risiko | Folge | Gegenmaßnahme |
+|---|---|---|
+| Fachexperte hat kaum Zeit | Fachliche Prüfung verzögert sich oder fällt aus | Fachwissen selbst erarbeiten; Termine bündeln und vorbereiten; asynchrone Prüfung; Praxistest früh terminieren (Abschnitt 3.2) |
+| Sprache spiegelt nur die Arbeitsweise eines Schleifers | Geringe Akzeptanz bei anderen Schleifern | An veröffentlichten Schliffdiagramm-Konventionen orientieren; nach Release 0.1 Rückmeldung aus der Schleifer-Community einholen |
+| Ein-Personen-Team | Engpass, Wissen an einer Stelle | ADRs, Spezifikation und CI von Anfang an; Einstieg weiterer Personen ab M3 vorbereitet; Beiträge aus der Community durch öffentliche Entwicklung (Abschnitt 3.3) |
+| Funktionsumfang reicht nicht für einen Umstieg von Gem Cut Studio | Geringe Nutzung | Klares Release-1.0-Ziel (Abschnitt 8); Funktionsvergleich pflegen; früh Rückmeldung von Umsteigern einholen |
+| Rechtliche Konflikte mit kommerziellen Anbietern | Unterlassungsforderungen, Imageschaden | Eigenständige Entwicklung ohne Übernahme von Code, Grafiken oder Oberflächen; kein Reverse Engineering; fremde Produktnamen nur zur sachlichen Beschreibung |
+| Geometrische Sonderfälle (Treffpunkt nicht eindeutig, numerische Grenzfälle) | Falsche Modelle | Toleranzkonzept, Invarianten-Tests, klare Meldung statt stiller Fehlberechnung |
+| Komplexität und API-Änderungen der IntelliJ-Plattform | Mehraufwand | Kern unabhängig von IntelliJ, Plattformversion fixieren, Plugin Verifier in CI |
+| JCEF in manchen Umgebungen nicht verfügbar | Kein 3D in der IDE | Verfügbarkeit prüfen, Rückfall auf Export und externen Viewer |
+| Aufwand einer eigenen IDE-Distribution unterschätzt | Verzögerung des MVP | Bewusst nach dem MVP (A3) |
+| AGPL-3.0 des Repositorys schreckt Maschinenhersteller von der Übernahme als Standard ab | Geringere Verbreitung | Sprachspezifikation getrennt unter CC BY 4.0 veröffentlichen (entschieden) |
+
+---
+
+## 12. Entscheidungen
+
+### Getroffen (10.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Projektname | GreenGemCut |
+| Projektform | Open Source |
+| Lizenzen | Software unter AGPL-3.0; Sprachspezifikation Greencode getrennt unter CC BY 4.0 |
+| Positionierung | Freie Alternative zu kommerzieller Schliffdesign-Software wie Gem Cut Studio |
+| Dateiendung der Greencode-Skripte | `.grcode` |
+| Schlüsselwörter | Englisch |
+| Team | Eine Person mit KI-Assistent, perspektivisch 2–3 Personen |
+| Fachexperte | Alex Schmitt (Edelsteinschleifer), zeitlich stark begrenzt; Nennung im öffentlichen Plan ist abgestimmt |
+
+### Noch offen
+
+| Frage | Vorschlag | Bis |
+|---|---|---|
+| Sprache von Meldungen und Dokumentation | Zunächst Deutsch, Englisch vor einer öffentlichen Veröffentlichung | M1 |
+| Ziel-Version der IntelliJ-Plattform | Aktuelle stabile Version beim Start von M0 | M0 |
+| Zeitplan in Kalenderwochen | Nach M2 anhand des tatsächlichen Fortschritts festlegen | Ende M2 |
+
+---
+
+## 13. Nächste Schritte
+
+1. M0 umsetzen: Gradle-Grundgerüst mit Modulen, CI, leeres Plugin.
+2. Fragenkatalog für F1 vorbereiten und Termin mit Alex Schmitt vereinbaren.
+3. `docs/fachfragen.md` als laufende Fragenliste anlegen.
+4. Spezifikationsentwurf Greencode 0.1 in `docs/spec/` beginnen, ausgehend vom Entwurf in Abschnitt 5.
+5. Funktionsvergleich mit Gem Cut Studio in `docs/funktionsvergleich.md` anlegen – aus Herstellerangaben und, falls verfügbar, einer Testversion – als Grundlage für das Release-1.0-Ziel.

@@ -12,4 +12,24 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
+
+    <resource-bundle>messages.GreenGemCutBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="Greencode"
+                  implementationClass="org.greengemcut.plugin.GreencodeFileType"
+                  fieldName="INSTANCE"
+                  extensions="grcode"/>
+
+        <!-- Gem emulator: 3D view of the stone described by the Greencode file in the editor -->
+        <toolWindow id="GreenGemCut.Emulator"
+                    anchor="right"
+                    icon="/icons/emulator.svg"
+                    factoryClass="org.greengemcut.plugin.emulator.GemToolWindowFactory"/>
+    </extensions>
+
+    <projectListeners>
+        <listener class="org.greengemcut.plugin.emulator.OpenEmulatorOnGreencodeFile"
+                  topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    </projectListeners>
 </idea-plugin>

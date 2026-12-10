@@ -11,6 +11,7 @@ Hier halten wir wichtige Entscheidungen kurz fest: was entschieden wurde, warum,
 | [0005](0005-geometriemodell-und-schnittvorgaben.md) | Geometriemodell (konvexes Polyeder) und Semantik der Schnittvorgaben | angenommen, F2 ausstehend |
 | [0006](0006-viewer-im-browser.md) | 3D-Viewer als eigenständige Webseite mit three.js | angenommen |
 | [0007](0007-eigene-ide-auf-intellij-platform.md) | Eigene IDE auf Basis der IntelliJ Platform, Installer `.deb` und `.exe` | angenommen |
+| [0008](0008-3d-ansicht-mit-eigenem-renderer.md) | 3D-Ansicht in der IDE mit eigenem Java2D-Renderer | angenommen |
 
 ## Vorlage für neue ADRs
 

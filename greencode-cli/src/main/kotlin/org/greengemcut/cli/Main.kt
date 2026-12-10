@@ -10,11 +10,13 @@ import org.greengemcut.lang.GreencodeLanguage
 import org.greengemcut.lang.Severity
 import org.greengemcut.lang.SourceFile
 import org.greengemcut.lang.format
+import org.greengemcut.viewer.GemImages
 import java.io.IOException
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
+import javax.imageio.ImageIO
 import kotlin.io.path.absolute
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
@@ -111,7 +113,7 @@ class GreencodeCli(
             null
         ) {
             return usageError(
-                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,obj,stl,json] [--out <verzeichnis>]",
+                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,json,obj,stl,png] [--out <verzeichnis>]",
             )
         }
         if (formats.isEmpty()) formats += ExportFormat.HTML
@@ -128,14 +130,13 @@ class GreencodeCli(
             directory.createDirectories()
             for (format in formats) {
                 val target = directory.resolve("$baseName.${format.extension}")
-                val content =
-                    when (format) {
-                        ExportFormat.HTML -> HtmlExport.write(gem)
-                        ExportFormat.JSON -> JsonExport.write(gem)
-                        ExportFormat.OBJ -> ObjExport.write(gem)
-                        ExportFormat.STL -> StlExport.write(gem)
-                    }
-                target.writeText(content)
+                when (format) {
+                    ExportFormat.HTML -> target.writeText(HtmlExport.write(gem))
+                    ExportFormat.JSON -> target.writeText(JsonExport.write(gem))
+                    ExportFormat.OBJ -> target.writeText(ObjExport.write(gem))
+                    ExportFormat.STL -> target.writeText(StlExport.write(gem))
+                    ExportFormat.PNG -> ImageIO.write(GemImages.overview(gem), "png", target.toFile())
+                }
                 out.println("Geschrieben: $target")
             }
             EXIT_OK
@@ -182,7 +183,7 @@ class GreencodeCli(
         Befehle:
           check <datei>                 Greencode-Skript prüfen
           build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
-            --export, -e <formate>      html, json, obj, stl (kommagetrennt; Standard: html)
+            --export, -e <formate>      html, json, obj, stl, png (kommagetrennt; Standard: html)
             --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
 
         Optionen:
@@ -190,7 +191,8 @@ class GreencodeCli(
           --version                     Version anzeigen
 
         Greencode-Dateien haben die Endung .${GreencodeLanguage.FILE_EXTENSION}.
-        Die HTML-Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen.
+        Die HTML-Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen;
+        das PNG-Bild zeigt Krone, Seite, Pavillon und Perspektive.
         """.trimIndent()
 
     companion object {
@@ -208,6 +210,9 @@ enum class ExportFormat(
     JSON("json"),
     OBJ("obj"),
     STL("stl"),
+
+    /** Picture with the four standard views (crown, side, pavilion, perspective). */
+    PNG("png"),
     ;
 
     companion object {

@@ -27,6 +27,7 @@ include(
     "gem-geometry",
     "gem-materials",
     "greencode-compiler",
+    "gem-viewer",
     "greencode-cli",
 )
 

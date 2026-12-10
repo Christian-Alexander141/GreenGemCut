@@ -60,4 +60,4 @@ Gewählt wurde der dritte Weg, obwohl er am aufwendigsten ist.
 - **ADR 0002** ist damit ersetzt: Die eigenständige Anwendung kommt nicht erst zu Release 1.0, sondern ist ab jetzt die Auslieferungsform. Die Regel daraus gilt weiter: Das Plugin hängt nur von `com.intellij.modules.platform` ab.
 - **ADR 0006** (Viewer im Browser) gilt weiter für den Export einzelner Steine als HTML-Datei.
   - Die 3D-Ansicht **in der IDE** soll sich wie ein normales Werkzeugfenster verhalten, nicht wie eine Webseite.
-  - Offen ist, ob dafür der mitgelieferte Browser-Baustein der Plattform (JCEF) mit lokal mitgeliefertem three.js genutzt wird oder ein eigener Java-Renderer. Das entscheiden wir in M5.
+  - Offen war, ob dafür der mitgelieferte Browser-Baustein der Plattform (JCEF) mit lokal mitgeliefertem three.js genutzt wird oder ein eigener Java-Renderer. Entschieden in [ADR 0008](0008-3d-ansicht-mit-eigenem-renderer.md): eigener Renderer.

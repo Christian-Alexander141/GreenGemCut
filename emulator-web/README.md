@@ -1,6 +1,6 @@
 # emulator-web
 
-3D-Ansicht des Schliff-Emulators auf Basis von [three.js](https://threejs.org/). Der Viewer läuft eigenständig im Browser und wird in Meilenstein M5 über JCEF in das Toolfenster des Plugins eingebettet. Hintergründe: [ADR 0006](../docs/adr/0006-viewer-im-browser.md).
+3D-Ansicht des Schliff-Emulators auf Basis von [three.js](https://threejs.org/). Der Viewer läuft eigenständig im Browser und dient dem HTML-Export einzelner Steine. In der IDE zeichnet das Modul [`gem-viewer`](../gem-viewer) den Stein selbst. Hintergründe: [ADR 0006](../docs/adr/0006-viewer-im-browser.md) und [ADR 0008](../docs/adr/0008-3d-ansicht-mit-eigenem-renderer.md).
 
 ## Benutzen
 

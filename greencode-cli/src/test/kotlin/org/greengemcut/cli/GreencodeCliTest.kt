@@ -5,12 +5,14 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Path
+import javax.imageio.ImageIO
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class GreencodeCliTest {
@@ -130,6 +132,16 @@ class GreencodeCliTest {
         for (extension in listOf("json", "obj", "stl")) assertTrue(target.resolve("probe.$extension").exists(), extension)
         assertFalse(target.resolve("probe.html").exists())
         assertTrue(target.resolve("probe.json").readText().contains("\"format\": \"greengemcut-gem\""))
+    }
+
+    @Test
+    fun `build exports a picture with the four views`() {
+        val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "png"))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        val image = assertNotNull(ImageIO.read(directory.resolve("probe.png").toFile()), "PNG not readable")
+        assertEquals(960, image.width)
+        assertEquals(960, image.height)
     }
 
     @Test

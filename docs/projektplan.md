@@ -102,7 +102,7 @@ Gesamtbedarf: ca. 4–5 Stunden plus ein Praxisschliff. Den Termin für F4 verei
 
 Die Modulgrenzen erlauben eine saubere Aufteilung. Ein sinnvoller Einstiegszeitpunkt ist ab M3, wenn die Kern-Schnittstellen stehen:
 
-- **Person 2:** Schliff-Emulator (`emulator-web` und Toolfenster) parallel zur IDE-Integration
+- **Person 2:** Schliff-Emulator (`gem-viewer` und Toolfenster) parallel zur IDE-Integration
 - **Person 3:** Geometrie und Prüfregeln oder Referenzschliffe, Tests und Dokumentation
 
 Als Open-Source-Projekt können Mitentwickler auch aus der Community kommen – ebenso Schleifer, die ab Release 0.1 testen und damit Alex Schmitt entlasten. Damit der Einstieg leichtfällt, werden Architekturentscheidungen (ADRs), Spezifikation, CI und eine Beitragsanleitung von Anfang an gepflegt.
@@ -225,9 +225,10 @@ Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der Inte
 | `gem-geometry` | Vektoren, Ebenen, konvexes Polyeder, Ebenenschnitt, Treffpunkt-Berechnung, Messungen (Winkel, Maße, Volumen) | – |
 | `gem-materials` | Materialschema, mitgelieferte Daten (JSON), Laden projekteigener Materialien | – |
 | `greencode-compiler` | Namensauflösung, Symmetrie-Expansion, Schliffmodell, alle Plausibilitätsprüfungen, Schleifanleitung | lang, geometry, materials |
-| `greencode-cli` | `greencode check <datei>`, `greencode build <datei> --export obj\|stl\|json\|anleitung` | compiler |
-| `intellij-plugin` | Dateityp, Highlighting, PSI, Fehleranzeige, Vervollständigung, Doku, Vorlagen, Projekt-Assistent, Emulator-Toolfenster | compiler |
-| `emulator-web` | three.js-Viewer, wird vom Plugin über JCEF eingebettet | – |
+| `greencode-cli` | `greencode check <datei>`, `greencode build <datei> --export html\|json\|obj\|stl\|png\|anleitung` | compiler, gem-viewer |
+| `gem-viewer` | 3D-Ansicht mit Java2D: Kamera, Projektion, Schattierung, Swing-Komponente, Bilder für Exporte ([ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md)) | compiler |
+| `intellij-plugin` | Dateityp, Highlighting, PSI, Fehleranzeige, Vervollständigung, Doku, Vorlagen, Projekt-Assistent, Emulator-Toolfenster | compiler, gem-viewer |
+| `emulator-web` | three.js-Viewer für den HTML-Export ([ADR 0006](adr/0006-viewer-im-browser.md)) | – |
 | `ide/` (kein Gradle-Modul) | Produktdefinition der GreenGemCut-IDE, Bau-Skripte für `.deb` und `.exe` ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)) | intellij-plugin, Quellen der IntelliJ Platform |
 
 ### 6.3 Technische Entscheidungen (Empfehlung)
@@ -237,7 +238,7 @@ Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der Inte
 | Sprache & Build | Kotlin, Gradle (Kotlin DSL), IntelliJ Platform Gradle Plugin 2.x | Standardweg für IntelliJ-Plugins; Kotlin passt zum Ökosystem |
 | Zielplattform | IntelliJ IDEA 2026.3.1 (Build 263), Kotlin 2.4.21, Java-21-Bytecode ([ADR 0004](adr/0004-zielplattform-und-toolchain.md)) | Stabile Basis; Version fixieren schützt vor API-Brüchen |
 | Parser | Handgeschriebener Parser in `greencode-lang` als Referenz; im Plugin PSI über Grammar-Kit, tiefere Prüfungen über den Compiler (`ExternalAnnotator`) | IntelliJ braucht eigene PSI-Bäume für Editorfunktionen, der Compiler muss ohne IntelliJ laufen. Greencode ist klein und zeilenorientiert, die doppelte Grammatik ist daher günstig; ein gemeinsamer Testkorpus stellt sicher, dass beide dieselbe Sprache akzeptieren. Alternative: eine ANTLR-Grammatik für beides (eine Quelle, aber schwächere Fehlertoleranz im Editor). |
-| 3D-Darstellung | JCEF (in IntelliJ eingebautes Chromium) mit three.js; Geometrie als JSON | WebGL ist ausgereift, JCEF ist Teil der JetBrains Runtime, und die spätere Lichtsimulation kann als WebGL-Shader im selben Viewer laufen. Rückfallebene, wenn JCEF nicht verfügbar ist: Export und externer Viewer. |
+| 3D-Darstellung | In der IDE eigener Renderer mit Java2D ([ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md)); für den HTML-Export three.js ([ADR 0006](adr/0006-viewer-im-browser.md)) | Ein Stein ist ein konvexes Polyeder, die Facetten von hinten nach vorn zu zeichnen ist exakt. Das Werkzeugfenster verhält sich wie der Rest der IDE und braucht weder Browser-Baustein noch Grafikkarte. Die Lichtsimulation nach dem MVP braucht eine eigene Lösung (z. B. Raytracer im Hintergrund). |
 | Numerik | `double` mit zentralem Toleranzkonzept | Exakte Arithmetik ist für Facettengeometrie unnötig; entscheidend ist, dass Grenzfälle (Treffpunkt knapp verfehlt) als Diagnose gemeldet statt still falsch berechnet werden |
 | Materialdaten | JSON-Dateien mit Schema, im Plugin mitgeliefert, pro Projekt ergänzbar | Einfach zu pflegen und zu versionieren, keine Datenbank-Infrastruktur nötig |
 | Texte und Meldungen | Über Message-Bundles von Anfang an übersetzbar | Ermöglicht Deutsch und Englisch ohne Umbau (Sprachwahl siehe Abschnitt 12) |
@@ -336,7 +337,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 
 ### M5 – Schliff-Emulator (4–5 Wochen)
 
-- Toolfenster mit JCEF und dem three.js-Viewer aus M2
+- Toolfenster „Edelstein“ mit eigenem Java2D-Renderer ([ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md))
 - Drehen, Zoomen, Standardansichten (Krone, Pavillon, Seite)
 - Facette anklicken → Name, Winkel, Index, Fläche; Sprung zur Zeile im Skript und umgekehrt
 - Bemaßung: Länge, Breite, Höhe, Kronenhöhe, Pavillontiefe, Tafelgröße, Verhältnisse, Volumen und Gewicht in Karat
@@ -344,6 +345,13 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 - Variantenvergleich: zwei Skripte oder Parametersätze nebeneinander
 - Termin für den Praxistest F4 mit Alex Schmitt vereinbaren
 - **Abnahme:** Eine Winkeländerung im Editor ist in weniger als einer Sekunde im 3D-Modell sichtbar.
+- **Stand 10.12.2026:** vorgezogen und zum größten Teil umgesetzt. Offen sind der Variantenvergleich und der Termin für F4.
+  - Das Werkzeugfenster „Edelstein“ folgt der gewählten `.grcode`-Datei und aktualisiert den Stein 250 ms nach dem letzten Tastendruck.
+  - Es bietet Drehen, Zoomen, die vier Standardansichten, Farben, Durchsicht und Kanten.
+  - Ein Klick auf eine Facette zeigt ihre Werte und springt zur Zeile im Skript. Umgekehrt hebt der Cursor auf einer Facettenzeile die Gruppe hervor.
+  - Maße und Gewicht stehen unter dem Stein.
+  - Solange das Skript Fehler enthält, bleibt der letzte fehlerfreie Stein blass sichtbar.
+  - Derselbe Renderer erzeugt mit `greencode build --export png` ein Übersichtsbild.
 
 ### M6 – Erprobung & Release 0.1 (3–4 Wochen)
 
@@ -408,7 +416,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Rechtliche Konflikte mit kommerziellen Anbietern | Unterlassungsforderungen, Imageschaden | Eigenständige Entwicklung ohne Übernahme von Code, Grafiken oder Oberflächen; kein Reverse Engineering; fremde Produktnamen nur zur sachlichen Beschreibung |
 | Geometrische Sonderfälle (Treffpunkt nicht eindeutig, numerische Grenzfälle) | Falsche Modelle | Toleranzkonzept, Invarianten-Tests, klare Meldung statt stiller Fehlberechnung |
 | Komplexität und API-Änderungen der IntelliJ-Plattform | Mehraufwand | Kern unabhängig von IntelliJ, Plattformversion fixieren, Plugin Verifier in CI |
-| JCEF in manchen Umgebungen nicht verfügbar | Kein 3D in der IDE | Verfügbarkeit prüfen, Rückfall auf Export und externen Viewer |
+| Einfache Schattierung reicht für die Lichtsimulation nicht | Mehraufwand nach dem MVP | Lichtsimulation als eigener Baustein planen (z. B. Raytracer in Kotlin, der im Hintergrund ein Bild berechnet); siehe [ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md) |
 | Aufwand der eigenen IDE unterschätzt (Bau dauert Stunden und braucht ca. 60 GB, jede Plattform-Version muss nachgezogen werden) | Verzögerung des MVP | Bau vollständig über Skripte (`ide/scripts`), Plattformversion fixiert, Plugin-Entwicklung weiter ohne IDE-Bau (`runIde`), Update je Plattform-Release fest einplanen |
 | Unsignierte Installer | Warnungen unter Windows (SmartScreen), Misstrauen bei Nutzern | Hinweis in der Installationsanleitung; Code-Signing-Zertifikat vor Release 1.0 klären |
 | AGPL-3.0 des Repositorys schreckt Maschinenhersteller von der Übernahme als Standard ab | Geringere Verbreitung | Sprachspezifikation getrennt unter CC BY 4.0 veröffentlichen (entschieden) |
@@ -432,7 +440,8 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Zielplattform | IntelliJ IDEA 2026.3.1 (Build 263), Kotlin 2.4.21 – siehe [ADR 0004](adr/0004-zielplattform-und-toolchain.md) |
 | Sprache im Code | Englisch (Bezeichner, Kommentare); Dokumentation und Meldungen vorerst Deutsch |
 | Geometriemodell und Schnittvorgaben | Konvexes Polyeder, feste Regeln für `center`, `girdle`, `level`, `depth`, `meet`, `table ratio` – siehe [ADR 0005](adr/0005-geometriemodell-und-schnittvorgaben.md); fachliche Bestätigung in F2 |
-| 3D-Viewer bis M5 | Eigenständige HTML-Datei mit three.js vom CDN – siehe [ADR 0006](adr/0006-viewer-im-browser.md) |
+| 3D-Viewer für den Export | Eigenständige HTML-Datei mit three.js vom CDN – siehe [ADR 0006](adr/0006-viewer-im-browser.md) |
+| 3D-Ansicht in der IDE | Eigener Java2D-Renderer im Werkzeugfenster „Edelstein“, kein Browser-Baustein – siehe [ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md) |
 | Auslieferung | Eigene IDE auf Basis der IntelliJ Platform, keine Webanwendung; `.deb` für Linux Mint, `.exe` für Windows – siehe [ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md) |
 
 ### Noch offen

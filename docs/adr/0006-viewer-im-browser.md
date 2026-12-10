@@ -18,5 +18,5 @@ Der Durchstich (M2) soll einen Schliff vom Skript bis zur 3D-Ansicht zeigen. Die
 ## Folgen
 
 - Kein JavaScript-Build und keine npm-Abhängigkeiten im Projekt; der Viewer ist sofort lauffähig.
-- Zum Anzeigen ist eine Internetverbindung nötig, und das CDN erfährt, dass die Seite geöffnet wurde. Für die Einbettung in das Plugin (M5) werden three.js und die Zusatzmodule deshalb lokal mitgeliefert. Die Lizenz (MIT) erlaubt das.
+- Zum Anzeigen ist eine Internetverbindung nötig, und das CDN erfährt, dass die Seite geöffnet wurde. Die IDE bettet den Viewer nicht ein, sondern zeichnet den Stein selbst ([ADR 0008](0008-3d-ansicht-mit-eigenem-renderer.md)).
 - Das JSON-Format ist die Schnittstelle zwischen Compiler und Viewer. Änderungen daran erhöhen die Formatversion.

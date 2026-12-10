@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":greencode-compiler"))
+    implementation(project(":gem-viewer"))
 }
 
 application {

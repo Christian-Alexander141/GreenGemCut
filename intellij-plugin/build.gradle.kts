@@ -10,6 +10,9 @@ dependencies {
         // The IDE ships its own Kotlin runtime; bundling a second copy causes conflicts.
         exclude(group = "org.jetbrains.kotlin")
     }
+    implementation(project(":gem-viewer")) {
+        exclude(group = "org.jetbrains.kotlin")
+    }
 
     testImplementation(libs.junit4)
 

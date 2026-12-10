@@ -10,7 +10,7 @@ GreenGemCut ist eine eigenständige Anwendung auf Basis der IntelliJ Platform. S
 
 ## Status
 
-Frühe Entwicklung. Der **Durchstich (M2)** steht: Ein Greencode-Skript wird geprüft, der Stein berechnet und in 3D angezeigt. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2), danach folgen Compiler-Prüfungen (M3) und die IDE-Integration (M4).
+Frühe Entwicklung. Der **Durchstich (M2)** steht: Ein Greencode-Skript wird geprüft, der Stein berechnet und in 3D angezeigt. In der GreenGemCut-IDE zeigt das Werkzeugfenster **„Edelstein“** den Stein der geöffneten `.grcode`-Datei und aktualisiert ihn beim Tippen. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2), danach folgen Compiler-Prüfungen (M3) und die IDE-Integration (M4).
 Ziele, Meilensteine und Entscheidungen stehen im [Projektplan](docs/projektplan.md).
 
 ## So sieht Greencode aus
@@ -49,7 +49,7 @@ Jede Zeile in `pavilion` und `crown` ist eine Facettengruppe: Name, Winkel, Inde
 greencode-cli/build/install/greencode/bin/greencode build docs/spec/referenzschliffe/02-rundbrillant.grcode
 ```
 
-Das gibt die Maße des Steins aus und schreibt `02-rundbrillant.html` neben das Skript. Die Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen (three.js wird dabei aus dem Internet geladen). Weitere Formate: `--export json,obj,stl`; nur prüfen: `greencode check <datei>`.
+Das gibt die Maße des Steins aus und schreibt `02-rundbrillant.html` neben das Skript. Die Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen (three.js wird dabei aus dem Internet geladen). Weitere Formate: `--export json,obj,stl,png` (`png` ist ein Bild mit den Ansichten Krone, Seite, Pavillon und Perspektive); nur prüfen: `greencode check <datei>`.
 
 ## Projektstruktur
 
@@ -60,9 +60,10 @@ Das gibt die Maße des Steins aus und schreibt `02-rundbrillant.html` neben das 
 | [`gem-materials`](gem-materials) | Materialdatenbank (Brechungsindex, Härte, Dichte …) |
 | [`greencode-compiler`](greencode-compiler) | Prüfungen und Übersetzung in das Schliffmodell |
 | [`greencode-cli`](greencode-cli) | Kommandozeilenwerkzeug `greencode` |
-| [`intellij-plugin`](intellij-plugin) | Editor, Fehleranzeige und Emulator; Kern der GreenGemCut-IDE |
+| [`gem-viewer`](gem-viewer) | 3D-Ansicht des Steins (Java2D) für die IDE und den Bildexport |
+| [`intellij-plugin`](intellij-plugin) | Editor, Fehleranzeige und Werkzeugfenster „Edelstein“; Kern der GreenGemCut-IDE |
 | [`ide`](ide) | Die eigenständige GreenGemCut-IDE: Produktdefinition und Bau der Installer `.deb` und `.exe` |
-| [`emulator-web`](emulator-web) | 3D-Ansicht (three.js); heute als HTML-Export, ab M5 im Plugin |
+| [`emulator-web`](emulator-web) | 3D-Ansicht (three.js) für den HTML-Export |
 | [`docs`](docs) | Projektplan, Sprachspezifikation, Architekturentscheidungen |
 
 Die Kernmodule hängen nicht von IntelliJ ab ([ADR 0001](docs/adr/0001-kern-ohne-intellij-abhaengigkeit.md)).

@@ -1,0 +1,23 @@
+greencode 0.1
+
+// Referenzschliff 1: Einfacher Rundschliff mit 25 Facetten.
+// Achteckige Rondiste, Pavillon bis zur Spitze, Krone mit Tafel.
+// Die Maße lassen sich von Hand nachrechnen (siehe docs/spec/greencode-0.1.md, Abschnitt "Beispielrechnung").
+
+stone "Einfacher Rundschliff" {
+    material  quartz
+    gear      96
+    symmetry  8 mirror
+    outline   round 10 mm
+    girdle    0.2 mm
+
+    pavilion {
+        G1  angle 90.0  index 96  girdle      // Rondiste: Achteck, 10 mm über die Flächen
+        P1  angle 43.0  index 96  center      // Pavillon-Hauptfacetten bis zur Spitze (Kalette)
+    }
+
+    crown {
+        C1  angle 37.0  index 96  girdle      // Kronen-Hauptfacetten bis zur Rondiste
+        T   table ratio 55 %                  // Tafel: 55 % der Steinbreite
+    }
+}

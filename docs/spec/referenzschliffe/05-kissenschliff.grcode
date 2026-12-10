@@ -1,0 +1,29 @@
+greencode 0.1
+
+// Referenzschliff 5: Kissenschliff (quadratisch mit abgerundeten Ecken).
+// Zeigt vierzählige Spiegelsymmetrie und eine Rondiste aus Seiten, Ecken und
+// Zwischenfacetten. Alle 16 Pavillon-Hauptfacetten laufen in der Kalette zusammen;
+// ihre Winkel sind so gewählt, dass jede die Rondiste gerade berührt.
+
+stone "Kissenschliff" {
+    material  spinel
+    gear      96
+    symmetry  4 mirror
+    outline   square 8 mm
+
+    pavilion {
+        G1  angle 90.0  index 96  girdle          // 4 Seiten
+        G2  angle 90.0  index 12  depth 5.0 mm    // 4 Ecken
+        G3  angle 90.0  index 6   depth 4.75 mm   // 8 Zwischenfacetten, runden die Ecken ab
+        P1  angle 42.0  index 96  center          // Hauptfacetten an den Seiten, legen die Kalette fest
+        P2  angle 35.8  index 12  center          // Hauptfacetten an den Ecken
+        P3  angle 37.2  index 6   center          // Hauptfacetten dazwischen
+    }
+
+    crown {
+        C1  angle 36.0  index 96  girdle
+        C2  angle 31.0  index 12  girdle
+        C3  angle 33.0  index 6   girdle
+        T   table ratio 55 %
+    }
+}

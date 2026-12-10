@@ -1,6 +1,16 @@
 # Greencode – Sprachspezifikation
 
-Hier entsteht in Meilenstein M1 die Spezifikation von Greencode 0.1: Syntax, Bedeutung der Schnittvorgaben, Symmetrie, Reihenfolge und Einheiten. Ausgangspunkt ist der Entwurf im [Projektplan](../projektplan.md#5-greencode--erster-syntaxentwurf).
+| Dokument | Inhalt |
+|---|---|
+| [greencode-0.1.md](greencode-0.1.md) | Spezifikation Greencode 0.1 (Entwurf zur fachlichen Prüfung): Koordinaten, Dateiaufbau, Steinangaben, Symmetrie, Schnittvorgaben, Grammatik, Beispielrechnung, Meldungen |
+| [referenzschliffe/](referenzschliffe/) | Fünf Referenzschliffe: einfacher Rundschliff, Rundbrillant, Treppenschliff, Oval, Kissen. Jeder wird bei jedem Build automatisch kompiliert und geprüft. |
+
+3D-Ansicht eines Referenzschliffs:
+
+```bash
+./gradlew :greencode-cli:installDist -Pgreengemcut.withoutIde=true
+greencode-cli/build/install/greencode/bin/greencode build docs/spec/referenzschliffe/03-treppenschliff.grcode --out build/ansichten
+```
 
 ## Lizenz
 

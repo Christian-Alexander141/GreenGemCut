@@ -1,0 +1,27 @@
+greencode 0.1
+
+// Referenzschliff 3: Treppenschliff (Smaragdschliff) mit abgeschrägten Ecken.
+// Zeigt Stufen: Jede Facettenreihe beginnt auf einer festen Höhe ('level'),
+// dadurch liegen die Kanten zwischen den Reihen rundum waagerecht.
+
+stone "Treppenschliff" {
+    material  beryl
+    gear      96
+    symmetry  2 mirror
+    outline   rectangle 11 x 8 mm
+    girdle    0.2 mm
+
+    pavilion {
+        G1  angle 90.0  index 96, 24  girdle            // Rondiste an Stirn- und Längsseiten
+        G2  angle 90.0  index 12      depth 5.87 mm     // abgeschrägte Ecken
+        P1  angle 52.0  index 96, 24, 12  girdle        // 1. Stufe ab der Rondiste
+        P2  angle 44.0  index 96, 24, 12  level 1.2 mm  // 2. Stufe 1,2 mm unter der Rondiste
+        P3  angle 40.0  index 96, 24, 12  level 2.6 mm  // 3. Stufe, läuft im Kiel zusammen
+    }
+
+    crown {
+        C1  angle 45.0  index 96, 24, 12  girdle        // 1. Kronenstufe
+        C2  angle 30.0  index 96, 24, 12  level 0.5 mm  // 2. Kronenstufe 0,5 mm über der Rondiste
+        T   table ratio 58 %                            // Tafel
+    }
+}

@@ -20,3 +20,9 @@ Thumbs.db
 
 # Local settings
 local.properties
+
+# Exports written next to the reference cuts by `greencode build`
+docs/spec/referenzschliffe/*.html
+docs/spec/referenzschliffe/*.json
+docs/spec/referenzschliffe/*.obj
+docs/spec/referenzschliffe/*.stl

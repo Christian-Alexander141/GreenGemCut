@@ -1,0 +1,26 @@
+greencode 0.1
+
+// Referenzschliff 2: Rundbrillant (57 Facetten plus 16 Rondistenfacetten).
+// Zeigt Treffpunkte: untere Rondistenfacetten, Sterne und obere Rondistenfacetten
+// werden jeweils so tief geschliffen, bis sich die genannten Facetten gerade noch treffen.
+
+stone "Rundbrillant" {
+    material  quartz
+    gear      96
+    symmetry  8 mirror
+    outline   round 10 mm
+    girdle    0.15 mm
+
+    pavilion {
+        G1  angle 90.0  index 96, 6  girdle         // 16 Rondistenfacetten
+        P1  angle 43.0  index 96     center         // 8 Pavillon-Hauptfacetten bis zur Kalette
+        P2  angle 44.5  index 3      meet P1, G1    // 16 untere Rondistenfacetten
+    }
+
+    crown {
+        C1  angle 38.0  index 96     girdle         // 8 Kronen-Hauptfacetten
+        T   table ratio 56 %                        // Tafel
+        C2  angle 24.0  index 6      meet C1, T     // 8 Sternfacetten
+        C3  angle 42.0  index 3      meet C1, G1    // 16 obere Rondistenfacetten
+    }
+}

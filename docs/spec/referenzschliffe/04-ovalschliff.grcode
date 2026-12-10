@@ -1,0 +1,32 @@
+greencode 0.1
+
+// Referenzschliff 4: Einfacher Ovalschliff.
+// Zeigt, wie ein länglicher Umriss mit zweizähliger Symmetrie geschliffen wird:
+// Die Pavillon-Hauptfacetten haben je nach Richtung verschiedene Winkel,
+// damit alle die Rondiste berühren und sich in der Kalette treffen.
+
+stone "Ovalschliff" {
+    material  corundum
+    gear      96
+    symmetry  2 mirror
+    outline   oval 12 x 9 mm
+    girdle    0.2 mm
+
+    pavilion {
+        G1  angle 90.0  index 96, 6, 12, 18, 24  girdle   // 16 Rondistenfacetten
+        P1  angle 37.0  index 96  center                  // an den Spitzen, legen die Kalette fest
+        P2  angle 37.9  index 6   center
+        P3  angle 40.4  index 12  center
+        P4  angle 43.6  index 18  center
+        P5  angle 45.1  index 24  center                  // an den Flanken
+    }
+
+    crown {
+        C1  angle 32.0  index 96  girdle
+        C2  angle 33.0  index 6   girdle
+        C3  angle 34.5  index 12  girdle
+        C4  angle 36.0  index 18  girdle
+        C5  angle 37.0  index 24  girdle
+        T   table ratio 55 %
+    }
+}

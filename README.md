@@ -109,7 +109,9 @@ Beiträge sind willkommen – Code genauso wie fachliche Rückmeldungen von Edel
 
 ## Lizenz
 
-- Software: [GNU Affero General Public License v3.0](LICENSE)
+- Software: [Apache License 2.0](LICENSE); Hinweise zu Fremdcode und mitgelieferten Bibliotheken in [NOTICE](NOTICE)
 - Sprachspezifikation Greencode ([`docs/spec/`](docs/spec)): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), damit Greencode auch von anderer Software und von Maschinenherstellern frei umgesetzt werden kann
 
-Siehe [ADR 0003](docs/adr/0003-lizenzen.md).
+Siehe [ADR 0011](docs/adr/0011-apache-lizenz.md) und [ADR 0003](docs/adr/0003-lizenzen.md).
+
+GreenGemCut beruht auf der IntelliJ Platform. „IntelliJ“ und „JetBrains“ sind Marken der JetBrains s.r.o.; GreenGemCut ist kein Produkt von JetBrains.

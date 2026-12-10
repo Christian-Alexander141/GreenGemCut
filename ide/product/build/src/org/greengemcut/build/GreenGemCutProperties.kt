@@ -1,5 +1,5 @@
 // GreenGemCut – product definition of the GreenGemCut IDE for the IntelliJ Platform build scripts.
-// Licensed under AGPL-3.0, see LICENSE in the GreenGemCut repository.
+// Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository.
 package org.greengemcut.build
 
 import kotlinx.collections.immutable.persistentMapOf
@@ -95,6 +95,14 @@ class GreenGemCutProperties(private val communityHome: Path) : ProductProperties
     val greenGemCutLicense = productHome.resolve("LICENSE")
     if (Files.exists(greenGemCutLicense)) {
       Files.copy(greenGemCutLicense, licenseTargetDir.resolve("GreenGemCut-LICENSE.txt"))
+    }
+    val greenGemCutNotice = productHome.resolve("NOTICE")
+    if (Files.exists(greenGemCutNotice)) {
+      Files.copy(greenGemCutNotice, licenseTargetDir.resolve("GreenGemCut-NOTICE.txt"))
+    }
+    val lgpl = productHome.resolve("licenses/LGPL-2.1.txt")
+    if (Files.exists(lgpl)) {
+      Files.copy(lgpl, licenseTargetDir.resolve("GreenGemCut-LGPL-2.1.txt"))
     }
   }
 

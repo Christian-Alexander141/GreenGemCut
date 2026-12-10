@@ -1,5 +1,5 @@
 // GreenGemCut – entry point that builds the installers of the GreenGemCut IDE.
-// Licensed under AGPL-3.0, see LICENSE in the GreenGemCut repository.
+// Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository.
 
 import kotlinx.collections.immutable.persistentListOf
 import org.greengemcut.build.GreenGemCutProperties

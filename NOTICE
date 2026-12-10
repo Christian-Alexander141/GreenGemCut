@@ -1,0 +1,44 @@
+GreenGemCut
+Copyright 2026 The GreenGemCut contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The Greencode language specification in docs/spec/ is licensed separately
+under Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+-------------------------------------------------------------------------------
+IntelliJ Platform
+-------------------------------------------------------------------------------
+
+The GreenGemCut IDE is built from the IntelliJ Platform (intellij-community),
+Copyright JetBrains s.r.o., licensed under the Apache License, Version 2.0.
+The IDE distribution contains the platform's own LICENSE.txt, NOTICE.txt and
+third-party-libraries.html with the licenses of all libraries it bundles.
+
+Files in this repository derived from intellij-community:
+  - ide/product/installers.cmd: adapted from installers.cmd.
+  - ide/product/build/src/: product definition and build target written
+    against the platform build API, following IdeaCommunityProperties.kt and
+    OpenSourceCommunityInstallersBuildTarget.kt.
+  - ide/patches/: changes applied to the platform sources during the build.
+
+"IntelliJ" and "JetBrains" are trademarks of JetBrains s.r.o. GreenGemCut is
+not affiliated with or endorsed by JetBrains.
+
+-------------------------------------------------------------------------------
+Libraries bundled with GreenGemCut
+-------------------------------------------------------------------------------
+
+BoofCV 1.6.0 (https://boofcv.org)                 Apache License 2.0
+EJML 0.46.1 (https://ejml.org)                    Apache License 2.0
+DDogleg 1.0.0 (https://ddogleg.org)               Apache License 2.0
+GeoRegression 0.30.2                              Apache License 2.0
+  (https://github.com/lessthanoptimal/GeoRegression)
+Kotlin standard library                           Apache License 2.0
+Trove4j 3.0.3 (https://bitbucket.org/trove4j/trove)
+                                                  GNU LGPL 2.1, see
+                                                  licenses/LGPL-2.1.txt
+  Trove4j is shipped unmodified as a separate JAR file (trove4j-3.0.3.jar)
+  and may be replaced by the user.
+
+The HTML export loads three.js (MIT License, https://threejs.org) from a
+content delivery network at view time; it is not contained in this product.

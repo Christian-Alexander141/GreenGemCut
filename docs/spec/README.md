@@ -16,4 +16,4 @@ greencode-cli/build/install/greencode/bin/greencode build docs/spec/referenzschl
 
 Die Inhalte dieses Verzeichnisses stehen unter der Lizenz [Creative Commons Namensnennung 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.de). Greencode darf damit in jeder Software und Maschinensteuerung umgesetzt werden, auch kommerziell, sofern die Spezifikation als Quelle genannt wird.
 
-Der Code von GreenGemCut steht davon getrennt unter der [AGPL-3.0](../../LICENSE). Siehe [ADR 0003](../adr/0003-lizenzen.md).
+Der Code von GreenGemCut steht davon getrennt unter der [Apache License 2.0](../../LICENSE). Siehe [ADR 0003](../adr/0003-lizenzen.md) und [ADR 0011](../adr/0011-apache-lizenz.md).

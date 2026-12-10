@@ -4,6 +4,8 @@ GOTO :CMDSCRIPT
 ::CMDLITERAL
 
 # GreenGemCut – builds the installers of the GreenGemCut IDE (Linux tar.gz, Windows .exe).
+# Adapted from installers.cmd of intellij-community (Copyright JetBrains s.r.o., Apache-2.0);
+# changed to build the GreenGemCut product. Licensed under Apache-2.0, see LICENSE and NOTICE.
 # Arguments are passed as JVM options and used in org.jetbrains.intellij.build.BuildOptions.
 # The GreenGemCut plugin must be passed with -Dgreengemcut.plugin.dir=<unpacked plugin dir>;
 # ide/scripts/build.sh in the GreenGemCut repository does all of this.

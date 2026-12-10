@@ -50,6 +50,8 @@ install -Dm644 "$resources/greengemcut.svg" "$root/usr/share/icons/hicolor/scala
 install -Dm644 "$repo_root/ide/linux/greengemcut.desktop" "$root/usr/share/applications/greengemcut.desktop"
 install -Dm644 "$repo_root/ide/linux/greengemcut-mime.xml" "$root/usr/share/mime/packages/greengemcut.xml"
 install -Dm644 "$repo_root/LICENSE" "$root/usr/share/doc/greengemcut/copyright"
+install -Dm644 "$repo_root/NOTICE" "$root/usr/share/doc/greengemcut/NOTICE"
+install -Dm644 "$repo_root/licenses/LGPL-2.1.txt" "$root/usr/share/doc/greengemcut/LGPL-2.1.txt"
 
 # Debian expects files writable by root only; keep the executable bits of the launchers.
 chmod -R u+rwX,go+rX,go-w "$root"

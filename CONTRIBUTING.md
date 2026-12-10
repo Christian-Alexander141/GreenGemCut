@@ -46,7 +46,7 @@ Der Aufbau des Projekts ist im [Projektplan](docs/projektplan.md#6-architektur) 
 
 Mit einem Beitrag stimmst du zu, dass er unter der Lizenz des jeweiligen Teils veröffentlicht wird:
 
-- Code: [AGPL-3.0](LICENSE)
+- Code: [Apache License 2.0](LICENSE)
 - Sprachspezifikation in `docs/spec/`: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
 
 Übernimm keinen Code, keine Grafiken und keine Schliffentwürfe aus fremden Quellen, deren Lizenz das nicht erlaubt – auch nicht aus anderer Schliffdesign-Software.

@@ -1,6 +1,6 @@
 # 0003 – AGPL-3.0 für Software, CC BY 4.0 für die Sprachspezifikation
 
-Status: angenommen
+Status: für die Software ersetzt durch [0011](0011-apache-lizenz.md); für die Sprachspezifikation weiter gültig
 Datum: 2026-12-10
 
 ## Kontext

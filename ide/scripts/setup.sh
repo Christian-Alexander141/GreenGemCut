@@ -44,6 +44,9 @@ rm -rf "$target"
 mkdir -p "$target"
 cp -r "$repo_root/ide/product/." "$target/"
 cp "$repo_root/LICENSE" "$target/LICENSE"
+cp "$repo_root/NOTICE" "$target/NOTICE"
+mkdir -p "$target/licenses"
+cp "$repo_root/licenses/"* "$target/licenses/"
 
 echo "==> Registering the GreenGemCut modules"
 python3 - "$community/.idea/modules.xml" <<'PY'

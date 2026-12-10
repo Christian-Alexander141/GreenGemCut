@@ -1,5 +1,5 @@
 // GreenGemCut – web addresses the GreenGemCut IDE links to (bug reports, downloads, getting started).
-// Licensed under AGPL-3.0, see LICENSE in the GreenGemCut repository.
+// Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository.
 package org.greengemcut.ide
 
 import com.intellij.platform.ide.customization.ExternalProductResourceUrls

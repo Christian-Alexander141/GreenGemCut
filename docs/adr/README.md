@@ -6,7 +6,7 @@ Hier halten wir wichtige Entscheidungen kurz fest: was entschieden wurde, warum,
 |---|---|---|
 | [0001](0001-kern-ohne-intellij-abhaengigkeit.md) | Kernmodule ohne IntelliJ-Abhängigkeit | angenommen |
 | [0002](0002-plugin-zuerst.md) | Plugin zuerst, eigenständige Anwendung zu Release 1.0 | ersetzt durch 0007 |
-| [0003](0003-lizenzen.md) | AGPL-3.0 für Software, CC BY 4.0 für die Sprachspezifikation | angenommen |
+| [0003](0003-lizenzen.md) | AGPL-3.0 für Software, CC BY 4.0 für die Sprachspezifikation | für die Software ersetzt durch 0011 |
 | [0004](0004-zielplattform-und-toolchain.md) | Zielplattform IntelliJ IDEA 2026.3, Kotlin 2.4, Java-21-Bytecode | angenommen |
 | [0005](0005-geometriemodell-und-schnittvorgaben.md) | Geometriemodell (konvexes Polyeder) und Semantik der Schnittvorgaben | angenommen, F2 ausstehend |
 | [0006](0006-viewer-im-browser.md) | 3D-Viewer als eigenständige Webseite mit three.js | angenommen |
@@ -14,6 +14,7 @@ Hier halten wir wichtige Entscheidungen kurz fest: was entschieden wurde, warum,
 | [0008](0008-3d-ansicht-mit-eigenem-renderer.md) | 3D-Ansicht in der IDE mit eigenem Java2D-Renderer | angenommen |
 | [0009](0009-rohstein-aus-fotos.md) | Rohstein aus Handyfotos: Scanbogen, BoofCV, Umrisse und Visual Hull | angenommen, Prüfung mit echten Steinen ausstehend |
 | [0010](0010-automatische-schliffsuche.md) | Automatische Schliffsuche: Lichtsimulation, Familien, Auswahl nach Licht vor Gewicht | angenommen |
+| [0011](0011-apache-lizenz.md) | Software unter Apache 2.0 statt AGPL-3.0 | angenommen |
 
 ## Vorlage für neue ADRs
 

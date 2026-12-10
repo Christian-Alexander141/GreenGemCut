@@ -1,4 +1,4 @@
-<!-- GreenGemCut – application info of the IDE product. Licensed under AGPL-3.0, see LICENSE in the GreenGemCut repository.
+<!-- GreenGemCut – application info of the IDE product. Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository.
      The version has to be the one of the IntelliJ Platform release the IDE is built from (the build scripts check
      it against the build number); the own version of GreenGemCut is part of the package names. -->
 <component xmlns="http://jetbrains.org/intellij/schema/application-info">

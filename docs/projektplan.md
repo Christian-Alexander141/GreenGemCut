@@ -22,7 +22,7 @@ Geschätzter Aufwand bis MVP: **ca. 21–27 Wochen für eine Person in Vollzeit*
 
 ### 1.2 Positionierung: Open Source und Alternative zu Gem Cut Studio
 
-GreenGemCut ist ein **Open-Source-Projekt** und soll eine freie Alternative zu kommerzieller Schliffdesign-Software wie **Gem Cut Studio** werden. Gem Cut Studio ist nach Angaben aus Fachquellen ein Windows-Programm für rund 99 USD, mit dem Schliffe entworfen und per Lichtsimulation beurteilt werden (vor einer öffentlichen Gegenüberstellung am Herstellerangebot prüfen).
+GreenGemCut ist ein **Open-Source-Projekt** und soll eine freie Alternative zu kommerzieller Schliffdesign-Software wie **Gem Cut Studio** werden. Mit solchen Programmen werden Schliffe entworfen und per Lichtsimulation beurteilt. Aussagen über Funktionen oder Preise anderer Programme veröffentlichen wir nur, wenn sie aus den aktuellen Herstellerangaben belegt sind.
 
 Ein Schleifer wechselt nur, wenn GreenGemCut das Wesentliche ebenfalls kann und darüber hinaus echte Vorteile bietet.
 
@@ -425,7 +425,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Aufwand der eigenen IDE unterschätzt (Bau dauert Stunden und braucht ca. 60 GB, jede Plattform-Version muss nachgezogen werden) | Verzögerung des MVP | Bau vollständig über Skripte (`ide/scripts`), Plattformversion fixiert, Plugin-Entwicklung weiter ohne IDE-Bau (`runIde`), Update je Plattform-Release fest einplanen |
 | Unsignierte Installer | Warnungen unter Windows (SmartScreen), Misstrauen bei Nutzern | Hinweis in der Installationsanleitung; Code-Signing-Zertifikat vor Release 1.0 klären |
 | Rohstein-Erfassung per Handyfoto zu ungenau (durchsichtige Steine, Mulden im Rohstein, überstehender Kitt) | Vorgeschlagener Schliff passt nicht in den echten Stein | Mit künstlichen Fotos auf 0,05 mm geprüft; Prüfung mit echten Steinen und Schieblehre als nächster Schritt; Sicherheitsabstand; Kontrollbilder mit dem Modell über den Fotos; Dop-Durchmesser als Maßstabsprobe; Ausweg: STL eines 3D-Scanners importieren |
-| AGPL-3.0 des Repositorys schreckt Maschinenhersteller von der Übernahme als Standard ab | Geringere Verbreitung | Sprachspezifikation getrennt unter CC BY 4.0 veröffentlichen (entschieden) |
+| Lizenzkonflikte mit Bibliotheken der IntelliJ Platform oder neuen Abhängigkeiten | Weitergabe der IDE rechtlich angreifbar | Software unter Apache 2.0 wie die Plattform ([ADR 0011](adr/0011-apache-lizenz.md)); NOTICE pflegen; neue Abhängigkeiten vor der Aufnahme auf ihre Lizenz prüfen |
 
 ---
 
@@ -437,7 +437,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 |---|---|
 | Projektname | GreenGemCut |
 | Projektform | Open Source |
-| Lizenzen | Software unter AGPL-3.0; Sprachspezifikation Greencode getrennt unter CC BY 4.0 |
+| Lizenzen | Software unter Apache 2.0 ([ADR 0011](adr/0011-apache-lizenz.md)); Sprachspezifikation Greencode getrennt unter CC BY 4.0 |
 | Positionierung | Freie Alternative zu kommerzieller Schliffdesign-Software wie Gem Cut Studio |
 | Dateiendung der Greencode-Skripte | `.grcode` |
 | Schlüsselwörter | Englisch |

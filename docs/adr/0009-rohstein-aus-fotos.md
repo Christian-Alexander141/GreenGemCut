@@ -57,7 +57,7 @@ Die Randbedingungen:
 - **Abhängigkeiten und Lizenzen.** BoofCV 1.6.0 bringt mit:
   - EJML, DDogleg und GeoRegression (Apache 2.0),
   - trove4j 3.0.3 (LGPL 2.1).
-  - Alle sind mit der AGPL-3.0 vereinbar ([ADR 0003](0003-lizenzen.md)).
+  - Alle dürfen mit GreenGemCut unter Apache 2.0 ausgeliefert werden ([ADR 0011](0011-apache-lizenz.md)). trove4j liegt unverändert als eigene JAR-Datei bei, der LGPL-Text in `licenses/`.
   - trove4j überschneidet sich nicht mit dem `trove.jar` der IntelliJ Platform, die Klassennamen sind verschieden.
   - Die IDE wird um etwa 12 MB größer.
 - **Video** bleibt eine spätere Stufe. Ein Video-Decoder in reinem Java (z. B. jcodec) ist möglich, die Fotos reichen aber für den Anfang.

@@ -11,7 +11,7 @@ GreenGemCut ist eine eigenständige Anwendung auf Basis der IntelliJ Platform. S
 ## Status
 
 Frühe Entwicklung. Der **Durchstich (M2)** steht: Ein Greencode-Skript wird geprüft, der Stein berechnet und in 3D angezeigt. In der GreenGemCut-IDE zeigt das Werkzeugfenster **„Edelstein“** den Stein der geöffneten `.grcode`-Datei und aktualisiert ihn beim Tippen. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2), danach folgen Compiler-Prüfungen (M3) und die IDE-Integration (M4).
-Ziele, Meilensteine und Entscheidungen stehen im [Projektplan](docs/projektplan.md).
+Ziele, Meilensteine und Entscheidungen stehen im [Projektplan](docs/projektplan.md). Das nächste große Ziel – aus Handyfotos eines Rohsteins automatisch den Schliff mit der besten Lichtleistung finden – beschreibt das [Konzept „Vom Rohstein zum Schliff“](docs/konzept-rohstein-zu-schliff.md).
 
 ## So sieht Greencode aus
 

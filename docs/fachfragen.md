@@ -113,3 +113,33 @@ Unterlagen: [Spezifikation](spec/greencode-0.1.md) (Abschnitte 1–8 reichen), d
 - Stichprobe der Materialwerte in [materials.json](../gem-materials/src/main/resources/org/greengemcut/materials/materials.json): Brechungsindex, Dichte, Härte, Spaltbarkeit
 - Empfohlene Winkelbereiche je Material als Grundlage für Warnungen
 - Grenzwerte: ab wann ist eine Rondiste zu dünn, eine Facette zu klein, ein Treffpunkt „verfehlt“?
+
+---
+
+## Vorgemerkt: Rohstein und Schliffsuche
+
+Hintergrund: [Konzept „Vom Rohstein zum Schliff“](konzept-rohstein-zu-schliff.md). GreenGemCut soll aus Handyfotos eines Rohsteins den Schliff mit der besten Lichtleistung finden und als Greencode speichern.
+
+**R-1 Planung heute.** Wie legst du bei einem Rohstein fest, welcher Schliff es wird und wo er im Stein liegt? Worauf achtest du zuerst – Form, Einschlüsse, Farbe, Gewicht?
+
+> Antwort:
+
+**R-2 Aufkitten vor dem Fotografieren.** Ist es praktikabel, den Rohstein erst aufzukitten und dann zu fotografieren? Dann kennt das Programm die Dop-Achse. Sitzt der Dop beim ersten Aufkitten auf der späteren Kronenseite, weil zuerst der Pavillon geschliffen wird?
+
+> Antwort:
+
+**R-3 Vorformen.** Schleifst du den Rohstein vor dem Aufkitten in eine Grundform (Preform)? Dann wäre der vorgeformte Stein vielleicht das bessere Fotomotiv.
+
+> Antwort:
+
+**R-4 Lichtleistung.** Woran erkennst du einen optisch guten Stein? Welche Fehler sind am schlimmsten – Fenster, dunkle Zonen, zu wenig Feuer? Wie viel Gewicht würdest du für bessere Lichtleistung opfern?
+
+> Antwort:
+
+**R-5 Farbe und Kristallachse.** Bei welchen Steinen achtest du auf Kristallachse oder Farbzonen, und wie erkennst du sie am Rohstein? Schleifst du dunkles Material anders (flacher, kleiner) als helles?
+
+> Antwort:
+
+**R-6 Testmaterial.** Gibt es 3–5 Rohsteine (klar, durchscheinend, dunkel), die wir für den Machbarkeitstest fotografieren und von Hand nachmessen dürfen?
+
+> Antwort:

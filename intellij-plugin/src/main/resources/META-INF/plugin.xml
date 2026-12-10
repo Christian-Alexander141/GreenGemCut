@@ -1,0 +1,15 @@
+<!-- Plugin configuration: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <id>org.greengemcut</id>
+    <name>GreenGemCut</name>
+    <vendor url="https://github.com/Christian-Alexander141/GreenGemCut">GreenGemCut</vendor>
+
+    <description><![CDATA[
+        <p><b>GreenGemCut</b> is an open-source development environment for gemstone faceting designs.</p>
+        <p>Cuts are described in <b>Greencode</b>, a text-based language for facets, angles and index positions.
+        GreenGemCut checks a design for geometric and material problems and shows the resulting stone in 3D.</p>
+        <p>This is an early development version.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+</idea-plugin>

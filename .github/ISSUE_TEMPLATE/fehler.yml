@@ -1,0 +1,34 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet
+labels: [ "fehler" ]
+body:
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert?
+      description: Beschreibe den Fehler möglichst genau, gern mit Fehlermeldung oder Bildschirmfoto.
+    validations:
+      required: true
+  - type: textarea
+    id: erwartung
+    attributes:
+      label: Was hast du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Wie lässt sich der Fehler nachstellen?
+      placeholder: |
+        1. …
+        2. …
+  - type: textarea
+    id: greencode
+    attributes:
+      label: Greencode-Ausschnitt (falls relevant)
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Versionen
+      description: GreenGemCut, IntelliJ IDEA, Betriebssystem

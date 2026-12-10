@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+    <!-- Stylised faceted gem: crown on top, pavilion below -->
+    <polygon points="12,6 28,6 36,15 20,35 4,15" fill="#2E9E5B"/>
+    <polygon points="12,6 28,6 24,15 16,15" fill="#6FD69B"/>
+    <polygon points="12,6 16,15 4,15" fill="#46B874"/>
+    <polygon points="28,6 36,15 24,15" fill="#46B874"/>
+    <polygon points="4,15 16,15 20,35" fill="#1F7A44"/>
+    <polygon points="16,15 24,15 20,35" fill="#2E9E5B"/>
+    <polygon points="24,15 36,15 20,35" fill="#24894D"/>
+</svg>

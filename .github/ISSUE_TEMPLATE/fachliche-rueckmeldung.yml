@@ -1,0 +1,38 @@
+name: Fachliche Rückmeldung
+description: Für Schleifer und Juweliere – Rückmeldung zu Greencode, Winkeln, Materialien oder einem Schliff
+labels: [ "fachlich" ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke, dass du dein Fachwissen teilst! Programmierkenntnisse sind nicht nötig.
+  - type: dropdown
+    id: thema
+    attributes:
+      label: Worum geht es?
+      options:
+        - Greencode ist unverständlich oder mehrdeutig
+        - Winkel, Maße oder Geometrie stimmen nicht
+        - Materialwerte stimmen nicht oder fehlen
+        - Eine Prüfung fehlt oder warnt zu Unrecht
+        - Erfahrung beim Nachschleifen eines Schliffs
+        - Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Beschreibung
+      description: Was ist dir aufgefallen, und wie wäre es richtig?
+    validations:
+      required: true
+  - type: textarea
+    id: greencode
+    attributes:
+      label: Betroffener Greencode (falls vorhanden)
+      render: text
+  - type: input
+    id: hintergrund
+    attributes:
+      label: Dein Hintergrund (optional)
+      description: z. B. Hobbyschleifer, Edelsteinschleifer, Juwelier; verwendete Maschine und Teilscheibe

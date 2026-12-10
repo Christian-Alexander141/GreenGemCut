@@ -1,0 +1,30 @@
+# Architekturentscheidungen (ADRs)
+
+Hier halten wir wichtige Entscheidungen kurz fest: was entschieden wurde, warum, und was daraus folgt. So bleibt nachvollziehbar, warum GreenGemCut so gebaut ist, wie es ist – auch für alle, die später dazukommen.
+
+| Nr. | Entscheidung | Status |
+|---|---|---|
+| [0001](0001-kern-ohne-intellij-abhaengigkeit.md) | Kernmodule ohne IntelliJ-Abhängigkeit | angenommen |
+| [0002](0002-plugin-zuerst.md) | Plugin zuerst, eigenständige Anwendung zu Release 1.0 | angenommen |
+| [0003](0003-lizenzen.md) | AGPL-3.0 für Software, CC BY 4.0 für die Sprachspezifikation | angenommen |
+| [0004](0004-zielplattform-und-toolchain.md) | Zielplattform IntelliJ IDEA 2026.3, Kotlin 2.4, Java-21-Bytecode | angenommen |
+
+## Vorlage für neue ADRs
+
+Dateiname: `NNNN-kurzer-titel.md`, fortlaufend nummeriert.
+
+```markdown
+# NNNN – Titel
+
+Status: vorgeschlagen | angenommen | ersetzt durch NNNN
+Datum: JJJJ-MM-TT
+
+## Kontext
+Welche Frage stellt sich, welche Rahmenbedingungen gibt es?
+
+## Entscheidung
+Was wurde entschieden?
+
+## Folgen
+Was wird dadurch leichter, was schwerer? Was muss beachtet werden?
+```

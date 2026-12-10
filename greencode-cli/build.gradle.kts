@@ -1,0 +1,21 @@
+plugins {
+    id("greengemcut.kotlin-library")
+    application
+}
+
+dependencies {
+    implementation(project(":greencode-compiler"))
+}
+
+application {
+    mainClass = "org.greengemcut.cli.MainKt"
+    applicationName = "greencode"
+}
+
+tasks.processResources {
+    val projectVersion = project.version.toString()
+    inputs.property("version", projectVersion)
+    filesMatching("greencode-cli.properties") {
+        expand("version" to projectVersion)
+    }
+}

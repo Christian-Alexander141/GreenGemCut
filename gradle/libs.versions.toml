@@ -1,0 +1,20 @@
+[versions]
+# Kotlin version should stay compatible with the Kotlin runtime bundled in the target IDE.
+kotlin = "2.4.21"
+# Target IDE for the plugin (IntelliJ IDEA, build 263).
+intellijIdea = "2026.3.1"
+ktlintGradle = "15.0.0"
+junit = "6.1.3"
+junit4 = "4.13.2"
+
+[libraries]
+# Gradle plugins used by the convention plugins in build-logic/
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+ktlint-gradle-plugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlintGradle" }
+
+# Tests
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+# The IntelliJ Platform test framework is based on JUnit 4.
+junit4 = { module = "junit:junit", version.ref = "junit4" }

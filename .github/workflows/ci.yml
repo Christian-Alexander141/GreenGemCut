@@ -1,0 +1,89 @@
+# Builds and tests all modules, checks code style, and verifies the IntelliJ plugin.
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build und Tests
+    runs-on: ubuntu-latest
+    steps:
+      # The IntelliJ IDEA download needs several GB
+      - name: Speicherplatz freigeben
+        uses: jlumbroso/free-disk-space@v2.0.0
+        with:
+          preinstalled-runtimes: false
+          large-packages: false
+
+      - name: Quellcode auschecken
+        uses: actions/checkout@v7
+
+      - name: Java einrichten
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Bauen, testen, Codestil prüfen
+        run: ./gradlew build :intellij-plugin:buildPlugin
+
+      - name: Plugin-ZIP bereitstellen
+        uses: actions/upload-artifact@v7
+        with:
+          name: greengemcut-plugin
+          path: intellij-plugin/build/distributions/*.zip
+
+      - name: Testberichte bei Fehlern bereitstellen
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: testberichte
+          path: '**/build/reports/tests'
+
+  verify:
+    name: Plugin Verifier
+    needs: [ build ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Speicherplatz freigeben
+        uses: jlumbroso/free-disk-space@v2.0.0
+        with:
+          preinstalled-runtimes: false
+          large-packages: false
+
+      - name: Quellcode auschecken
+        uses: actions/checkout@v7
+
+      - name: Java einrichten
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Plugin gegen Ziel-IDE prüfen
+        run: ./gradlew :intellij-plugin:verifyPlugin
+
+      - name: Prüfbericht bereitstellen
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-verifier
+          path: intellij-plugin/build/reports/pluginVerifier

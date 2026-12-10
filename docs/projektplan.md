@@ -225,7 +225,7 @@ Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der Inte
 | Thema | Empfehlung | Begründung |
 |---|---|---|
 | Sprache & Build | Kotlin, Gradle (Kotlin DSL), IntelliJ Platform Gradle Plugin 2.x | Standardweg für IntelliJ-Plugins; Kotlin passt zum Ökosystem |
-| Zielplattform | IntelliJ IDEA (aktuelle Version beim Setup fixieren), JDK gemäß Plattformvorgabe | Stabile, quelloffene Basis; Version fixieren schützt vor API-Brüchen |
+| Zielplattform | IntelliJ IDEA 2026.3.1 (Build 263), Kotlin 2.4.21, Java-21-Bytecode ([ADR 0004](adr/0004-zielplattform-und-toolchain.md)) | Stabile Basis; Version fixieren schützt vor API-Brüchen |
 | Parser | Handgeschriebener Parser in `greencode-lang` als Referenz; im Plugin PSI über Grammar-Kit, tiefere Prüfungen über den Compiler (`ExternalAnnotator`) | IntelliJ braucht eigene PSI-Bäume für Editorfunktionen, der Compiler muss ohne IntelliJ laufen. Greencode ist klein und zeilenorientiert, die doppelte Grammatik ist daher günstig; ein gemeinsamer Testkorpus stellt sicher, dass beide dieselbe Sprache akzeptieren. Alternative: eine ANTLR-Grammatik für beides (eine Quelle, aber schwächere Fehlertoleranz im Editor). |
 | 3D-Darstellung | JCEF (in IntelliJ eingebautes Chromium) mit three.js; Geometrie als JSON | WebGL ist ausgereift, JCEF ist Teil der JetBrains Runtime, und die spätere Lichtsimulation kann als WebGL-Shader im selben Viewer laufen. Rückfallebene, wenn JCEF nicht verfügbar ist: Export und externer Viewer. |
 | Numerik | `double` mit zentralem Toleranzkonzept | Exakte Arithmetik ist für Facettengeometrie unnötig; entscheidend ist, dass Grenzfälle (Treffpunkt knapp verfehlt) als Diagnose gemeldet statt still falsch berechnet werden |
@@ -350,7 +350,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 |---|---|
 | A1 – Vollständiges Schliffdiagramm | Ausbau der Schleifanleitung zum Schliffdiagramm mit Ansichten von Krone, Pavillon und Seite, wie Schleifer es von Papierdiagrammen kennen. Kandidat für Release 0.2. |
 | A2 – Import bestehender Formate | Import gängiger Schliffdiagramm-Formate (z. B. GemCAD-ASC), um vorhandene Entwürfe zu übernehmen und als zusätzliche Testdaten zu nutzen |
-| A3 – Eigenständige IDE | Eigene Distribution auf Basis von IntelliJ Community: Branding, nur relevante Plugins, Installer, Update-Kanal |
+| A3 – Eigenständige IDE | Eigene Distribution auf Basis der quelloffenen IntelliJ-Plattform: Branding, nur relevante Plugins, Installer, Update-Kanal |
 | A4 – Licht- und Materialsimulation | Raytracing mit Brechung, Totalreflexion und Dispersion; Kennzahlen wie Lichtrückgabe; Darstellung im bestehenden WebGL-Viewer |
 | A5 – Maschinenschnittstelle (Antrag Phase 6) | Zuerst ein maschinenneutrales Format für die Schleifsequenz (Facette, Index, Winkel, Zieltiefe bzw. Treffpunkt, Reihenfolge); danach Treiber je Steuerung, Statusrückmeldung und Fortschritt. Startet mit einer Marktübersicht verfügbarer Maschinen und Protokolle. |
 
@@ -415,13 +415,14 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Schlüsselwörter | Englisch |
 | Team | Eine Person mit KI-Assistent, perspektivisch 2–3 Personen |
 | Fachexperte | Alex Schmitt (Edelsteinschleifer), zeitlich stark begrenzt; Nennung im öffentlichen Plan ist abgestimmt |
+| Zielplattform | IntelliJ IDEA 2026.3.1 (Build 263), Kotlin 2.4.21 – siehe [ADR 0004](adr/0004-zielplattform-und-toolchain.md) |
+| Sprache im Code | Englisch (Bezeichner, Kommentare); Dokumentation und Meldungen vorerst Deutsch |
 
 ### Noch offen
 
 | Frage | Vorschlag | Bis |
 |---|---|---|
 | Sprache von Meldungen und Dokumentation | Zunächst Deutsch, Englisch vor einer öffentlichen Veröffentlichung | M1 |
-| Ziel-Version der IntelliJ-Plattform | Aktuelle stabile Version beim Start von M0 | M0 |
 | Zeitplan in Kalenderwochen | Nach M2 anhand des tatsächlichen Fortschritts festlegen | Ende M2 |
 
 ---

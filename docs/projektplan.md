@@ -225,9 +225,13 @@ Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der Inte
 | `gem-geometry` | Vektoren, Ebenen, konvexes Polyeder, Ebenenschnitt, Treffpunkt-Berechnung, Messungen (Winkel, Maße, Volumen) | – |
 | `gem-materials` | Materialschema, mitgelieferte Daten (JSON), Laden projekteigener Materialien | – |
 | `greencode-compiler` | Namensauflösung, Symmetrie-Expansion, Schliffmodell, alle Plausibilitätsprüfungen, Schleifanleitung | lang, geometry, materials |
-| `greencode-cli` | `greencode check <datei>`, `greencode build <datei> --export html\|json\|obj\|stl\|png\|anleitung` | compiler, gem-viewer |
+| `greencode-cli` | `greencode check <datei>`, `greencode build <datei> --export html\|json\|obj\|stl\|png\|anleitung`; für Rohsteine `scanbogen`, `scan`, `optimize` | compiler, gem-viewer, gem-scan, gem-optimizer |
 | `gem-viewer` | 3D-Ansicht mit Java2D: Kamera, Projektion, Schattierung, Swing-Komponente, Bilder für Exporte ([ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md)) | compiler |
-| `intellij-plugin` | Dateityp, Highlighting, PSI, Fehleranzeige, Vervollständigung, Doku, Vorlagen, Projekt-Assistent, Emulator-Toolfenster | compiler, gem-viewer |
+| `gem-optics` | Lichtsimulation: Raytracer für konvexe Steine, Kennzahlen der Lichtleistung ([ADR 0010](adr/0010-automatische-schliffsuche.md)) | geometry |
+| `gem-rough` | Rohstein als Zellmodell mit konvexer Hülle, STL-Import, Dateiformat `.rough.json` | geometry, materials |
+| `gem-scan` | Rohstein aus Handyfotos: Scanbogen, Kalibrierung mit BoofCV, Umrisse, Visual Hull, Dop-Achse und Kittgrenze ([ADR 0009](adr/0009-rohstein-aus-fotos.md)) | gem-rough, BoofCV |
+| `gem-optimizer` | Automatische Schliffsuche: Schliff-Familien, Einpassen per linearem Programm, Auswahl „Licht vor Gewicht“, Greencode erzeugen ([ADR 0010](adr/0010-automatische-schliffsuche.md)) | compiler, gem-rough, gem-optics |
+| `intellij-plugin` | Dateityp, Highlighting, PSI, Fehleranzeige, Vervollständigung, Doku, Vorlagen, Projekt-Assistent, Emulator-Toolfenster, Menü „Rohstein“ (Scanbogen, Rohstein aus Fotos, Schliff vorschlagen) | compiler, gem-viewer, gem-scan, gem-optimizer |
 | `emulator-web` | three.js-Viewer für den HTML-Export ([ADR 0006](adr/0006-viewer-im-browser.md)) | – |
 | `ide/` (kein Gradle-Modul) | Produktdefinition der GreenGemCut-IDE, Bau-Skripte für `.deb` und `.exe` ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)) | intellij-plugin, Quellen der IntelliJ Platform |
 
@@ -372,11 +376,11 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 | A1 – Vollständiges Schliffdiagramm | Ausbau der Schleifanleitung zum Schliffdiagramm mit Ansichten von Krone, Pavillon und Seite, wie Schleifer es von Papierdiagrammen kennen. Kandidat für Release 0.2. |
 | A2 – Import bestehender Formate | Import gängiger Schliffdiagramm-Formate (z. B. GemCAD-ASC), um vorhandene Entwürfe zu übernehmen und als zusätzliche Testdaten zu nutzen |
 | A3 – Eigenständige IDE | Grundgerüst vorgezogen ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)): eigener Bau, Branding, Installer für Linux und Windows. Hier bleibt: Update-Kanal, Code-Signatur, Version für macOS, Oberfläche auf Schleifer zuschneiden (Menüs, Startassistent) |
-| A4 – Licht- und Materialsimulation | Raytracing mit Brechung, Totalreflexion und Dispersion; Kennzahlen wie Lichtrückgabe; Darstellung im Werkzeugfenster „Edelstein“. Wird als Stufe R3 Teil von A6. |
+| A4 – Licht- und Materialsimulation | Raytracing mit Brechung, Totalreflexion und Dispersion; Kennzahlen wie Lichtrückgabe; Darstellung im Werkzeugfenster „Edelstein“. Wird als Stufe R3 Teil von A6. **Stand 10.12.2026:** Raytracer und Lichtrückgabe gebaut (`gem-optics`); Dispersion und Darstellung im Werkzeugfenster fehlen. |
 | A5 – Maschinenschnittstelle (Antrag Phase 6) | Zuerst ein maschinenneutrales Format für die Schleifsequenz (Facette, Index, Winkel, Zieltiefe bzw. Treffpunkt, Reihenfolge); danach Treiber je Steuerung, Statusrückmeldung und Fortschritt. Startet mit einer Marktübersicht verfügbarer Maschinen und Protokolle. |
-| A6 – Vom Rohstein zum Schliff | Rohstein mit Handyfotos erfassen, Schliff mit der besten Lichtleistung automatisch suchen, in den Rohstein einpassen und als Greencode speichern. Stufen R0–R6, siehe [Konzept](konzept-rohstein-zu-schliff.md). |
+| A6 – Vom Rohstein zum Schliff | Rohstein mit Handyfotos erfassen, Schliff mit der besten Lichtleistung automatisch suchen, in den Rohstein einpassen und als Greencode speichern. Stufen R0–R6, siehe [Konzept](konzept-rohstein-zu-schliff.md). **Stand 10.12.2026:** ganzer Ablauf in IDE und Kommandozeile gebaut, mit künstlichen Fotos geprüft ([ADR 0009](adr/0009-rohstein-aus-fotos.md), [ADR 0010](adr/0010-automatische-schliffsuche.md), [Anleitung](anleitung-rohstein-fotografieren.md)); Prüfung mit echten Steinen ausstehend. |
 
-**Release 1.0 – „echte Alternative“:** Release 1.0 ist erreicht, wenn ein Schleifer GreenGemCut im Alltag statt Gem Cut Studio nutzen kann. Dafür sind nach dem MVP A1 bis A4 nötig, empfohlen in der Reihenfolge A1 → A3 → A4 → A2: Das Schliffdiagramm ist klein und sofort nützlich, die eigenständige Anwendung senkt die Einstiegshürde, die Lichtsimulation ist der größte Brocken. A5 folgt nach Release 1.0. A6 ist das nächste große Ziel; ob es vor oder nach Release 0.1 kommt, ist offen (Abschnitt 12). Den Aufwand für A1–A4 schätzen wir nach Release 0.1 auf Basis der dann bekannten Geschwindigkeit.
+**Release 1.0 – „echte Alternative“:** Release 1.0 ist erreicht, wenn ein Schleifer GreenGemCut im Alltag statt Gem Cut Studio nutzen kann. Dafür sind nach dem MVP A1 bis A4 nötig, empfohlen in der Reihenfolge A1 → A3 → A4 → A2: Das Schliffdiagramm ist klein und sofort nützlich, die eigenständige Anwendung senkt die Einstiegshürde, die Lichtsimulation ist der größte Brocken. A5 folgt nach Release 1.0. A6 ist weitgehend gebaut; ob es schon mit Release 0.1 ausgeliefert wird, ist offen (Abschnitt 12). Den Aufwand für A1–A4 schätzen wir nach Release 0.1 auf Basis der dann bekannten Geschwindigkeit.
 
 ---
 
@@ -420,7 +424,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Einfache Schattierung reicht für die Lichtsimulation nicht | Mehraufwand nach dem MVP | Lichtsimulation als eigener Baustein planen (z. B. Raytracer in Kotlin, der im Hintergrund ein Bild berechnet); siehe [ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md) |
 | Aufwand der eigenen IDE unterschätzt (Bau dauert Stunden und braucht ca. 60 GB, jede Plattform-Version muss nachgezogen werden) | Verzögerung des MVP | Bau vollständig über Skripte (`ide/scripts`), Plattformversion fixiert, Plugin-Entwicklung weiter ohne IDE-Bau (`runIde`), Update je Plattform-Release fest einplanen |
 | Unsignierte Installer | Warnungen unter Windows (SmartScreen), Misstrauen bei Nutzern | Hinweis in der Installationsanleitung; Code-Signing-Zertifikat vor Release 1.0 klären |
-| Rohstein-Erfassung per Handyfoto zu ungenau (durchsichtige Steine, Mulden im Rohstein) | Vorgeschlagener Schliff passt nicht in den echten Stein | Machbarkeitstest R0 mit echten Steinen zuerst; Sicherheitsabstand; Modell zur Kontrolle über die Fotos legen; Ausweg: Daten eines 3D-Scanners importieren |
+| Rohstein-Erfassung per Handyfoto zu ungenau (durchsichtige Steine, Mulden im Rohstein, überstehender Kitt) | Vorgeschlagener Schliff passt nicht in den echten Stein | Mit künstlichen Fotos auf 0,05 mm geprüft; Prüfung mit echten Steinen und Schieblehre als nächster Schritt; Sicherheitsabstand; Kontrollbilder mit dem Modell über den Fotos; Dop-Durchmesser als Maßstabsprobe; Ausweg: STL eines 3D-Scanners importieren |
 | AGPL-3.0 des Repositorys schreckt Maschinenhersteller von der Übernahme als Standard ab | Geringere Verbreitung | Sprachspezifikation getrennt unter CC BY 4.0 veröffentlichen (entschieden) |
 
 ---
@@ -446,6 +450,8 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | 3D-Ansicht in der IDE | Eigener Java2D-Renderer im Werkzeugfenster „Edelstein“, kein Browser-Baustein – siehe [ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md) |
 | Ziel der automatischen Schliffsuche | Lichtleistung vor Gewicht: Von den optisch besten Schliffen wird der schwerste vorgeschlagen – siehe [Konzept](konzept-rohstein-zu-schliff.md) |
 | Erfassung des Rohsteins | Fotos mit dem Handy auf einem gedruckten Scanbogen; 3D-Modell aus den Umrissen – siehe [Konzept](konzept-rohstein-zu-schliff.md) |
+| Bildauswertung für den Rohstein | BoofCV (reines Java, Apache 2.0), Markierungen ArUco 36h12, Visual Hull; ohne Machbarkeitstest gleich eingebaut – siehe [ADR 0009](adr/0009-rohstein-aus-fotos.md) |
+| Schliffsuche | Eigener Raytracer, fünf Schliff-Familien, Einpassen per linearem Programm, Auswahl innerhalb einer Licht-Toleranz nach Gewicht – siehe [ADR 0010](adr/0010-automatische-schliffsuche.md) |
 | Auslieferung | Eigene IDE auf Basis der IntelliJ Platform, keine Webanwendung; `.deb` für Linux Mint, `.exe` für Windows – siehe [ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md) |
 
 ### Noch offen
@@ -454,7 +460,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 |---|---|---|
 | Sprache von Meldungen und Dokumentation | Zunächst Deutsch, Englisch vor einer öffentlichen Veröffentlichung | M1 |
 | Zeitplan in Kalenderwochen | Nach F2 festlegen: Die Technik von M0–M2 war schneller fertig als geplant, der Engpass sind jetzt die Termine mit Alex Schmitt | nach F2 |
-| Rohstein-Optimierung (A6) vor oder nach Release 0.1 | Machbarkeitstest R0 früh, weil er unabhängig ist; danach entscheiden | nach R0 |
+| Rohstein-Optimierung (A6) schon in Release 0.1 | Gebaut ist sie; nach der Prüfung mit echten Steinen entscheiden, ob sie in 0.1 kommt oder als Vorschau markiert wird | nach der Prüfung mit echten Steinen |
 | Treffpunkte bei zweizähligen Steinen (Oval, Rechteck) | Treffpunkte an einzelnen Facetten (z. B. „P1 bei Index 12“) ermöglichen, falls F2 das bestätigt | F2 |
 
 ---
@@ -464,7 +470,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 1. Termin F1 mit Alex Schmitt vereinbaren und den [Fragenkatalog](fachfragen.md) durchgehen.
 2. F2: Spezifikation und Referenzschliffe (mit 3D-Ansichten) mit Alex prüfen; Antworten in die Spezifikation einarbeiten.
 3. Ersten vollständigen Bau der GreenGemCut-IDE abschließen und `.deb` und `.exe` auf Linux Mint und Windows testen ([`ide/README.md`](../ide/README.md)).
-4. Machbarkeitstest R0 „Rohstein per Handyfoto“ vorbereiten: Scanbogen entwerfen, 3–5 Rohsteine und Testkörper fotografieren, mit der Schieblehre nachmessen ([Konzept](konzept-rohstein-zu-schliff.md), Abschnitt 5).
+4. Rohstein-Erfassung mit echten Steinen prüfen: 3–5 Rohsteine nach der [Anleitung](anleitung-rohstein-fotografieren.md) fotografieren, einlesen und mit der Schieblehre nachmessen; Fragen R-6 bis R-8 im [Fragenkatalog](fachfragen.md).
 5. Danach Zeitplan in Kalenderwochen festlegen und M3 beginnen (Materialprüfungen, z. B. Pavillonwinkel unter dem kritischen Winkel).
 6. GitHub-Milestones M0–M6 im Repository anlegen.
 7. Funktionsvergleich mit Gem Cut Studio in `docs/funktionsvergleich.md` anlegen – aus Herstellerangaben und, falls verfügbar, einer Testversion – als Grundlage für das Release-1.0-Ziel.

@@ -57,6 +57,18 @@ class GreencodeCli(
                 build(args.drop(1))
             }
 
+            "scanbogen" -> {
+                RoughCommands(out, err).scanSheet(args.drop(1))
+            }
+
+            "scan" -> {
+                RoughCommands(out, err).scan(args.drop(1))
+            }
+
+            "optimize" -> {
+                RoughCommands(out, err).optimize(args.drop(1))
+            }
+
             else -> {
                 err.println(if (command.startsWith("-")) "Unbekannte Option: $command" else "Unbekannter Befehl: $command")
                 err.println("Hilfe: greencode --help")
@@ -185,6 +197,26 @@ class GreencodeCli(
           build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
             --export, -e <formate>      html, json, obj, stl, png (kommagetrennt; Standard: html)
             --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
+
+        Vom Rohstein zum Schliff:
+          scanbogen [--out <datei.pdf>] Scanbogen zum Ausdrucken schreiben (Standard: scanbogen.pdf)
+          scan <fotoordner> [optionen]  Rohstein aus Handyfotos auf dem Scanbogen berechnen
+            --out, -o <datei>           Zieldatei (Standard: <ordner>.rough.json neben dem Ordner)
+            --name <text>               Name des Rohsteins (Standard: Name des Ordners)
+            --linie <mm>                gemessene Länge der 150-mm-Linie, falls der Drucker skaliert hat
+            --dop <mm>                  Durchmesser des Dops (hilft beim Finden und dient als Kontrolle)
+            --kitt <mm>                 Kittgrenze über dem Ende des Dop-Schafts (Standard: 3)
+            --kontrolle <verzeichnis>   Kontrollbilder mit erkannten Umrissen schreiben
+          optimize <rohstein> --material <material> [optionen]
+                                        besten Schliff suchen und als Greencode speichern;
+                                        Rohstein als .rough.json (aus scan) oder .stl
+            --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben dem Rohstein)
+            --familien <liste>          rund, brillant, oval, kissen, treppe (Standard: alle)
+            --toleranz <prozent>        so viel weniger Licht als der beste Schliff ist erlaubt,
+                                        wenn der Stein dafür schwerer wird (Standard: 5)
+            --abstand <mm>              Sicherheitsabstand zur Oberfläche des Rohsteins (Standard: 0,25)
+            --dop-seite krone|pavillon  welche Seite am Dop sitzt (Standard: krone)
+            --alle                      alle Vorschläge speichern, nicht nur den empfohlenen
 
         Optionen:
           --help, -h                    Diese Hilfe anzeigen

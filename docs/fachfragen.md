@@ -140,6 +140,14 @@ Hintergrund: [Konzept „Vom Rohstein zum Schliff“](konzept-rohstein-zu-schlif
 
 > Antwort:
 
-**R-6 Testmaterial.** Gibt es 3–5 Rohsteine (klar, durchscheinend, dunkel), die wir für den Machbarkeitstest fotografieren und von Hand nachmessen dürfen?
+**R-6 Testmaterial.** Gibt es 3–5 Rohsteine (klar, durchscheinend, dunkel), die wir fotografieren und von Hand nachmessen dürfen? Die Fotoauswertung ist bisher nur mit künstlichen Fotos geprüft ([ADR 0009](adr/0009-rohstein-aus-fotos.md)). Wie man fotografiert, steht in der [Anleitung](anleitung-rohstein-fotografieren.md).
+
+> Antwort:
+
+**R-7 Feuer und Szintillation.** Die Schliffsuche bewertet bisher nur, wie viel Licht durch die Krone zurückkommt ([ADR 0010](adr/0010-automatische-schliffsuche.md)). Wie wichtig sind dir Feuer (Farbaufspaltung) und Szintillation (Glitzern beim Bewegen) im Vergleich zur Helligkeit? Gibt es Steine, bei denen du bewusst einen dunkleren, aber lebhafteren Schliff wählst?
+
+> Antwort:
+
+**R-8 Kitt und Kittgrenze.** Wie viel Abstand hältst du zwischen Kitt und dem Bereich, der geschliffen wird? GreenGemCut nimmt standardmäßig 3 mm über dem Ende des blanken Dops an. Formst du den Kitt als Kegel, oder steht er als Rand über?
 
 > Antwort:

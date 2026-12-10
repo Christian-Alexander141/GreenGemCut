@@ -1,8 +1,26 @@
 # Konzept: Vom Rohstein zum Schliff
 
-Stand: 10.12.2026 – Entwurf zur Diskussion
+Stand: 10.12.2026 – umgesetzt bis R5, Prüfung mit echten Steinen ausstehend (siehe [Stand der Umsetzung](#stand-der-umsetzung))
 
 GreenGemCut soll für einen gegebenen Rohstein selbst den besten Schliff finden und als Greencode-Skript speichern. Ausgangspunkt sind Fotos mit dem Handy. Dieses Dokument beschreibt, wie das gehen kann, wo die Grenzen liegen und in welcher Reihenfolge wir es bauen.
+
+---
+
+## Stand der Umsetzung
+
+Der ganze Ablauf vom Foto bis zum Greencode-Skript ist eingebaut, in der IDE und auf der Kommandozeile. Wie man ihn benutzt, steht in der [Anleitung „Rohstein fotografieren“](anleitung-rohstein-fotografieren.md). Die Entscheidungen stehen in [ADR 0009](adr/0009-rohstein-aus-fotos.md) (Fotos) und [ADR 0010](adr/0010-automatische-schliffsuche.md) (Schliffsuche).
+
+- **Kein eigener Machbarkeitstest (R0):** Auf Wunsch wurde die Fotoerfassung gleich eingebaut.
+- **Stattdessen künstliche Fotos:** Automatische Tests rendern einen bekannten Stein auf Dop und Scanbogen aus 26 Richtungen.
+  - Maße und Lage der Dop-Achse stimmen auf etwa 0,05 mm, das Volumen auf etwa 1 %.
+  - 30 Fotos mit 12 Megapixeln brauchen auf einem Rechner mit 8 Kernen rund 20 Sekunden. Mit wenig Arbeitsspeicher (400 MB) läuft es auch, dauert aber etwa 50 Sekunden.
+- **Noch offen:** die Prüfung mit echten Steinen, nachgemessen mit der Schieblehre (Frage R-6 im [Fragenkatalog](fachfragen.md)).
+- **Aufteilung der Module:** Anders als in Abschnitt 4 geplant, liegt die Bildauswertung in einem eigenen Modul `gem-scan`. So hängt `gem-rough` nicht von BoofCV ab.
+- **Noch nicht gebaut:**
+  - der Sprachbaustein für Rohstein und Lage im Compiler; die Lage steht vorerst als Kommentar im Skript;
+  - die Anzeige des Rohsteins im Emulator;
+  - eine Korrektur der Umrisse von Hand;
+  - Stufe R6.
 
 ---
 
@@ -139,19 +157,20 @@ Stein und Rohstein werden als konvexe Körper behandelt. Für eine Mulde im Rohs
 
 | Teil | Inhalt | Hängt ab von |
 |---|---|---|
-| `gem-rough` (neu) | Datenmodell Rohstein; Import aus Fotos (Scanbogen, Umrisse, Space Carving) und aus STL/OBJ; Sicherheitsabstand | gem-geometry |
+| `gem-rough` (neu) | Datenmodell Rohstein; Import aus STL; Sicherheitsabstand | gem-geometry |
+| `gem-scan` (neu) | Import aus Fotos: Scanbogen, Kalibrierung, Umrisse, Visual Hull, Dop-Achse | gem-rough, BoofCV |
 | `gem-optics` (neu) | Lichtsimulation und Kennzahlen | gem-geometry, gem-materials |
 | `gem-optimizer` (neu) | Schliff-Familien mit Parametern, Einpassen, zweistufige Suche, Erzeugen des Skripts | compiler, gem-rough, gem-optics |
 | `greencode-compiler` | Neuer Sprachbaustein für Rohstein und Lage, Prüfung „passt hinein“, Ausbeute | gem-rough |
 | `gem-viewer` | Rohstein durchsichtig um den Stein, Ansicht der Lichtleistung | – |
-| `greencode-cli` | `greencode scan fotos/ --out rohstein.stl`, `greencode optimize rohstein.stl --material quartz` | alle Kernmodule |
+| `greencode-cli` | `greencode scanbogen`, `greencode scan fotos/`, `greencode optimize rohstein.rough.json --material quartz` | alle Kernmodule |
 | `intellij-plugin` | Assistenten „Neuer Rohstein aus Fotos …“ und „Schliff für Rohstein vorschlagen …“; die Rechnung läuft im Hintergrund mit Fortschrittsanzeige | alle Kernmodule |
 
 - Alle Kernmodule bleiben ohne IntelliJ-Abhängigkeit ([ADR 0001](adr/0001-kern-ohne-intellij-abhaengigkeit.md)).
 - **Bildauswertung:**
   - Kandidat ist [BoofCV](https://github.com/lessthanoptimal/BoofCV): reines Java, Apache-2.0-Lizenz, erkennt Markierungen nach Art von ArUco.
   - Damit braucht die IDE keine nativen Bibliotheken je Betriebssystem.
-  - Das prüfen wir im Machbarkeitstest.
+  - Umgesetzt mit BoofCV 1.6.0, siehe [ADR 0009](adr/0009-rohstein-aus-fotos.md).
 - **Fotos statt Video:** Videos brauchen einen Video-Decoder, also eine native Bibliothek. Deshalb kommen zuerst Fotos.
 - **Übertragung vom Handy:** Die Fotos kommen auf dem üblichen Weg auf den Rechner, etwa per USB-Kabel oder Cloud-Ordner. Eine eigene Handy-App ist nicht nötig. Sie passt auch nicht zum Ziel einer lokalen Anwendung ohne Webdienst.
 - **Rohsteine im Schliffprojekt:** Jeder Rohstein bekommt einen eigenen Ordner, zum Beispiel `rohsteine/turmalin-01/`, mit Fotos, Modell und Angaben (Material, Gewicht, Notizen).
@@ -162,15 +181,15 @@ Stein und Rohstein werden als konvexe Körper behandelt. Für eine Mulde im Rohs
 
 Jede Stufe ist für sich nützlich. Die Reihenfolge folgt dem Grundsatz „größtes Risiko zuerst“: Die Erfassung per Foto ist der unsicherste Teil und wird zuerst mit echten Steinen erprobt.
 
-| Stufe | Inhalt | Nutzen allein | Aufwand |
-|---|---|---|---|
-| R0 – Machbarkeitstest Fotos | Prototyp: Scanbogen, 20–40 Fotos von 3–5 echten Rohsteinen und von Testkörpern, Umrisse, Space Carving, Vergleich mit der Schieblehre | Klärt, ob die Erfassung per Handy genau genug ist | 1–2 Wochen |
-| R1 – Rohstein im Projekt | Datenmodell, Import STL/OBJ, Anzeige im Emulator, Prüfung „passt hinein“, Ausbeute | Eigene Entwürfe gegen den Rohstein prüfen | 1–2 Wochen |
-| R2 – Einpassen | Lineares Programm, Suche der Ausrichtung, Dop-Achse festhalten | „Wie groß wird dieser Schliff aus diesem Stein?“ | 1–2 Wochen |
-| R3 – Lichtsimulation | Raytracer, Kennzahlen, Ansicht im Werkzeugfenster (bisher A4) | Lichtleistung eigener Entwürfe sehen | 3–4 Wochen |
-| R4 – Automatische Schliffsuche | Familien, zweistufige Suche, Vorschlagsliste, Skript speichern | Das eigentliche Ziel | 2–3 Wochen |
-| R5 – Rohstein aus Fotos im Produkt | Assistent im Plugin, Kontrolle und Korrektur der Umrisse, Sicherheitsabstand | Ganzer Ablauf ohne Zusatzgeräte | 2–3 Wochen |
-| R6 – Einschlüsse, Kristallachse, Video | Einschlüsse markieren und aussparen, Achse vorgeben, Video statt Fotos | Für schwierige Steine | offen |
+| Stufe | Inhalt | Nutzen allein | Aufwand | Stand |
+|---|---|---|---|---|
+| R0 – Machbarkeitstest Fotos | Prototyp: Scanbogen, 20–40 Fotos von 3–5 echten Rohsteinen und von Testkörpern, Umrisse, Space Carving, Vergleich mit der Schieblehre | Klärt, ob die Erfassung per Handy genau genug ist | 1–2 Wochen | übersprungen; künstliche Fotos statt echter, echte Steine ausstehend |
+| R1 – Rohstein im Projekt | Datenmodell, Import STL/OBJ, Anzeige im Emulator, Prüfung „passt hinein“, Ausbeute | Eigene Entwürfe gegen den Rohstein prüfen | 1–2 Wochen | teilweise: Datenmodell, STL, Prüfung im Optimierer; Emulator und Compiler fehlen |
+| R2 – Einpassen | Lineares Programm, Suche der Ausrichtung, Dop-Achse festhalten | „Wie groß wird dieser Schliff aus diesem Stein?“ | 1–2 Wochen | erledigt |
+| R3 – Lichtsimulation | Raytracer, Kennzahlen, Ansicht im Werkzeugfenster (bisher A4) | Lichtleistung eigener Entwürfe sehen | 3–4 Wochen | Raytracer erledigt; Ansicht im Werkzeugfenster fehlt |
+| R4 – Automatische Schliffsuche | Familien, zweistufige Suche, Vorschlagsliste, Skript speichern | Das eigentliche Ziel | 2–3 Wochen | erledigt |
+| R5 – Rohstein aus Fotos im Produkt | Assistent im Plugin, Kontrolle und Korrektur der Umrisse, Sicherheitsabstand | Ganzer Ablauf ohne Zusatzgeräte | 2–3 Wochen | erledigt, außer der Korrektur der Umrisse von Hand |
+| R6 – Einschlüsse, Kristallachse, Video | Einschlüsse markieren und aussparen, Achse vorgeben, Video statt Fotos | Für schwierige Steine | offen | offen |
 
 R1 bis R4 lassen sich mit künstlichen Rohsteinen (STL) entwickeln und testen, unabhängig davon, wie die Fotoerfassung ausgeht.
 
@@ -178,7 +197,7 @@ R1 bis R4 lassen sich mit künstlichen Rohsteinen (STL) entwickeln und testen, u
 
 ## 6. Offene Punkte
 
-- **Reihenfolge zum MVP:** Kommt die Rohstein-Optimierung vor oder nach Release 0.1? Der Machbarkeitstest R0 kann früh laufen, weil er unabhängig vom Rest ist.
+- **Reihenfolge zum MVP:** Kommt die Rohstein-Optimierung schon in Release 0.1? Gebaut ist sie; offen ist, ob sie vor der Prüfung mit echten Steinen ausgeliefert wird.
 - **Kennzahlen der Lichtleistung:** genaue Definition und Gewichtung, abgestimmt mit Alex Schmitt und der Fachliteratur.
 - **Farbe:** Bei dunklen Steinen hängt die Farbe von der Weglänge des Lichts ab, also auch von Größe und Tiefe. Das bildet das erste Modell nicht ab.
-- **Testmaterial:** Für R0 brauchen wir 3–5 echte Rohsteine verschiedener Art (klar, durchscheinend, dunkel) mit von Hand gemessenen Maßen.
+- **Testmaterial:** Für die Prüfung mit echten Steinen brauchen wir 3–5 Rohsteine verschiedener Art (klar, durchscheinend, dunkel) mit von Hand gemessenen Maßen.

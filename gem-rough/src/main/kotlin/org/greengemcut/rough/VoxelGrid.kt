@@ -124,6 +124,18 @@ class VoxelGrid(
         return (first - start)..(last - start)
     }
 
+    /**
+     * The box (min and max corner, mm) around all occupied cells, taken as cubes. Unlike the hull through the cell
+     * centres it is not smaller than the body on average: use it for reporting sizes.
+     */
+    fun occupiedBox(): Pair<Vec3, Vec3>? {
+        val b = occupiedBounds() ?: return null
+        return Pair(
+            origin + Vec3(b[0] * cellSize, b[2] * cellSize, b[4] * cellSize),
+            origin + Vec3((b[1] + 1) * cellSize, (b[3] + 1) * cellSize, (b[5] + 1) * cellSize),
+        )
+    }
+
     /** A copy cut down to the occupied cells plus [padding] empty cells on every side. */
     fun cropped(padding: Int = 1): VoxelGrid {
         val b = occupiedBounds() ?: return this

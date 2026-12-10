@@ -26,7 +26,25 @@
                     anchor="right"
                     icon="/icons/emulator.svg"
                     factoryClass="org.greengemcut.plugin.emulator.GemToolWindowFactory"/>
+
+        <notificationGroup id="GreenGemCut" displayType="BALLOON" key="notification.group"/>
     </extensions>
+
+    <!-- From rough stone to cut: scan sheet, photo scan, cut search -->
+    <actions>
+        <group id="GreenGemCut.RoughMenu" popup="true">
+            <action id="GreenGemCut.PrintScanSheet" class="org.greengemcut.plugin.rough.PrintScanSheetAction"/>
+            <action id="GreenGemCut.ScanPhotos" class="org.greengemcut.plugin.rough.ScanPhotosAction"/>
+            <action id="GreenGemCut.SuggestCut" class="org.greengemcut.plugin.rough.SuggestCutAction"/>
+            <add-to-group group-id="ToolsMenu" anchor="first"/>
+        </group>
+        <group id="GreenGemCut.RoughPopup">
+            <separator/>
+            <reference ref="GreenGemCut.ScanPhotos"/>
+            <reference ref="GreenGemCut.SuggestCut"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </group>
+    </actions>
 
     <projectListeners>
         <listener class="org.greengemcut.plugin.emulator.OpenEmulatorOnGreencodeFile"

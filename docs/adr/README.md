@@ -12,6 +12,8 @@ Hier halten wir wichtige Entscheidungen kurz fest: was entschieden wurde, warum,
 | [0006](0006-viewer-im-browser.md) | 3D-Viewer als eigenständige Webseite mit three.js | angenommen |
 | [0007](0007-eigene-ide-auf-intellij-platform.md) | Eigene IDE auf Basis der IntelliJ Platform, Installer `.deb` und `.exe` | angenommen |
 | [0008](0008-3d-ansicht-mit-eigenem-renderer.md) | 3D-Ansicht in der IDE mit eigenem Java2D-Renderer | angenommen |
+| [0009](0009-rohstein-aus-fotos.md) | Rohstein aus Handyfotos: Scanbogen, BoofCV, Umrisse und Visual Hull | angenommen, Prüfung mit echten Steinen ausstehend |
+| [0010](0010-automatische-schliffsuche.md) | Automatische Schliffsuche: Lichtsimulation, Familien, Auswahl nach Licht vor Gewicht | angenommen |
 
 ## Vorlage für neue ADRs
 

@@ -13,6 +13,12 @@ dependencies {
     implementation(project(":gem-viewer")) {
         exclude(group = "org.jetbrains.kotlin")
     }
+    implementation(project(":gem-scan")) {
+        exclude(group = "org.jetbrains.kotlin")
+    }
+    implementation(project(":gem-optimizer")) {
+        exclude(group = "org.jetbrains.kotlin")
+    }
 
     testImplementation(libs.junit4)
 

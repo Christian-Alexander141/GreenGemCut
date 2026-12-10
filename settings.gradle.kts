@@ -31,6 +31,7 @@ include(
     "gem-optics",
     "gem-rough",
     "gem-optimizer",
+    "gem-scan",
     "greencode-cli",
 )
 

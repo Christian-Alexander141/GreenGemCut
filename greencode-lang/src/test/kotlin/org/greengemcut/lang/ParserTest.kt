@@ -1,0 +1,156 @@
+package org.greengemcut.lang
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class ParserTest {
+    private val complete =
+        """
+        greencode 0.1
+
+        stone "Probe" {
+            material  quartz
+            gear      96
+            symmetry  8 mirror
+            outline   oval 14 x 10 mm
+            girdle    2 %
+
+            pavilion {
+                G1  angle 90.0  index 96, 6  girdle
+                P1  angle 43°   index 96     center
+                P2  angle 44.5  index 3      meet P1, G1
+                P3  angle 40    index 12     level 1.2 mm
+                P4  angle 41    index 18     depth 4.5 mm
+            }
+
+            crown {
+                T   table ratio 55 %
+            }
+        }
+        """.trimIndent()
+
+    private fun parse(text: String) = GreencodeParser.parse(text)
+
+    private fun codes(text: String) = parse(text).diagnostics.map { it.code }
+
+    @Test
+    fun `complete file is parsed into the syntax tree`() {
+        val result = parse(complete)
+        assertEquals(emptyList(), result.diagnostics)
+
+        assertEquals("0.1", result.file.header?.version)
+        val stone = assertNotNull(result.file.stone)
+        assertEquals("Probe", stone.name)
+        assertEquals(
+            listOf(
+                MaterialProperty("quartz", stone.properties[0].span),
+                GearProperty(96, stone.properties[1].span),
+                SymmetryProperty(8, true, stone.properties[2].span),
+                OutlineProperty(OutlineShape.OVAL, listOf(14.0, 10.0), stone.properties[3].span),
+                GirdleProperty(2.0, LengthUnit.PERCENT, stone.properties[4].span),
+            ),
+            stone.properties,
+        )
+
+        val (pavilion, crown) = stone.tiers
+        assertEquals(TierKind.PAVILION, pavilion.kind)
+        assertEquals(listOf("G1", "P1", "P2", "P3", "P4"), pavilion.facets.map { it.name })
+        assertEquals(listOf(96, 6), pavilion.facets[0].indexes.map { it.value })
+        assertEquals(listOf(90.0, 43.0, 44.5, 40.0, 41.0), pavilion.facets.map { it.angle })
+
+        val cuts = pavilion.facets.map { it.cut }
+        assertIs<GirdleCut>(cuts[0])
+        assertIs<CenterCut>(cuts[1])
+        assertEquals(listOf("P1", "G1"), assertIs<MeetCut>(cuts[2]).targets.map { it.name })
+        assertEquals(1.2, assertIs<LevelCut>(cuts[3]).millimetres)
+        assertEquals(4.5, assertIs<DepthCut>(cuts[4]).millimetres)
+
+        val table = crown.facets.single()
+        assertEquals(TierKind.CROWN, crown.kind)
+        assertEquals(55.0, assertIs<TableCut>(table.cut).percent)
+    }
+
+    @Test
+    fun `spans point at the source text`() {
+        val result = parse(complete)
+        val facet =
+            result.file.stone!!
+                .tiers[0]
+                .facets[2]
+        assertEquals("P2", complete.substring(facet.nameSpan.start, facet.nameSpan.end))
+        assertEquals("meet P1, G1", complete.substring(facet.cut.span.start, facet.cut.span.end))
+        assertEquals("44.5", complete.substring(facet.angleSpan!!.start, facet.angleSpan!!.end))
+    }
+
+    @Test
+    fun `parser recovers after an error and reports every broken line`() {
+        val broken =
+            complete
+                .replace("angle 43°", "angle 43,5")
+                .replace("index 12     level 1.2 mm", "index 12")
+        val result = parse(broken)
+
+        assertEquals(listOf("GC-E020", "GC-E023"), result.diagnostics.map { it.code })
+        // Lines after the errors are still in the tree.
+        val names =
+            result.file.stone!!
+                .tiers
+                .flatMap { tier -> tier.facets.map { it.name } }
+        assertTrue("P4" in names && "T" in names, names.toString())
+    }
+
+    @Test
+    fun `error positions are reported as line and column`() {
+        val text = "greencode 0.1\nstone \"A\" {\n    gear 96\n    glitter 3\n}"
+        val result = parse(text)
+        val diagnostic = result.diagnostics.single()
+        assertEquals("GC-E011", diagnostic.code)
+        assertEquals(Position(4, 5), SourceFile("a.grcode", text).position(diagnostic.span!!.start))
+        assertTrue(diagnostic.format(SourceFile("a.grcode", text)).startsWith("a.grcode:4:5: Fehler GC-E011: "))
+    }
+
+    @Test
+    fun `missing header is reported`() {
+        assertEquals(listOf("GC-E004"), codes("stone \"A\" { gear 96 }"))
+    }
+
+    @Test
+    fun `facet outside a tier block gets a hint`() {
+        assertEquals(listOf("GC-E010"), codes("greencode 0.1\nstone \"A\" {\n    P1 angle 43 index 96 center\n}"))
+    }
+
+    @Test
+    fun `keywords cannot be facet names`() {
+        assertEquals(
+            listOf("GC-E016"),
+            codes("greencode 0.1\nstone \"A\" {\n    pavilion {\n        table angle 43 index 96 center\n    }\n}"),
+        )
+    }
+
+    @Test
+    fun `missing closing brace is reported`() {
+        assertEquals(listOf("GC-E024"), codes("greencode 0.1\nstone \"A\" {\n    gear 96\n"))
+    }
+
+    @Test
+    fun `second dimension is required for oval and rectangle`() {
+        assertEquals(listOf("GC-E014"), codes("greencode 0.1\nstone \"A\" {\n    outline oval 14 mm\n}"))
+    }
+
+    @Test
+    fun `index must be a whole number`() {
+        assertEquals(
+            listOf("GC-E026"),
+            codes("greencode 0.1\nstone \"A\" {\n    pavilion {\n        P1 angle 43 index 9.5 center\n    }\n}"),
+        )
+    }
+
+    @Test
+    fun `empty input does not crash`() {
+        val result = parse("")
+        assertEquals(listOf("GC-E004", "GC-E006"), result.diagnostics.map { it.code })
+    }
+}

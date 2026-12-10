@@ -1,16 +1,49 @@
 package org.greengemcut.cli
 
 import org.greengemcut.lang.GreencodeLanguage
+import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GreencodeCliTest {
     private val out = ByteArrayOutputStream()
     private val err = ByteArrayOutputStream()
     private val cli = GreencodeCli(PrintStream(out, true), PrintStream(err, true))
+
+    @TempDir
+    lateinit var directory: Path
+
+    private val stone =
+        """
+        greencode 0.1
+        stone "CLI-Probe" {
+            material quartz
+            gear 96
+            symmetry 8 mirror
+            outline round 10 mm
+            pavilion {
+                G1 angle 90 index 96 girdle
+                P1 angle 43 index 96 center
+            }
+            crown {
+                C1 angle 37 index 96 girdle
+                T table ratio 55 %
+            }
+        }
+        """.trimIndent()
+
+    private fun script(
+        name: String = "probe.grcode",
+        text: String = stone,
+    ): Path = directory.resolve(name).also { it.writeText(text) }
 
     @Test
     fun `version prints app and language version`() {
@@ -46,5 +79,73 @@ class GreencodeCliTest {
 
         assertEquals(GreencodeCli.EXIT_USAGE, exitCode)
         assertTrue(err.toString().contains("--gibtsnicht"))
+    }
+
+    @Test
+    fun `check accepts a valid script`() {
+        val exitCode = cli.run(arrayOf("check", script().toString()))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        assertTrue(out.toString().contains("in Ordnung"))
+    }
+
+    @Test
+    fun `check reports errors with position and exit code 1`() {
+        val file = script(text = stone.replace("material quartz", "material quarz"))
+        val exitCode = cli.run(arrayOf("check", file.toString()))
+
+        assertEquals(GreencodeCli.EXIT_ERRORS, exitCode)
+        val messages = err.toString()
+        assertTrue(messages.contains("probe.grcode:3:5: Fehler GC-E040"), messages)
+        assertTrue(messages.contains("1 Fehler, 0 Warnungen"), messages)
+    }
+
+    @Test
+    fun `missing file is an IO error`() {
+        val exitCode = cli.run(arrayOf("check", directory.resolve("gibtsnicht.grcode").toString()))
+
+        assertEquals(GreencodeCli.EXIT_IO, exitCode)
+        assertTrue(err.toString().contains("Datei nicht gefunden"))
+    }
+
+    @Test
+    fun `build writes a self-contained html viewer by default`() {
+        val exitCode = cli.run(arrayOf("build", script().toString()))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        assertTrue(out.toString().contains("Facetten:        25"))
+        val html = directory.resolve("probe.html").readText()
+        assertTrue(html.contains("window.GEM_DATA = {"), "stone data embedded")
+        assertTrue(html.contains("\"name\": \"CLI-Probe\""))
+        assertFalse(html.contains("src=\"viewer.js\""), "viewer must be inlined")
+        assertTrue(html.contains("THREE"), "viewer code inlined")
+    }
+
+    @Test
+    fun `build exports several formats into an output directory`() {
+        val target = directory.resolve("exporte")
+        val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "json,obj,stl", "--out", target.toString()))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        for (extension in listOf("json", "obj", "stl")) assertTrue(target.resolve("probe.$extension").exists(), extension)
+        assertFalse(target.resolve("probe.html").exists())
+        assertTrue(target.resolve("probe.json").readText().contains("\"format\": \"greengemcut-gem\""))
+    }
+
+    @Test
+    fun `build does not write files when the script has errors`() {
+        val file = script(text = stone.replace("P1 angle 43 index 96 center", "P1 angle 43 index 96 meet G1, X"))
+        val exitCode = cli.run(arrayOf("build", file.toString()))
+
+        assertEquals(GreencodeCli.EXIT_ERRORS, exitCode)
+        assertFalse(directory.resolve("probe.html").exists())
+    }
+
+    @Test
+    fun `unknown export format is a usage error`() {
+        val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "dwg"))
+
+        assertEquals(GreencodeCli.EXIT_USAGE, exitCode)
+        assertTrue(err.toString().contains("Unbekanntes Format 'dwg'"))
     }
 }

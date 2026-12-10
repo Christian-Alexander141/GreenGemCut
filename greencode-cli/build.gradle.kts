@@ -18,4 +18,9 @@ tasks.processResources {
     filesMatching("greencode-cli.properties") {
         expand("version" to projectVersion)
     }
+    // 3D viewer for the HTML export
+    from(rootProject.layout.projectDirectory.dir("emulator-web")) {
+        include("index.html", "viewer.js")
+        into("org/greengemcut/cli/emulator")
+    }
 }

@@ -1,0 +1,184 @@
+package org.greengemcut.compiler.export
+
+import org.greengemcut.compiler.FacetKind
+import org.greengemcut.compiler.GemModel
+import org.greengemcut.geometry.Vec3
+import java.util.Locale
+
+/** Formats a coordinate compactly: at most 6 decimals (1 nm), no trailing zeros. */
+internal fun number(value: Double): String {
+    val text = String.format(Locale.ROOT, "%.6f", value).trimEnd('0').trimEnd('.')
+    return if (text == "-0") "0" else text
+}
+
+/** Wavefront OBJ: one group per facet, coordinates in mm. Readable by Blender, MeshLab and most CAD tools. */
+object ObjExport {
+    fun write(gem: GemModel): String {
+        val vertexIndex = LinkedHashMap<String, Int>()
+        val faces = StringBuilder()
+        for (facet in gem.facets) {
+            val label = facet.index?.let { "${facet.name}_$it" } ?: facet.name
+            faces.append("g ").append(label).append('\n')
+            faces.append('f')
+            for (vertex in facet.vertices) {
+                val key = "${number(vertex.x)} ${number(vertex.y)} ${number(vertex.z)}"
+                val index = vertexIndex.getOrPut(key) { vertexIndex.size + 1 }
+                faces.append(' ').append(index)
+            }
+            faces.append('\n')
+        }
+        return buildString {
+            append("# GreenGemCut – ").append(gem.name).append('\n')
+            append("# Einheit: mm, Facetten: ").append(gem.facetCount).append('\n')
+            append("o ").append(gem.name.replace(Regex("\\s+"), "_")).append('\n')
+            for (key in vertexIndex.keys) append("v ").append(key).append('\n')
+            append(faces)
+        }
+    }
+}
+
+/** ASCII STL (triangulated), coordinates in mm. For 3D printing and slicers. */
+object StlExport {
+    fun write(gem: GemModel): String {
+        val name = gem.name.replace(Regex("\\s+"), "_")
+        return buildString {
+            append("solid ").append(name).append('\n')
+            for (facet in gem.facets) {
+                val n = facet.normal
+                for (i in 1 until facet.vertices.size - 1) {
+                    append(
+                        "  facet normal ",
+                    ).append(number(n.x)).append(' ').append(number(n.y)).append(' ').append(number(n.z)).append('\n')
+                    append("    outer loop\n")
+                    for (vertex in listOf(facet.vertices[0], facet.vertices[i], facet.vertices[i + 1])) {
+                        append(
+                            "      vertex ",
+                        ).append(number(vertex.x)).append(' ').append(number(vertex.y)).append(' ').append(number(vertex.z)).append('\n')
+                    }
+                    append("    endloop\n")
+                    append("  endfacet\n")
+                }
+            }
+            append("endsolid ").append(name).append('\n')
+        }
+    }
+}
+
+/**
+ * JSON for the 3D emulator. Format `greengemcut-gem`, version 1:
+ * name, material, gear, symmetry, measurements and a list of facets with polygon corners.
+ */
+object JsonExport {
+    const val FORMAT = "greengemcut-gem"
+    const val VERSION = 1
+
+    fun write(gem: GemModel): String {
+        val m = gem.measurements
+        return buildString {
+            append("{\n")
+            append("  \"format\": ").append(quote(FORMAT)).append(",\n")
+            append("  \"version\": ").append(VERSION).append(",\n")
+            append("  \"name\": ").append(quote(gem.name)).append(",\n")
+            append("  \"material\": ")
+            val material = gem.material
+            if (material == null) {
+                append("null")
+            } else {
+                append("{ \"id\": ").append(quote(material.id))
+                append(", \"name\": ").append(quote(material.nameDe))
+                append(", \"refractiveIndex\": ").append(number(material.refractiveIndex.min))
+                append(", \"criticalAngle\": ").append(number(material.criticalAngleDegrees))
+                append(" }")
+            }
+            append(",\n")
+            append("  \"gear\": ").append(gem.gear).append(",\n")
+            append("  \"symmetry\": ").append(quote(gem.symmetry.toString())).append(",\n")
+            append("  \"measurements\": {")
+            append(" \"length\": ").append(number(m.length))
+            append(", \"width\": ").append(number(m.width))
+            append(", \"totalHeight\": ").append(number(m.totalHeight))
+            append(", \"crownHeight\": ").append(number(m.crownHeight))
+            append(", \"pavilionDepth\": ").append(number(m.pavilionDepth))
+            append(", \"girdleThickness\": ").append(number(m.girdleThickness))
+            append(", \"tableRatio\": ").append(m.tableRatio?.let { number(it) } ?: "null")
+            append(", \"volume\": ").append(number(m.volume))
+            append(", \"caratWeight\": ").append(m.caratWeight?.let { number(it) } ?: "null")
+            append(", \"facetCount\": ").append(gem.facetCount)
+            append(" },\n")
+            append("  \"facets\": [\n")
+            gem.facets.forEachIndexed { i, facet ->
+                append("    { \"name\": ").append(quote(facet.name))
+                append(", \"kind\": ").append(quote(facet.kind.name.lowercase()))
+                append(", \"angle\": ").append(facet.angle?.let { number(it) } ?: "null")
+                append(", \"index\": ").append(facet.index?.toString() ?: "null")
+                append(", \"area\": ").append(number(facet.area))
+                append(", \"normal\": ").append(vector(facet.normal))
+                append(", \"vertices\": [").append(facet.vertices.joinToString(", ") { vector(it) }).append("] }")
+                append(if (i < gem.facets.lastIndex) ",\n" else "\n")
+            }
+            append("  ]\n")
+            append("}\n")
+        }
+    }
+
+    private fun vector(v: Vec3) = "[${number(v.x)}, ${number(v.y)}, ${number(v.z)}]"
+
+    private fun quote(text: String): String =
+        buildString {
+            append('"')
+            for (char in text) {
+                when {
+                    char == '"' -> append("\\\"")
+                    char == '\\' -> append("\\\\")
+                    char == '\n' -> append("\\n")
+                    char == '<' -> append("\\u003c") // safe to embed in HTML <script>
+                    char < ' ' -> append(String.format(Locale.ROOT, "\\u%04x", char.code))
+                    else -> append(char)
+                }
+            }
+            append('"')
+        }
+}
+
+/** Short text summary of a compiled stone, as printed by the CLI. */
+object Summary {
+    fun write(gem: GemModel): String {
+        val m = gem.measurements
+
+        fun mm(value: Double) = String.format(Locale.GERMANY, "%.2f", value)
+
+        fun pct(value: Double) = String.format(Locale.GERMANY, "%.1f", value)
+        val counts =
+            listOf(FacetKind.PAVILION, FacetKind.GIRDLE, FacetKind.CROWN, FacetKind.TABLE)
+                .filter { gem.facetCount(it) > 0 }
+                .joinToString(", ") { "${it.labelDe} ${gem.facetCount(it)}" }
+        return buildString {
+            append(gem.name)
+            gem.material?.let { append(" – ").append(it.nameDe) }
+            append('\n')
+            append("  Facetten:        ")
+                .append(gem.facetCount)
+                .append(" (")
+                .append(counts)
+                .append(")\n")
+            append(
+                "  L × B × H:       ",
+            ).append(mm(m.length)).append(" × ").append(mm(m.width)).append(" × ").append(mm(m.totalHeight)).append(" mm\n")
+            append("  Krone:           ")
+                .append(mm(m.crownHeight))
+                .append(" mm (")
+                .append(pct(m.crownHeightPercent))
+                .append(" %)\n")
+            append("  Pavillon:        ")
+                .append(mm(m.pavilionDepth))
+                .append(" mm (")
+                .append(pct(m.pavilionDepthPercent))
+                .append(" %)\n")
+            append("  Rondiste:        ").append(mm(m.girdleThickness)).append(" mm\n")
+            m.tableRatio?.let { append("  Tafel:           ").append(pct(it * 100.0)).append(" %\n") }
+            append("  Volumen:         ").append(mm(m.volume)).append(" mm³")
+            m.caratWeight?.let { append(", ca. ").append(mm(it)).append(" ct") }
+            append('\n')
+        }
+    }
+}

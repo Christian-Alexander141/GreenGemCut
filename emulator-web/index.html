@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GreenGemCut – Schliff-Emulator</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f3f6f4; --panel: #ffffffee; --text: #1d2b24; --muted: #5d6f66; --accent: #2e9e5b; --border: #d5dfd9; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #151b18; --panel: #1f2723ee; --text: #e3ece7; --muted: #9db0a6; --border: #33413a; } }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+    #viewport { position: fixed; inset: 0; }
+    .panel { position: fixed; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; backdrop-filter: blur(6px); }
+    #info { top: 12px; left: 12px; min-width: 260px; max-width: 340px; }
+    #info h1 { font-size: 16px; margin: 0 0 2px; }
+    #info .sub { color: var(--muted); margin-bottom: 8px; }
+    #info table { border-collapse: collapse; width: 100%; }
+    #info td { padding: 1px 0; vertical-align: top; }
+    #info td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    #facet { bottom: 12px; left: 12px; min-width: 260px; display: none; }
+    #facet h2 { font-size: 14px; margin: 0 0 4px; color: var(--accent); }
+    #views { top: 12px; right: 12px; display: flex; gap: 6px; padding: 8px; }
+    button { font: inherit; border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    #drop { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
+    #drop.active { display: flex; }
+    #drop .box { border: 2px dashed var(--border); border-radius: 12px; padding: 40px 60px; }
+    #error { color: #c0392b; }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <div id="info" class="panel" hidden>
+    <h1 id="title"></h1>
+    <div class="sub" id="subtitle"></div>
+    <table id="measurements"></table>
+    <div class="hint">Ziehen: drehen · Mausrad: zoomen · Klick: Facette anzeigen</div>
+  </div>
+
+  <div id="views" class="panel" hidden>
+    <button data-view="crown">Krone</button>
+    <button data-view="pavilion">Pavillon</button>
+    <button data-view="side">Seite</button>
+    <button data-view="perspective">Schräg</button>
+  </div>
+
+  <div id="facet" class="panel">
+    <h2 id="facet-title"></h2>
+    <table id="facet-details"></table>
+  </div>
+
+  <div id="drop">
+    <div class="box">
+      <p><strong>GreenGemCut – Schliff-Emulator</strong></p>
+      <p>JSON-Datei hierher ziehen<br>(erstellt mit <code>greencode build schliff.grcode --export json</code>)</p>
+      <p><input type="file" id="file" accept=".json,application/json"></p>
+      <p id="error"></p>
+    </div>
+  </div>
+
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

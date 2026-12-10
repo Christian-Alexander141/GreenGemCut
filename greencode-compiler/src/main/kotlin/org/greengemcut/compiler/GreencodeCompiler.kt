@@ -1,0 +1,583 @@
+package org.greengemcut.compiler
+
+import org.greengemcut.geometry.Vec3
+import org.greengemcut.geometry.faceting.CutRule
+import org.greengemcut.geometry.faceting.CutStep
+import org.greengemcut.geometry.faceting.FacetInstance
+import org.greengemcut.geometry.faceting.FacetOrientation
+import org.greengemcut.geometry.faceting.FacetingEngine
+import org.greengemcut.geometry.faceting.FacetingResult
+import org.greengemcut.geometry.faceting.FacetingSettings
+import org.greengemcut.geometry.faceting.Outline
+import org.greengemcut.geometry.faceting.ProblemKind
+import org.greengemcut.geometry.faceting.RAW_BLOCK_TAG
+import org.greengemcut.geometry.faceting.Tier
+import org.greengemcut.lang.CenterCut
+import org.greengemcut.lang.DepthCut
+import org.greengemcut.lang.Diagnostic
+import org.greengemcut.lang.FacetDecl
+import org.greengemcut.lang.GearProperty
+import org.greengemcut.lang.GirdleCut
+import org.greengemcut.lang.GirdleProperty
+import org.greengemcut.lang.GreencodeLanguage
+import org.greengemcut.lang.GreencodeParser
+import org.greengemcut.lang.LengthUnit
+import org.greengemcut.lang.LevelCut
+import org.greengemcut.lang.MaterialProperty
+import org.greengemcut.lang.MeetCut
+import org.greengemcut.lang.OutlineProperty
+import org.greengemcut.lang.OutlineShape
+import org.greengemcut.lang.Property
+import org.greengemcut.lang.SourceFile
+import org.greengemcut.lang.Span
+import org.greengemcut.lang.StoneDecl
+import org.greengemcut.lang.SymmetryProperty
+import org.greengemcut.lang.TableCut
+import org.greengemcut.lang.TierKind
+import org.greengemcut.lang.hasErrors
+import org.greengemcut.materials.Material
+import org.greengemcut.materials.MaterialDatabase
+import kotlin.math.max
+
+data class CompilationResult(
+    val source: SourceFile,
+    val diagnostics: List<Diagnostic>,
+    /** The compiled stone; null if errors prevented the geometry from being computed. */
+    val gem: GemModel?,
+) {
+    val hasErrors: Boolean get() = diagnostics.hasErrors()
+}
+
+/** Translates a Greencode script into a [GemModel]: syntax, semantic checks, then geometry. */
+object GreencodeCompiler {
+    /** Girdle thickness if the script does not say: 2 % of the stone width. */
+    const val DEFAULT_GIRDLE_PERCENT = 2.0
+
+    fun compile(
+        source: SourceFile,
+        materials: MaterialDatabase = MaterialDatabase.builtIn,
+    ): CompilationResult {
+        val parsed = GreencodeParser.parse(source.text)
+        val stone = parsed.file.stone
+        // Semantic checks on a broken syntax tree mostly produce follow-up errors; report syntax errors first.
+        if (parsed.diagnostics.hasErrors() || stone == null) return CompilationResult(source, parsed.diagnostics, null)
+
+        val analyzer = Analyzer(stone, materials)
+        parsed.file.header?.let { header ->
+            if (header.version != GreencodeLanguage.VERSION) {
+                analyzer.error(
+                    "GC-E030",
+                    "Sprachversion ${header.version} wird nicht unterstützt; unterstützt wird ${GreencodeLanguage.VERSION}.",
+                    header.span,
+                )
+            }
+        }
+        val gem = analyzer.analyze()
+        return CompilationResult(source, parsed.diagnostics + analyzer.diagnostics, gem)
+    }
+}
+
+private data class PlannedFacet(
+    val decl: FacetDecl,
+    val tier: Tier,
+    val kind: FacetKind,
+    val stepIndex: Int,
+)
+
+private data class TagInfo(
+    val facet: PlannedFacet,
+    val index: Int?,
+)
+
+private class Analyzer(
+    private val stone: StoneDecl,
+    private val materials: MaterialDatabase,
+) {
+    val diagnostics = mutableListOf<Diagnostic>()
+
+    fun error(
+        code: String,
+        message: String,
+        span: Span?,
+    ) {
+        diagnostics += Diagnostic.error(code, message, span)
+    }
+
+    fun warning(
+        code: String,
+        message: String,
+        span: Span?,
+    ) {
+        diagnostics += Diagnostic.warning(code, message, span)
+    }
+
+    fun analyze(): GemModel? {
+        val properties = uniqueProperties()
+        val gear = gear(properties)
+        val symmetry = symmetry(properties, gear)
+        val outlineProperty = properties.firstOrNull { it is OutlineProperty } as OutlineProperty?
+        val outline = outline(outlineProperty, symmetry)
+        val girdleThickness = outline?.let { girdleThickness(properties, it) }
+        val material = material(properties)
+
+        if (gear == null || outline == null || girdleThickness == null) {
+            checkFacetsWithoutGeometry()
+            return null
+        }
+        val (steps, tagInfo, planned) = planSteps(gear, symmetry)
+        if (diagnostics.hasErrors()) return null
+
+        val result = FacetingEngine(FacetingSettings(outline, girdleThickness)).run(steps)
+        reportProblems(result, planned)
+        if (diagnostics.hasErrors()) return null
+        return buildModel(result, tagInfo, material, gear, symmetry, girdleThickness)
+    }
+
+    // --- Stone properties ---------------------------------------------------------------------------------------
+
+    private fun uniqueProperties(): List<Property> {
+        val seen = HashMap<Class<*>, Property>()
+        for (property in stone.properties) {
+            if (seen.putIfAbsent(property.javaClass, property) != null) {
+                error("GC-E031", "Diese Angabe ist mehrfach vorhanden; nur die erste gilt.", property.span)
+            }
+        }
+        return seen.values.toList()
+    }
+
+    private fun gear(properties: List<Property>): Int? {
+        val gear = properties.firstOrNull { it is GearProperty } as GearProperty?
+        if (gear == null) {
+            error("GC-E032", "Teilscheibe fehlt, z. B. 'gear 96'.", stone.nameSpan)
+            return null
+        }
+        if (gear.teeth !in 2..1000) {
+            error("GC-E033", "Die Teilscheibe muss zwischen 2 und 1000 Teilungen haben.", gear.span)
+            return null
+        }
+        return gear.teeth
+    }
+
+    private fun symmetry(
+        properties: List<Property>,
+        gear: Int?,
+    ): Symmetry {
+        val property = properties.firstOrNull { it is SymmetryProperty } as SymmetryProperty? ?: return Symmetry(1, false)
+        if (property.fold < 1) {
+            error("GC-E034", "Die Symmetrie muss mindestens 1-zählig sein.", property.span)
+            return Symmetry(1, property.mirror)
+        }
+        if (gear != null && gear % property.fold != 0) {
+            error(
+                "GC-E035",
+                "${property.fold}-zählige Symmetrie passt nicht zur Teilscheibe $gear ($gear ist nicht durch ${property.fold} teilbar).",
+                property.span,
+            )
+            return Symmetry(1, property.mirror)
+        }
+        return Symmetry(property.fold, property.mirror)
+    }
+
+    private fun outline(
+        property: OutlineProperty?,
+        symmetry: Symmetry,
+    ): Outline? {
+        if (property == null) {
+            error("GC-E036", "Umriss fehlt, z. B. 'outline round 10 mm'.", stone.nameSpan)
+            return null
+        }
+        if (property.dimensions.any { it <= 0.0 }) {
+            error("GC-E037", "Maße müssen größer als 0 sein.", property.span)
+            return null
+        }
+        val maxFold =
+            when (property.shape) {
+                OutlineShape.ROUND -> Int.MAX_VALUE
+                OutlineShape.SQUARE -> 4
+                OutlineShape.OVAL, OutlineShape.RECTANGLE -> 2
+            }
+        if (symmetry.fold > maxFold || (maxFold == 4 && symmetry.fold == 3)) {
+            error(
+                "GC-E038",
+                "${symmetry.fold}-zählige Symmetrie passt nicht zum Umriss '${property.shape.keyword}' (möglich: höchstens $maxFold-zählig).",
+                property.span,
+            )
+        }
+        val (a, b) = property.dimensions.first() to property.dimensions.last()
+        return when (property.shape) {
+            OutlineShape.ROUND -> Outline.Round(a)
+            OutlineShape.OVAL -> Outline.Oval(a, b)
+            OutlineShape.RECTANGLE -> Outline.Rectangle(a, b)
+            OutlineShape.SQUARE -> Outline.Rectangle(a, a)
+        }
+    }
+
+    private fun girdleThickness(
+        properties: List<Property>,
+        outline: Outline,
+    ): Double? {
+        val property = properties.firstOrNull { it is GirdleProperty } as GirdleProperty?
+        val thickness =
+            when (property?.unit) {
+                null -> GreencodeCompiler.DEFAULT_GIRDLE_PERCENT / 100.0 * outline.width
+                LengthUnit.PERCENT -> property.value / 100.0 * outline.width
+                LengthUnit.MILLIMETRE -> property.value
+            }
+        if (property != null && thickness >= outline.width) {
+            error("GC-E039", "Die Rondiste ist dicker als der Stein breit ist.", property.span)
+            return null
+        }
+        return thickness
+    }
+
+    private fun material(properties: List<Property>): Material? {
+        val property = properties.firstOrNull { it is MaterialProperty } as MaterialProperty?
+        if (property == null) {
+            warning("GC-W001", "Kein Material angegeben – Gewicht und Materialprüfungen entfallen.", stone.nameSpan)
+            return null
+        }
+        val material = materials.find(property.id)
+        if (material == null) {
+            val suggestion = closest(property.id, materials.names)?.let { " Meinten Sie '$it'?" } ?: ""
+            error("GC-E040", "Unbekanntes Material '${property.id}'.$suggestion", property.span)
+        }
+        return material
+    }
+
+    // --- Facet lines -------------------------------------------------------------------------------------------
+
+    /** Checks names and references even if the stone properties are broken, so all errors show up at once. */
+    private fun checkFacetsWithoutGeometry() {
+        planSteps(gear = 96, symmetry = Symmetry(1, false), indexChecks = false)
+    }
+
+    private fun planSteps(
+        gear: Int,
+        symmetry: Symmetry,
+        indexChecks: Boolean = true,
+    ): Triple<List<CutStep>, Map<Int, TagInfo>, List<PlannedFacet>> {
+        val steps = ArrayList<CutStep>()
+        val tagInfo = HashMap<Int, TagInfo>()
+        val planned = ArrayList<PlannedFacet>()
+        val groupByName = HashMap<String, Int>()
+        var nextTag = 0
+        var tableSeen = false
+
+        for (tierBlock in stone.tiers) {
+            val tier = if (tierBlock.kind == TierKind.CROWN) Tier.CROWN else Tier.PAVILION
+            for (decl in tierBlock.facets) {
+                val previous = groupByName[decl.name]
+                if (previous != null) {
+                    error("GC-E041", "Der Facettenname '${decl.name}' ist bereits vergeben.", decl.nameSpan)
+                    continue
+                }
+                val stepIndex = steps.size
+                val cut = decl.cut
+                val rule = cutRule(decl, tierBlock.kind, groupByName) ?: continue
+
+                if (cut is TableCut) {
+                    if (tableSeen) error("GC-E042", "Ein Stein hat nur eine Tafel.", decl.nameSpan)
+                    tableSeen = true
+                    val facet = PlannedFacet(decl, tier, FacetKind.TABLE, stepIndex)
+                    val tag = nextTag++
+                    tagInfo[tag] = TagInfo(facet, null)
+                    steps += CutStep(stepIndex, tier, listOf(listOf(FacetInstance(tag, Vec3.UNIT_Z))), rule)
+                    planned += facet
+                    groupByName[decl.name] = stepIndex
+                    continue
+                }
+
+                val angle = decl.angle ?: continue
+                if (angle <= 0.0 || angle > 90.0) {
+                    error("GC-E043", "Der Winkel muss größer als 0° und höchstens 90° sein.", decl.angleSpan)
+                    continue
+                }
+                if (cut is CenterCut && angle == 90.0) {
+                    error("GC-E044", "'center' ist bei 90° nicht möglich: Eine senkrechte Facette erreicht die Steinachse nicht.", cut.span)
+                    continue
+                }
+                val kind =
+                    when {
+                        angle == 90.0 -> FacetKind.GIRDLE
+                        tier == Tier.CROWN -> FacetKind.CROWN
+                        else -> FacetKind.PAVILION
+                    }
+                val facet = PlannedFacet(decl, tier, kind, stepIndex)
+                val orbits = ArrayList<List<FacetInstance>>()
+                val covered = HashSet<Int>()
+                for (indexRef in decl.indexes) {
+                    if (indexChecks && indexRef.value !in 0..gear) {
+                        error("GC-E045", "Index ${indexRef.value} liegt außerhalb der Teilscheibe (1–$gear).", indexRef.span)
+                        continue
+                    }
+                    val positions = symmetry.orbit(indexRef.value, gear)
+                    if (positions.any { it in covered }) {
+                        warning("GC-W002", "Index ${indexRef.value} ist durch die Symmetrie bereits enthalten.", indexRef.span)
+                        continue
+                    }
+                    covered += positions
+                    orbits +=
+                        positions.map { position ->
+                            val tag = nextTag++
+                            tagInfo[tag] = TagInfo(facet, position)
+                            FacetInstance(
+                                tag,
+                                FacetOrientation.normal(tier, angle, FacetOrientation.azimuth(position, gear)),
+                                symmetry.mirrorBisectors(position, gear),
+                            )
+                        }
+                }
+                if (orbits.isEmpty()) continue
+                steps += CutStep(stepIndex, tier, orbits, rule)
+                planned += facet
+                groupByName[decl.name] = stepIndex
+            }
+        }
+        return Triple(steps, tagInfo, planned)
+    }
+
+    private fun cutRule(
+        decl: FacetDecl,
+        tier: TierKind,
+        groupByName: Map<String, Int>,
+    ): CutRule? =
+        when (val cut = decl.cut) {
+            is CenterCut -> {
+                CutRule.Center
+            }
+
+            is GirdleCut -> {
+                CutRule.Girdle
+            }
+
+            is DepthCut -> {
+                if (cut.millimetres <= 0.0) {
+                    error("GC-E046", "Der Abstand muss größer als 0 mm sein.", cut.span)
+                    null
+                } else {
+                    CutRule.Depth(cut.millimetres)
+                }
+            }
+
+            is LevelCut -> {
+                if (cut.millimetres <= 0.0) {
+                    error("GC-E052", "Die Höhe muss größer als 0 mm sein; 'level' misst ab der Rondiste.", cut.span)
+                    null
+                } else {
+                    CutRule.Level(cut.millimetres)
+                }
+            }
+
+            is TableCut -> {
+                when {
+                    tier != TierKind.CROWN -> {
+                        error("GC-E047", "Eine Tafel ist nur in der Krone möglich.", decl.span)
+                        null
+                    }
+
+                    cut.percent <= 0.0 || cut.percent >= 100.0 -> {
+                        error("GC-E048", "Die Tafelgröße muss zwischen 0 % und 100 % liegen.", cut.span)
+                        null
+                    }
+
+                    else -> {
+                        CutRule.TableRatio(cut.percent / 100.0)
+                    }
+                }
+            }
+
+            is MeetCut -> {
+                meetRule(decl, cut, groupByName)
+            }
+        }
+
+    private fun meetRule(
+        decl: FacetDecl,
+        cut: MeetCut,
+        groupByName: Map<String, Int>,
+    ): CutRule? {
+        var valid = true
+        val groups = ArrayList<Int>()
+        for (target in cut.targets) {
+            val group = groupByName[target.name]
+            when {
+                target.name == decl.name -> {
+                    error("GC-E049", "Eine Facette kann nicht sich selbst treffen.", target.span)
+                    valid = false
+                }
+
+                group == null -> {
+                    val suggestion = closest(target.name, groupByName.keys)?.let { " Meinten Sie '$it'?" } ?: ""
+                    error("GC-E050", "Facette '${target.name}' ist nicht (oder erst später) definiert.$suggestion", target.span)
+                    valid = false
+                }
+
+                group in groups -> {
+                    warning("GC-W003", "Facette '${target.name}' ist doppelt genannt.", target.span)
+                }
+
+                else -> {
+                    groups += group
+                }
+            }
+        }
+        if (valid && groups.size < 2) {
+            error("GC-E051", "Ein Treffpunkt braucht mindestens zwei verschiedene Facetten, z. B. 'meet P1, G1'.", cut.span)
+            valid = false
+        }
+        return if (valid) CutRule.Meet(groups) else null
+    }
+
+    // --- Geometry problems -------------------------------------------------------------------------------------
+
+    private fun reportProblems(
+        result: FacetingResult,
+        planned: List<PlannedFacet>,
+    ) {
+        for (problem in result.problems) {
+            val facet = planned.first { it.stepIndex == problem.stepIndex }
+            val name = facet.decl.name
+            val targets = (facet.decl.cut as? MeetCut)?.targets?.joinToString(" und ") { it.name }
+            when (problem.kind) {
+                ProblemKind.NO_EFFECT -> {
+                    warning("GC-W010", "Facette '$name' trägt nichts ab.", facet.decl.nameSpan)
+                }
+
+                ProblemKind.REMOVED_LATER -> {
+                    warning("GC-W011", "Facette '$name' wird durch spätere Facetten vollständig abgetragen.", facet.decl.nameSpan)
+                }
+
+                ProblemKind.RAW_BLOCK_REMAINS -> {
+                    warning(
+                        "GC-W012",
+                        "Der Stein ist nicht rundum geschliffen: Teile des Rohblocks sind übrig. Fehlen Rondisten-, Pavillon- oder Kronenfacetten?",
+                        stone.nameSpan,
+                    )
+                }
+
+                ProblemKind.MEET_TARGETS_DO_NOT_TOUCH -> {
+                    error("GC-E060", "Kein Treffpunkt: Die Facetten $targets berühren sich nicht.", facet.decl.cut.span)
+                }
+
+                ProblemKind.MEET_NOT_REACHED -> {
+                    error(
+                        "GC-E061",
+                        "Treffpunkt nicht bestimmbar: Die Facetten $targets berühren sich, egal wie tief '$name' geschliffen wird.",
+                        facet.decl.cut.span,
+                    )
+                }
+
+                ProblemKind.CENTER_VERTICAL -> {
+                    error("GC-E044", "'center' ist bei 90° nicht möglich.", facet.decl.cut.span)
+                }
+
+                ProblemKind.LEVEL_OUTSIDE_STONE -> {
+                    error("GC-E064", "Der Stein reicht nicht bis zu dieser Höhe.", facet.decl.cut.span)
+                }
+
+                ProblemKind.TABLE_RATIO_UNREACHABLE -> {
+                    error("GC-E062", "Diese Tafelgröße ist mit der Krone nicht erreichbar.", facet.decl.cut.span)
+                }
+
+                ProblemKind.STONE_EMPTY -> {
+                    error("GC-E063", "Facette '$name' schleift den ganzen Stein weg.", facet.decl.nameSpan)
+                }
+            }
+        }
+    }
+
+    // --- Model -------------------------------------------------------------------------------------------------
+
+    private fun buildModel(
+        result: FacetingResult,
+        tagInfo: Map<Int, TagInfo>,
+        material: Material?,
+        gear: Int,
+        symmetry: Symmetry,
+        girdleThickness: Double,
+    ): GemModel {
+        val stoneShape = result.stone
+        val weldTolerance = result.tolerance * 100.0
+        val stepByName = tagInfo.values.associate { it.facet.decl.name to it.facet.stepIndex }
+        val facets =
+            stoneShape.faces
+                .mapNotNull { face ->
+                    val vertices = cleanPolygon(face.vertices, weldTolerance)
+                    if (vertices.size < 3) return@mapNotNull null
+                    val info = tagInfo[face.tag]
+                    if (face.tag == RAW_BLOCK_TAG || info == null) {
+                        GemFacet("Rohblock", FacetKind.RAW, null, null, face.plane.normal, vertices, face.area)
+                    } else {
+                        GemFacet(
+                            info.facet.decl.name,
+                            info.facet.kind,
+                            info.facet.decl.angle,
+                            info.index,
+                            face.plane.normal,
+                            vertices,
+                            face.area,
+                        )
+                    }
+                }.sortedWith(
+                    compareBy<GemFacet> { stepByName[it.name] ?: Int.MAX_VALUE }.thenBy { it.index ?: 0 },
+                )
+
+        val zMax = stoneShape.maxAlong(Vec3.UNIT_Z)
+        val zMin = stoneShape.minAlong(Vec3.UNIT_Z)
+        val width = stoneShape.extentAlong(Vec3.UNIT_Y)
+        val table = facets.firstOrNull { it.kind == FacetKind.TABLE }
+        val volume = stoneShape.volume()
+        val measurements =
+            Measurements(
+                length = stoneShape.extentAlong(Vec3.UNIT_X),
+                width = width,
+                totalHeight = zMax - zMin,
+                crownHeight = max(0.0, zMax - girdleThickness),
+                pavilionDepth = max(0.0, -zMin),
+                girdleThickness = girdleThickness,
+                tableRatio = table?.let { (it.vertices.maxOf { v -> v.y } - it.vertices.minOf { v -> v.y }) / width },
+                volume = volume,
+                caratWeight = material?.caratWeight(volume),
+            )
+        return GemModel(stone.name, material, gear, symmetry, facets, measurements)
+    }
+}
+
+/** Removes consecutive points closer than [tolerance] (left over from meet points). */
+private fun cleanPolygon(
+    points: List<Vec3>,
+    tolerance: Double,
+): List<Vec3> {
+    val result = ArrayList<Vec3>(points.size)
+    for (point in points) if (result.isEmpty() || result.last().distanceTo(point) > tolerance) result += point
+    while (result.size > 1 && result.first().distanceTo(result.last()) <= tolerance) result.removeAt(result.size - 1)
+    return result
+}
+
+/** Closest candidate by edit distance, if reasonably close – for "Meinten Sie …?" hints. */
+internal fun closest(
+    word: String,
+    candidates: Collection<String>,
+): String? =
+    candidates
+        .map { it to editDistance(word.lowercase(), it.lowercase()) }
+        .filter { (candidate, distance) -> distance <= max(1, minOf(word.length, candidate.length) / 3) }
+        .minByOrNull { it.second }
+        ?.first
+
+private fun editDistance(
+    a: String,
+    b: String,
+): Int {
+    var previous = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        val current = IntArray(b.length + 1)
+        current[0] = i
+        for (j in 1..b.length) {
+            val substitution = previous[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1
+            current[j] = minOf(previous[j] + 1, current[j - 1] + 1, substitution)
+        }
+        previous = current
+    }
+    return previous[b.length]
+}

@@ -1,6 +1,6 @@
 # GreenGemCut – Projektplan
 
-Stand: 10.12.2026 · Grundlage: [Projektantrag](projektantrag.md) · Status: Entwurf, Grundsatzentscheidungen vom 10.12.2026 eingearbeitet
+Stand: 10.12.2026 · Grundlage: [Projektantrag](projektantrag.md) · Status: M0 und M2 abgeschlossen, M1 bis auf die Termine F1/F2 mit Alex Schmitt umgesetzt
 
 ---
 
@@ -143,39 +143,48 @@ Startdatensatz: ca. 10–12 gängige Schleifmaterialien (u. a. Quarz, Beryll, Ko
 
 ---
 
-## 5. Greencode – erster Syntaxentwurf
+## 5. Greencode – Syntax
 
-Der folgende Entwurf dient als Diskussionsgrundlage für Meilenstein M1. Die Winkel sind Platzhalter, kein geprüfter Schliff.
+Die Sprache ist in der [Spezifikation Greencode 0.1](spec/greencode-0.1.md) festgelegt (Entwurf, fachliche Prüfung in F2). Der einfachste Referenzschliff:
 
 ```text
 greencode 0.1
 
-stone "Beispiel Rundschliff" {
+stone "Einfacher Rundschliff" {
     material  quartz
     gear      96
     symmetry  8 mirror
-    size      10.0 mm                         // Rondistendurchmesser
+    outline   round 10 mm
+    girdle    0.2 mm
 
     pavilion {
-        P1  angle 43.00  index 96   cut center      // Hauptfacetten bis zur Mitte
-        G1  angle 90.00  index 96   girdle          // Rondiste, legt den Umriss fest
-        P2  angle 42.00  index 3    meet P1, G1     // gespiegelt: 3, 9, 15 … 93
+        G1  angle 90.0  index 96  girdle      // Rondiste: Achteck, 10 mm über die Flächen
+        P1  angle 43.0  index 96  center      // Pavillon-Hauptfacetten bis zur Kalette
     }
 
     crown {
-        C1  angle 37.00  index 96   meet G1
-        C2  angle 25.00  index 6    meet C1
-        T   table                   ratio 55 %
+        C1  angle 37.0  index 96  girdle      // Kronen-Hauptfacetten bis zur Rondiste
+        T   table ratio 55 %                  // Tafel: 55 % der Steinbreite
     }
 }
 ```
 
-Mit `gear 96` und `symmetry 8 mirror` wird `index 96` automatisch zu 96, 12, 24 … 84 erweitert; `index 3` wird gespiegelt zu 3, 9, 15 … 93. Der Schleifer schreibt also nur die Grundposition, der Compiler erzeugt alle Facetten und prüft, ob die Angaben zur Symmetrie passen.
+Mit `gear 96` und `symmetry 8 mirror` wird `index 96` automatisch zu 96, 12, 24 … 84 erweitert; `index 3` würde gespiegelt zu 3, 9, 15 … 93. Der Schleifer schreibt also nur die Grundposition, der Compiler erzeugt alle Facetten und prüft, ob die Angaben zur Symmetrie passen.
+
+**Schnittvorgaben:** `center` (bis zur Kalette bzw. Kronenspitze), `girdle` (bis zur Rondiste), `level h mm` (Stufe auf fester Höhe, für Treppenschliffe), `depth s mm` (fester Abstand), `meet A, B` (bis zum Treffpunkt der genannten Facetten), `table ratio p %`.
+
+**Änderungen gegenüber dem ersten Entwurf** (Stand Projektstart):
+
+- `outline round 10 mm` statt `size 10.0 mm`, damit auch Oval, Rechteck und Quadrat beschrieben werden können; dazu `girdle` für die Rondistendicke.
+- Die Rondiste steht vor dem Pavillon, weil `girdle` und `center` sich auf sie beziehen.
+- `center` statt `cut center`; die Tafel heißt `T table ratio 55 %`.
+- Neu: `level` für Stufen und `depth` für feste Abstände (z. B. abgeschrägte Ecken).
+- Treffpunkte (`meet`) haben eine feste Regel ([ADR 0005](adr/0005-geometriemodell-und-schnittvorgaben.md)); offene Fälle bei zweizähligen Steinen klären wir in F2.
 
 Grundsätze für das Sprachdesign:
 
 - Eine Facettengruppe pro Zeile, die Reihenfolge im Skript ist die Schleifreihenfolge.
-- Alle Größen tragen Einheiten (`°`, `mm`, `%`), Standardwerte werden im Projekt festgelegt.
+- Alle Größen tragen Einheiten (`°`, `mm`, `%`); wo Standardwerte gelten, legt die Spezifikation sie fest (z. B. Rondiste 2 % der Breite).
 - Schlüsselwörter auf Englisch, damit Greencode international als Austauschformat taugt (entschieden, siehe Abschnitt 12).
 - Die Sprache ist versioniert (`greencode 0.1`), damit ältere Skripte eindeutig interpretierbar bleiben.
 
@@ -271,6 +280,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 - Codestil (ktlint oder detekt), Branch- und Review-Regeln, Issue-Board mit den Meilensteinen
 - Open-Source-Grundlagen: README mit Projektziel, Beitragsanleitung (`CONTRIBUTING.md`), Verhaltenskodex, Issue-Vorlagen, öffentliche Roadmap als GitHub-Milestones
 - **Abnahme:** `./gradlew build` läuft in CI grün; ein leeres Plugin startet in der Sandbox-IDE (`./gradlew runIde`).
+- **Stand 10.12.2026:** abgeschlossen. Offen: GitHub-Milestones im Repository anlegen.
 
 ### M1 – Konzeption & Spezifikation (2–3 Wochen)
 
@@ -282,6 +292,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 - Architekturentscheidungen als kurze Entscheidungsprotokolle (ADRs) in `docs/adr/`
 - F2 mit Alex Schmitt: Prüfung von Spezifikationsentwurf und Referenzskripten
 - **Abnahme:** Alex Schmitt bestätigt nach F2, dass die Referenzskripte verständlich sind und den Schliff eindeutig beschreiben.
+- **Stand 10.12.2026:** umgesetzt bis auf F1 und F2. Es gibt die [Spezifikation](spec/greencode-0.1.md), fünf [Referenzschliffe](spec/referenzschliffe/), den Materialstartdatensatz (14 Materialien), [ADR 0005](adr/0005-geometriemodell-und-schnittvorgaben.md) und [ADR 0006](adr/0006-viewer-im-browser.md) sowie den [Fragenkatalog](fachfragen.md) für F1/F2. Die Winkel der Referenzschliffe sind plausibel gewählt, aber noch nicht von Alex geprüft.
 
 ### M2 – Durchstich (3–4 Wochen)
 
@@ -291,6 +302,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 - Minimaler three.js-Viewer, zunächst eigenständig im Browser
 - **Abnahme:** Der einfache Rundschliff läuft vom Skript bis zur 3D-Ansicht; Facettenzahl und Hauptmaße stimmen mit einer Handrechnung überein.
 - **Danach:** Zeitplan anhand des tatsächlichen Fortschritts neu schätzen.
+- **Stand 10.12.2026:** abgeschlossen und über den geplanten Umfang hinaus. Parser mit Fehlererholung, Geometrie-Engine mit allen Schnittvorgaben (`center`, `girdle`, `level`, `depth`, `meet`, `table ratio`), Compiler mit rund 60 Meldungen, CLI (`check`, `build` mit HTML, JSON, OBJ, STL) und eigenständiger 3D-Viewer. Alle fünf Referenzschliffe kompilieren ohne Meldungen; der einfache Rundschliff stimmt bis auf Rundungsfehler mit der Handrechnung überein (Spezifikation, Abschnitt 11). 90 automatische Tests.
 
 ### M3 – Compiler & Validierung (4–5 Wochen)
 
@@ -417,20 +429,23 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Fachexperte | Alex Schmitt (Edelsteinschleifer), zeitlich stark begrenzt; Nennung im öffentlichen Plan ist abgestimmt |
 | Zielplattform | IntelliJ IDEA 2026.3.1 (Build 263), Kotlin 2.4.21 – siehe [ADR 0004](adr/0004-zielplattform-und-toolchain.md) |
 | Sprache im Code | Englisch (Bezeichner, Kommentare); Dokumentation und Meldungen vorerst Deutsch |
+| Geometriemodell und Schnittvorgaben | Konvexes Polyeder, feste Regeln für `center`, `girdle`, `level`, `depth`, `meet`, `table ratio` – siehe [ADR 0005](adr/0005-geometriemodell-und-schnittvorgaben.md); fachliche Bestätigung in F2 |
+| 3D-Viewer bis M5 | Eigenständige HTML-Datei mit three.js vom CDN – siehe [ADR 0006](adr/0006-viewer-im-browser.md) |
 
 ### Noch offen
 
 | Frage | Vorschlag | Bis |
 |---|---|---|
 | Sprache von Meldungen und Dokumentation | Zunächst Deutsch, Englisch vor einer öffentlichen Veröffentlichung | M1 |
-| Zeitplan in Kalenderwochen | Nach M2 anhand des tatsächlichen Fortschritts festlegen | Ende M2 |
+| Zeitplan in Kalenderwochen | Nach F2 festlegen: Die Technik von M0–M2 war schneller fertig als geplant, der Engpass sind jetzt die Termine mit Alex Schmitt | nach F2 |
+| Treffpunkte bei zweizähligen Steinen (Oval, Rechteck) | Treffpunkte an einzelnen Facetten (z. B. „P1 bei Index 12“) ermöglichen, falls F2 das bestätigt | F2 |
 
 ---
 
 ## 13. Nächste Schritte
 
-1. M0 umsetzen: Gradle-Grundgerüst mit Modulen, CI, leeres Plugin.
-2. Fragenkatalog für F1 vorbereiten und Termin mit Alex Schmitt vereinbaren.
-3. `docs/fachfragen.md` als laufende Fragenliste anlegen.
-4. Spezifikationsentwurf Greencode 0.1 in `docs/spec/` beginnen, ausgehend vom Entwurf in Abschnitt 5.
+1. Termin F1 mit Alex Schmitt vereinbaren und den [Fragenkatalog](fachfragen.md) durchgehen.
+2. F2: Spezifikation und Referenzschliffe (mit 3D-Ansichten) mit Alex prüfen; Antworten in die Spezifikation einarbeiten.
+3. Danach Zeitplan in Kalenderwochen festlegen und M3 beginnen (Materialprüfungen, z. B. Pavillonwinkel unter dem kritischen Winkel).
+4. GitHub-Milestones M0–M6 im Repository anlegen.
 5. Funktionsvergleich mit Gem Cut Studio in `docs/funktionsvergleich.md` anlegen – aus Herstellerangaben und, falls verfügbar, einer Testversion – als Grundlage für das Release-1.0-Ziel.

@@ -1,0 +1,80 @@
+package org.greengemcut.compiler.export
+
+import org.greengemcut.compiler.GreencodeCompiler
+import org.greengemcut.lang.SourceFile
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class ExportsTest {
+    private val gem =
+        assertNotNull(
+            GreencodeCompiler
+                .compile(
+                    SourceFile(
+                        "export.grcode",
+                        """
+                        greencode 0.1
+                        stone "Probe </script> \"Test\"" {
+                            material quartz
+                            gear 96
+                            symmetry 8 mirror
+                            outline round 10 mm
+                            pavilion {
+                                G1 angle 90 index 96 girdle
+                                P1 angle 43 index 96 center
+                            }
+                            crown {
+                                C1 angle 37 index 96 girdle
+                                T table ratio 55 %
+                            }
+                        }
+                        """.trimIndent(),
+                    ),
+                ).gem,
+        )
+
+    @Test
+    fun `obj shares corners between facets and describes a closed body`() {
+        val lines = ObjExport.write(gem).lines()
+        val vertices = lines.count { it.startsWith("v ") }
+        val faces = lines.filter { it.startsWith("f ") }
+        val edges = faces.sumOf { it.split(' ').size - 1 } / 2
+        assertEquals(gem.facets.size, faces.size)
+        // Euler: V − E + F = 2 only holds if facets share their corners.
+        assertEquals(2, vertices - edges + faces.size)
+    }
+
+    @Test
+    fun `stl is a closed list of triangles`() {
+        val stl = StlExport.write(gem)
+        assertTrue(stl.startsWith("solid "))
+        assertTrue(stl.trimEnd().endsWith("endsolid ${stl.lineSequence().first().removePrefix("solid ")}"))
+        val triangles = gem.facets.sumOf { it.vertices.size - 2 }
+        assertEquals(triangles, Regex("facet normal").findAll(stl).count())
+        assertEquals(triangles * 3, Regex("vertex ").findAll(stl).count())
+    }
+
+    @Test
+    fun `json has format, measurements and all facets and is safe inside html`() {
+        val json = JsonExport.write(gem)
+        assertTrue(json.contains("\"format\": \"greengemcut-gem\""))
+        assertTrue(json.contains("\"version\": 1"))
+        assertTrue(json.contains("\"facetCount\": 25"))
+        assertEquals(25, Regex("\"kind\": ").findAll(json).count())
+        assertFalse(json.contains("</script>"), "'<' must be escaped")
+        assertTrue(json.contains("\\u003c/script> \\\"Test\\\""))
+        // Numbers use a decimal point regardless of the system locale.
+        assertFalse(Regex("\\d,\\d").containsMatchIn(json.substringAfter("\"measurements\"").substringBefore("\"facets\"")))
+    }
+
+    @Test
+    fun `summary lists the main figures in German`() {
+        val summary = Summary.write(gem)
+        assertTrue(summary.contains("Facetten:        25 (Pavillon 8, Rondiste 8, Krone 8, Tafel 1)"), summary)
+        assertTrue(summary.contains("ct"), summary)
+        assertTrue(summary.contains(" mm (17,0 %)"), summary)
+    }
+}

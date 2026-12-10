@@ -10,34 +10,46 @@ Das Projekt versteht sich als freie, plattformübergreifende Alternative zu komm
 
 ## Status
 
-Frühe Entwicklung. Aktueller Meilenstein: **M0 – Projektgrundlage**.
+Frühe Entwicklung. Der **Durchstich (M2)** steht: Ein Greencode-Skript wird geprüft, der Stein berechnet und in 3D angezeigt. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2), danach folgen Compiler-Prüfungen (M3) und die IDE-Integration (M4).
 Ziele, Meilensteine und Entscheidungen stehen im [Projektplan](docs/projektplan.md).
 
-## So soll Greencode aussehen
-
-Erster Entwurf, wird in Meilenstein M1 gemeinsam mit Schleifern festgelegt:
+## So sieht Greencode aus
 
 ```text
 greencode 0.1
 
-stone "Beispiel Rundschliff" {
+stone "Rundbrillant" {
     material  quartz
     gear      96
     symmetry  8 mirror
+    outline   round 10 mm
+    girdle    0.15 mm
 
     pavilion {
-        P1  angle 43.00  index 96   cut center
-        G1  angle 90.00  index 96   girdle
-        P2  angle 42.00  index 3    meet P1, G1
+        G1  angle 90.0  index 96, 6  girdle         // 16 Rondistenfacetten
+        P1  angle 43.0  index 96     center         // 8 Pavillon-Hauptfacetten bis zur Kalette
+        P2  angle 44.5  index 3      meet P1, G1    // 16 untere Rondistenfacetten
     }
 
     crown {
-        C1  angle 37.00  index 96   meet G1
-        C2  angle 25.00  index 6    meet C1
-        T   table                   ratio 55 %
+        C1  angle 38.0  index 96     girdle         // 8 Kronen-Hauptfacetten
+        T   table ratio 56 %                        // Tafel
+        C2  angle 24.0  index 6      meet C1, T     // 8 Sternfacetten
+        C3  angle 42.0  index 3      meet C1, G1    // 16 obere Rondistenfacetten
     }
 }
 ```
+
+Jede Zeile in `pavilion` und `crown` ist eine Facettengruppe: Name, Winkel, Index auf der Teilscheibe und wie tief geschliffen wird. Die Symmetrie `8 mirror` erzeugt aus einem Index alle symmetrischen Positionen. Die Sprache ist in der [Spezifikation Greencode 0.1](docs/spec/greencode-0.1.md) beschrieben; fünf [Referenzschliffe](docs/spec/referenzschliffe/) zeigen Rundschliff, Brillant, Treppenschliff, Oval und Kissen.
+
+## Ausprobieren
+
+```bash
+./gradlew :greencode-cli:installDist -Pgreengemcut.withoutIde=true
+greencode-cli/build/install/greencode/bin/greencode build docs/spec/referenzschliffe/02-rundbrillant.grcode
+```
+
+Das gibt die Maße des Steins aus und schreibt `02-rundbrillant.html` neben das Skript. Die Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen (three.js wird dabei aus dem Internet geladen). Weitere Formate: `--export json,obj,stl`; nur prüfen: `greencode check <datei>`.
 
 ## Projektstruktur
 
@@ -49,7 +61,7 @@ stone "Beispiel Rundschliff" {
 | [`greencode-compiler`](greencode-compiler) | Prüfungen und Übersetzung in das Schliffmodell |
 | [`greencode-cli`](greencode-cli) | Kommandozeilenwerkzeug `greencode` |
 | [`intellij-plugin`](intellij-plugin) | Editor, Fehleranzeige und Emulator in IntelliJ IDEA |
-| [`emulator-web`](emulator-web) | 3D-Ansicht (three.js), eingebettet ins Plugin |
+| [`emulator-web`](emulator-web) | 3D-Ansicht (three.js); heute als HTML-Export, ab M5 im Plugin |
 | [`docs`](docs) | Projektplan, Sprachspezifikation, Architekturentscheidungen |
 
 Die Kernmodule hängen nicht von IntelliJ ab ([ADR 0001](docs/adr/0001-kern-ohne-intellij-abhaengigkeit.md)).

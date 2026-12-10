@@ -1,8 +1,25 @@
 package org.greengemcut.cli
 
+import org.greengemcut.compiler.CompilationResult
+import org.greengemcut.compiler.GreencodeCompiler
+import org.greengemcut.compiler.export.JsonExport
+import org.greengemcut.compiler.export.ObjExport
+import org.greengemcut.compiler.export.StlExport
+import org.greengemcut.compiler.export.Summary
 import org.greengemcut.lang.GreencodeLanguage
+import org.greengemcut.lang.Severity
+import org.greengemcut.lang.SourceFile
+import org.greengemcut.lang.format
+import java.io.IOException
 import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.Properties
+import kotlin.io.path.absolute
+import kotlin.io.path.createDirectories
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
@@ -19,7 +36,7 @@ class GreencodeCli(
             err.println(usage())
             return EXIT_USAGE
         }
-        return when (val option = args.single()) {
+        return when (val command = args.first()) {
             "--help", "-h" -> {
                 out.println(usage())
                 EXIT_OK
@@ -30,8 +47,16 @@ class GreencodeCli(
                 EXIT_OK
             }
 
+            "check" -> {
+                check(args.drop(1))
+            }
+
+            "build" -> {
+                build(args.drop(1))
+            }
+
             else -> {
-                err.println("Unbekannte Option: $option")
+                err.println(if (command.startsWith("-")) "Unbekannte Option: $command" else "Unbekannter Befehl: $command")
                 err.println("Hilfe: greencode --help")
                 EXIT_USAGE
             }
@@ -40,20 +65,153 @@ class GreencodeCli(
 
     internal fun versionLine(): String = "greencode ${BuildInfo.version} (${GreencodeLanguage.NAME} ${GreencodeLanguage.VERSION})"
 
+    // --- check ------------------------------------------------------------------------------------------------
+
+    private fun check(args: List<String>): Int {
+        val file = args.singleOrNull() ?: return usageError("Aufruf: greencode check <datei.${GreencodeLanguage.FILE_EXTENSION}>")
+        val result = compile(file) ?: return EXIT_IO
+        printDiagnostics(result)
+        if (!result.hasErrors) out.println("${result.source.name}: in Ordnung.")
+        return if (result.hasErrors) EXIT_ERRORS else EXIT_OK
+    }
+
+    // --- build ------------------------------------------------------------------------------------------------
+
+    private fun build(args: List<String>): Int {
+        var file: String? = null
+        var outDir: String? = null
+        val formats = LinkedHashSet<ExportFormat>()
+        var i = 0
+        while (i < args.size) {
+            when (val arg = args[i]) {
+                "--export", "-e" -> {
+                    val value = args.getOrNull(++i) ?: return usageError("Nach $arg fehlt das Format, z. B. '$arg obj'.")
+                    for (name in value.split(',').map { it.trim() }.filter { it.isNotEmpty() }) {
+                        formats +=
+                            ExportFormat.parse(name)
+                                ?: return usageError(
+                                    "Unbekanntes Format '$name'. Möglich: ${ExportFormat.entries.joinToString { it.extension }}.",
+                                )
+                    }
+                }
+
+                "--out", "-o" -> {
+                    outDir = args.getOrNull(++i) ?: return usageError("Nach $arg fehlt das Verzeichnis.")
+                }
+
+                else -> {
+                    if (arg.startsWith("-")) return usageError("Unbekannte Option: $arg")
+                    if (file != null) return usageError("Bitte nur eine Datei angeben.")
+                    file = arg
+                }
+            }
+            i++
+        }
+        if (file ==
+            null
+        ) {
+            return usageError(
+                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,obj,stl,json] [--out <verzeichnis>]",
+            )
+        }
+        if (formats.isEmpty()) formats += ExportFormat.HTML
+
+        val result = compile(file) ?: return EXIT_IO
+        printDiagnostics(result)
+        val gem = result.gem ?: return EXIT_ERRORS
+        out.print(Summary.write(gem))
+
+        val input = Path.of(file)
+        val directory = outDir?.let { Path.of(it) } ?: input.absolute().parent
+        val baseName = input.name.substringBeforeLast('.')
+        return try {
+            directory.createDirectories()
+            for (format in formats) {
+                val target = directory.resolve("$baseName.${format.extension}")
+                val content =
+                    when (format) {
+                        ExportFormat.HTML -> HtmlExport.write(gem)
+                        ExportFormat.JSON -> JsonExport.write(gem)
+                        ExportFormat.OBJ -> ObjExport.write(gem)
+                        ExportFormat.STL -> StlExport.write(gem)
+                    }
+                target.writeText(content)
+                out.println("Geschrieben: $target")
+            }
+            EXIT_OK
+        } catch (e: IOException) {
+            err.println("Fehler beim Schreiben: ${e.message}")
+            EXIT_IO
+        }
+    }
+
+    // --- helpers ----------------------------------------------------------------------------------------------
+
+    private fun compile(file: String): CompilationResult? {
+        val path = Path.of(file)
+        if (!Files.isRegularFile(path)) {
+            err.println("Datei nicht gefunden: $file")
+            return null
+        }
+        val text =
+            try {
+                path.readText()
+            } catch (e: IOException) {
+                err.println("Datei kann nicht gelesen werden: ${e.message}")
+                return null
+            }
+        return GreencodeCompiler.compile(SourceFile(file, text))
+    }
+
+    private fun printDiagnostics(result: CompilationResult) {
+        for (diagnostic in result.diagnostics) err.println(diagnostic.format(result.source))
+        val errors = result.diagnostics.count { it.severity == Severity.ERROR }
+        val warnings = result.diagnostics.size - errors
+        if (result.diagnostics.isNotEmpty()) err.println("$errors Fehler, $warnings Warnungen")
+    }
+
+    private fun usageError(message: String): Int {
+        err.println(message)
+        return EXIT_USAGE
+    }
+
     private fun usage(): String =
         """
-        Aufruf: greencode <option>
+        Aufruf: greencode <befehl> [optionen]
+
+        Befehle:
+          check <datei>                 Greencode-Skript prüfen
+          build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
+            --export, -e <formate>      html, json, obj, stl (kommagetrennt; Standard: html)
+            --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
 
         Optionen:
-          --help, -h   Diese Hilfe anzeigen
-          --version    Version anzeigen
+          --help, -h                    Diese Hilfe anzeigen
+          --version                     Version anzeigen
 
-        Die Befehle 'check' und 'build' für .${GreencodeLanguage.FILE_EXTENSION}-Dateien folgen in Meilenstein M2.
+        Greencode-Dateien haben die Endung .${GreencodeLanguage.FILE_EXTENSION}.
+        Die HTML-Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen.
         """.trimIndent()
 
     companion object {
         const val EXIT_OK = 0
+        const val EXIT_ERRORS = 1
         const val EXIT_USAGE = 2
+        const val EXIT_IO = 3
+    }
+}
+
+enum class ExportFormat(
+    val extension: String,
+) {
+    HTML("html"),
+    JSON("json"),
+    OBJ("obj"),
+    STL("stl"),
+    ;
+
+    companion object {
+        fun parse(name: String): ExportFormat? = entries.firstOrNull { it.extension.equals(name, ignoreCase = true) }
     }
 }
 

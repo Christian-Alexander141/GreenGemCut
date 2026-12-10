@@ -1,0 +1,132 @@
+// GreenGemCut – product definition of the GreenGemCut IDE for the IntelliJ Platform build scripts.
+// Licensed under AGPL-3.0, see LICENSE in the GreenGemCut repository.
+package org.greengemcut.build
+
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.plus
+import org.jetbrains.intellij.build.ApplicationInfoProperties
+import org.jetbrains.intellij.build.BuildContext
+import org.jetbrains.intellij.build.LinuxDistributionCustomizer
+import org.jetbrains.intellij.build.MacDistributionCustomizer
+import org.jetbrains.intellij.build.PRESIGNED_NATIVE_LIBS
+import org.jetbrains.intellij.build.ProductProperties
+import org.jetbrains.intellij.build.WindowsDistributionCustomizer
+import org.jetbrains.intellij.build.io.copyFileToDir
+import org.jetbrains.intellij.build.knownMissingModuleDependencies
+import org.jetbrains.intellij.build.productLayout.CommunityModuleSets
+import org.jetbrains.intellij.build.productLayout.CommunityProductFragments
+import org.jetbrains.intellij.build.productLayout.ProductModulesContentSpec
+import org.jetbrains.intellij.build.productLayout.productModules
+import org.jetbrains.intellij.build.windowsCustomizer
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * The GreenGemCut IDE: the IntelliJ Platform without Java support, with a small set of general plugins
+ * and the GreenGemCut plugin (built with Gradle in the GreenGemCut repository) bundled.
+ *
+ * The product sources live in `<intellij-community>/greengemcut`; `ide/scripts/setup.sh` of the GreenGemCut
+ * repository copies them there.
+ */
+class GreenGemCutProperties(private val communityHome: Path) : ProductProperties() {
+  override val baseFileName: String
+    get() = "greengemcut"
+
+  private val productHome: Path = communityHome.resolve("greengemcut")
+
+  init {
+    platformPrefix = "GreenGemCut"
+    applicationInfoModule = "intellij.greengemcut"
+    brandingResourcePaths = listOf(productHome.resolve("resources"))
+    imagesDirectoryPath = productHome.resolve("build/images")
+    customJvmMemoryOptions = persistentMapOf("-Xms" to "256m", "-Xmx" to "1500m")
+    scrambleMainJar = false
+    useSplash = true
+    buildCrossPlatformDistribution = false
+
+    productLayout.productImplementationModules = listOf(
+      "intellij.platform.starter",
+      "intellij.greengemcut",
+    )
+    productLayout.bundledPluginModules += Files.readAllLines(productHome.resolve("build/plugin-list.txt"))
+      .map(String::trim)
+      .filter { it.isNotEmpty() && !it.startsWith("#") }
+    productLayout.skipUnresolvedContentModules = true
+
+    // Same layout as the JetBrains products: native libraries (JNA, pty4j, ...) are unpacked next to their jars
+    // (the launchers and product-info.json expect them there), and the NIO file system module goes to the boot class path.
+    presignedNativeLibs = PRESIGNED_NATIVE_LIBS
+    productLayout.addPlatformSpec { layout -> layout.withModule(IJENT_BOOT_CLASSPATH_MODULE, PLATFORM_CORE_NIO_FS) }
+  }
+
+  override fun getProductContentDescriptor(): ProductModulesContentSpec = productModules {
+    include(CommunityProductFragments.platformCoreFragment())
+    alias("com.intellij.modules.greengemcut")
+
+    moduleSet(CommunityModuleSets.ideCommon())
+    moduleSet(CommunityModuleSets.composeRuntime())
+    moduleSet(CommunityModuleSets.platformResourceDefaults())
+    moduleSet(CommunityModuleSets.rdCommon())
+
+    deprecatedInclude("intellij.greengemcut", "META-INF/greengemcut-core.xml")
+    embeddedModule("intellij.greengemcut.customization")
+
+    allowMissingDependencies(knownMissingModuleDependencies)
+    allowMissingDependencies("intellij.platform.commercial.dependencies")
+    allowMissingDependencies("intellij.libraries.kotlin.logging")
+    bundledPlugins(productLayout.bundledPluginModules)
+  }
+
+  /**
+   * The GreenGemCut plugin is built with Gradle outside of this source tree; its unpacked distribution
+   * directory (with the jar files in `lib`) is passed in with `-Dgreengemcut.plugin.dir=...`.
+   */
+  override fun getAdditionalPluginPaths(context: BuildContext): List<Path> {
+    val pluginDir = System.getProperty(PLUGIN_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let(Path::of)
+      ?: error("Please pass the unpacked GreenGemCut plugin with -D$PLUGIN_DIR_PROPERTY=<dir> (see ide/scripts/build.sh)")
+    check(Files.isDirectory(pluginDir.resolve("lib"))) { "No 'lib' directory in GreenGemCut plugin dir $pluginDir" }
+    return listOf(pluginDir)
+  }
+
+  override fun copyAdditionalFiles(targetDir: Path, context: BuildContext) {
+    val licenseTargetDir = targetDir.resolve("license")
+    copyFileToDir(context.paths.communityHomeDir.resolve("LICENSE.txt"), licenseTargetDir)
+    copyFileToDir(context.paths.communityHomeDir.resolve("NOTICE.txt"), licenseTargetDir)
+    val greenGemCutLicense = productHome.resolve("LICENSE")
+    if (Files.exists(greenGemCutLicense)) {
+      Files.copy(greenGemCutLicense, licenseTargetDir.resolve("GreenGemCut-LICENSE.txt"))
+    }
+  }
+
+  override fun getSystemSelector(appInfo: ApplicationInfoProperties, buildNumber: String): String =
+    "GreenGemCut${appInfo.majorVersion}.${appInfo.minorVersionMainPart}"
+
+  override fun getBaseArtifactName(appInfo: ApplicationInfoProperties, buildNumber: String): String =
+    "greengemcut-$buildNumber"
+
+  override fun getOutputDirectoryName(appInfo: ApplicationInfoProperties): String = "greengemcut"
+
+  override fun createWindowsCustomizer(projectHome: Path): WindowsDistributionCustomizer = windowsCustomizer(communityHome) {
+    fileAssociations = listOf("grcode")
+    associateIpr = false
+    buildZipArchiveWithBundledJre = false
+    fullName { "GreenGemCut" }
+    installDirNameHandler { "GreenGemCut" }
+  }
+
+  override fun createLinuxCustomizer(projectHome: Path): LinuxDistributionCustomizer = object : LinuxDistributionCustomizer() {
+    override fun getRootDirectoryName(appInfo: ApplicationInfoProperties, buildNumber: String): String = "greengemcut"
+  }
+
+  /** No macOS build for now: there is no Mac to test on, and an unsigned app would not start there anyway. */
+  override fun createMacCustomizer(projectHome: Path): MacDistributionCustomizer? = null
+
+  companion object {
+    const val PLUGIN_DIR_PROPERTY: String = "greengemcut.plugin.dir"
+
+    // Copied from com.intellij.platform.ijent.community.buildConstants and PlatformJarNames,
+    // to keep the dependencies of this module small.
+    private const val IJENT_BOOT_CLASSPATH_MODULE = "intellij.platform.core.nio.fs"
+    private const val PLATFORM_CORE_NIO_FS = "nio-fs.jar"
+  }
+}

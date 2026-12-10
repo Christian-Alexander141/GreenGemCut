@@ -1,0 +1,19 @@
+# GreenGemCut – Bazel targets of the GreenGemCut IDE build. The sections marked "auto-generated" are
+# (re)written by build/jpsModelToBazelCommunityOnly.cmd from intellij.greengemcut.build.iml.
+load("@intellij_add_opens//:intellij_add_opens.bzl", "INTELLIJ_ADD_OPENS")
+load("@jps_dynamic_deps_community//:targets.bzl", "ALL_COMMUNITY_TARGETS", "BAZEL_TARGETS_JSON_COMMUNITY")
+load("@rules_java//java:defs.bzl", "java_binary")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//build:compiler-options.bzl", "create_kotlinc_options")
+
+# Can't name the target 'installers' since it triggers elevation in Windows
+java_binary(
+    name = "i_build_target",
+    add_opens = INTELLIJ_ADD_OPENS,
+    data = ALL_COMMUNITY_TARGETS + [BAZEL_TARGETS_JSON_COMMUNITY],
+    jvm_flags = [
+        "-Dintellij.build.bazel.targets.json.file=$(rlocationpath %s)" % BAZEL_TARGETS_JSON_COMMUNITY,
+    ],
+    main_class = "GreenGemCutInstallersBuildTarget",
+    runtime_deps = [":build"],
+)

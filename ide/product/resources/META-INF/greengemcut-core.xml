@@ -1,0 +1,47 @@
+<!-- GreenGemCut – extensions and actions of the GreenGemCut IDE itself (the plugin-independent part).
+     Included into the product descriptor by GreenGemCutProperties.getProductContentDescriptor().
+     Modelled on the small-IDE setup of the IntelliJ Platform (project view, project attach, rename project). -->
+<idea-plugin>
+  <extensions defaultExtensionNs="com.intellij">
+    <projectViewPane implementation="com.intellij.ide.projectView.impl.ProjectViewPane"/>
+
+    <projectAttachProcessor implementation="com.intellij.platform.WorkspaceModelCacheAttachProcessor" order="first" id="WorkspaceModelCacheAttachProcessor"/>
+    <projectAttachProcessor implementation="com.intellij.platform.ModuleAttachProcessor" order="after WorkspaceModelCacheAttachProcessor"/>
+    <projectAttachProcessor implementation="com.intellij.platform.ImportNewProjectAttachProcessor" order="last"/>
+
+    <renameHandler implementation="com.intellij.platform.renameProject.RenameProjectHandler"/>
+    <renameHandler implementation="com.intellij.platform.renameProject.ProjectFolderRenameHandler"/>
+  </extensions>
+
+  <actions>
+    <group id="PlatformOpenProjectGroup">
+      <reference ref="NewProjectOrModuleGroup"/>
+      <action id="NewElement" class="com.intellij.ide.actions.NewElementAction">
+        <add-to-group group-id="ProjectViewToolbar" anchor="first"/>
+      </action>
+      <reference ref="NewScratchFile"/>
+      <add-to-group group-id="FileOpenGroup" anchor="first"/>
+    </group>
+
+    <action id="SaveAs" class="com.intellij.ide.actions.SaveAsAction">
+      <add-to-group group-id="FileOpenGroup" anchor="after" relative-to-action="OpenFile"/>
+    </action>
+
+    <!-- Welcome screen: "New Project" (an empty folder project until GreenGemCut has its own wizard) and "Open" -->
+    <group id="WelcomeScreen.DefaultNewProjectActionGroup" class="com.intellij.ide.actions.DefaultNewProjectActionGroup">
+      <add-to-group group-id="WelcomeScreen.QuickStart" anchor="before" relative-to-action="WelcomeScreen.OpenProject"/>
+    </group>
+
+    <action id="WelcomeScreen.DefaultNewProjectAction" class="com.intellij.ide.actions.DefaultNewProjectAction">
+      <add-to-group group-id="NewProjectOrModuleGroup"/>
+    </action>
+
+    <action id="WelcomeScreen.OpenProject" class="com.intellij.ide.actions.OpenFileAction$OnWelcomeScreen">
+      <add-to-group group-id="WelcomeScreen.QuickStart" anchor="before" relative-to-action="Vcs.VcsClone"/>
+    </action>
+
+    <action id="RenameProject" class="com.intellij.platform.renameProject.RenameProjectAction">
+      <add-to-group group-id="FileOpenGroup" anchor="after" relative-to-action="RenameFile"/>
+    </action>
+  </actions>
+</idea-plugin>

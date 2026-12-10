@@ -14,6 +14,11 @@ build/
 *.iml
 out/
 
+# Sources of the GreenGemCut IDE product: its build/ folder and .iml module files are sources, not output
+!ide/product/build/
+!ide/product/build/src/**/build/
+!ide/product/**/*.iml
+
 # OS
 .DS_Store
 Thumbs.db

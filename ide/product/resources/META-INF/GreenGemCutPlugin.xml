@@ -1,0 +1,9 @@
+<!-- Product descriptor of GreenGemCut. The build regenerates its content from
+     GreenGemCutProperties.getProductContentDescriptor(); this file only has to exist. -->
+<idea-plugin>
+  <id>com.intellij</id>
+  <name>IDEA CORE</name>
+  <module value="com.intellij.modules.platform"/>
+  <module value="com.intellij.modules.lang"/>
+  <module value="com.intellij.modules.lang.actions"/>
+</idea-plugin>

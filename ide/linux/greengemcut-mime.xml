@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-greencode">
+    <sub-class-of type="text/plain"/>
+    <comment>Greencode-Schliffdesign</comment>
+    <comment xml:lang="en">Greencode cut design</comment>
+    <glob pattern="*.grcode"/>
+  </mime-type>
+</mime-info>

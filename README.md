@@ -6,7 +6,7 @@
 
 GreenGemCut macht den Edelsteinschliff digital beschreibbar, prüfbar und reproduzierbar. Ein Schliff wird in **Greencode** geschrieben – einer Beschreibungssprache für Facetten, Winkel und Teilscheiben-Positionen. GreenGemCut prüft das Skript auf geometrische und materialabhängige Probleme, etwa Pavillonwinkel unter dem kritischen Winkel des Materials, und zeigt den entstehenden Stein in 3D.
 
-Das Projekt versteht sich als freie, plattformübergreifende Alternative zu kommerzieller Schliffdesign-Software.
+GreenGemCut ist eine eigenständige Anwendung auf Basis der IntelliJ Platform. Sie wird unter Linux (`.deb`, z. B. für Linux Mint) und Windows (`.exe`) installiert. Das Projekt versteht sich als freie, plattformübergreifende Alternative zu kommerzieller Schliffdesign-Software.
 
 ## Status
 
@@ -60,7 +60,8 @@ Das gibt die Maße des Steins aus und schreibt `02-rundbrillant.html` neben das 
 | [`gem-materials`](gem-materials) | Materialdatenbank (Brechungsindex, Härte, Dichte …) |
 | [`greencode-compiler`](greencode-compiler) | Prüfungen und Übersetzung in das Schliffmodell |
 | [`greencode-cli`](greencode-cli) | Kommandozeilenwerkzeug `greencode` |
-| [`intellij-plugin`](intellij-plugin) | Editor, Fehleranzeige und Emulator in IntelliJ IDEA |
+| [`intellij-plugin`](intellij-plugin) | Editor, Fehleranzeige und Emulator; Kern der GreenGemCut-IDE |
+| [`ide`](ide) | Die eigenständige GreenGemCut-IDE: Produktdefinition und Bau der Installer `.deb` und `.exe` |
 | [`emulator-web`](emulator-web) | 3D-Ansicht (three.js); heute als HTML-Export, ab M5 im Plugin |
 | [`docs`](docs) | Projektplan, Sprachspezifikation, Architekturentscheidungen |
 
@@ -79,6 +80,8 @@ greencode-cli/build/install/greencode/bin/greencode --version
 ```
 
 Das Plugin-Modul lädt beim ersten Bauen IntelliJ IDEA herunter (mehrere GB). Wer nur an den Kernmodulen arbeitet, kann das mit `-Pgreengemcut.withoutIde=true` überspringen.
+
+Die installierbare GreenGemCut-IDE (`.deb` und `.exe`) wird aus den Quellen der IntelliJ Platform gebaut. Das dauert beim ersten Mal mehrere Stunden und braucht rund 60 GB Platz. Die Anleitung steht in [`ide/README.md`](ide/README.md).
 
 ## Mitmachen
 

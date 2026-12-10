@@ -1,0 +1,10 @@
+intellij.json
+intellij.markdown
+intellij.vcs.git
+intellij.terminal
+intellij.sh.plugin
+intellij.textmate.plugin
+intellij.properties
+intellij.yaml
+intellij.toml
+intellij.editorconfig.plugin

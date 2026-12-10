@@ -1,6 +1,6 @@
 # 0002 – Plugin zuerst, eigenständige Anwendung zu Release 1.0
 
-Status: angenommen
+Status: ersetzt durch 0007
 Datum: 2026-12-10
 
 ## Kontext

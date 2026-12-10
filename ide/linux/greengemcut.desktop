@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=GreenGemCut
+GenericName=Schliffdesign für Edelsteine
+GenericName[en]=Gemstone cut designer
+Comment=Facettenschliffe in Greencode entwerfen, prüfen und in 3D ansehen
+Comment[en]=Design, check and view gemstone faceting designs in Greencode
+Exec=greengemcut %F
+Icon=greengemcut
+Terminal=false
+Categories=Development;IDE;
+MimeType=text/x-greencode;
+StartupWMClass=jetbrains-greengemcut
+StartupNotify=true

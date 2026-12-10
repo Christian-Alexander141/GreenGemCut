@@ -1,0 +1,14 @@
+<!-- GreenGemCut – customizations of the GreenGemCut IDE that override platform services.
+     A content module of the product, so that it is loaded after intellij.platform.ide.impl,
+     which registers the services overridden here. -->
+<idea-plugin>
+  <dependencies>
+    <module name="intellij.platform.ide.core"/>
+    <module name="intellij.platform.ide.impl"/>
+  </dependencies>
+  <extensions defaultExtensionNs="com.intellij">
+    <applicationService serviceInterface="com.intellij.platform.ide.customization.ExternalProductResourceUrls"
+                        serviceImplementation="org.greengemcut.ide.GreenGemCutExternalResourceUrls"
+                        overrides="true"/>
+  </extensions>
+</idea-plugin>

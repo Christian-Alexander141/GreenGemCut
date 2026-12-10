@@ -5,11 +5,12 @@ Hier halten wir wichtige Entscheidungen kurz fest: was entschieden wurde, warum,
 | Nr. | Entscheidung | Status |
 |---|---|---|
 | [0001](0001-kern-ohne-intellij-abhaengigkeit.md) | Kernmodule ohne IntelliJ-Abhängigkeit | angenommen |
-| [0002](0002-plugin-zuerst.md) | Plugin zuerst, eigenständige Anwendung zu Release 1.0 | angenommen |
+| [0002](0002-plugin-zuerst.md) | Plugin zuerst, eigenständige Anwendung zu Release 1.0 | ersetzt durch 0007 |
 | [0003](0003-lizenzen.md) | AGPL-3.0 für Software, CC BY 4.0 für die Sprachspezifikation | angenommen |
 | [0004](0004-zielplattform-und-toolchain.md) | Zielplattform IntelliJ IDEA 2026.3, Kotlin 2.4, Java-21-Bytecode | angenommen |
 | [0005](0005-geometriemodell-und-schnittvorgaben.md) | Geometriemodell (konvexes Polyeder) und Semantik der Schnittvorgaben | angenommen, F2 ausstehend |
 | [0006](0006-viewer-im-browser.md) | 3D-Viewer als eigenständige Webseite mit three.js | angenommen |
+| [0007](0007-eigene-ide-auf-intellij-platform.md) | Eigene IDE auf Basis der IntelliJ Platform, Installer `.deb` und `.exe` | angenommen |
 
 ## Vorlage für neue ADRs
 

@@ -1,0 +1,14 @@
+<!-- GreenGemCut – application info of the IDE product. Licensed under AGPL-3.0, see LICENSE in the GreenGemCut repository.
+     The version has to be the one of the IntelliJ Platform release the IDE is built from (the build scripts check
+     it against the build number); the own version of GreenGemCut is part of the package names. -->
+<component xmlns="http://jetbrains.org/intellij/schema/application-info">
+  <version major="2026" minor="3.1" eap="false"/>
+  <company name="GreenGemCut-Projekt" url="https://github.com/Christian-Alexander141/GreenGemCut" copyrightStart="2026"/>
+  <build number="GG-__BUILD__" date="__BUILD_DATE__" majorReleaseDate="20261105"/>
+  <logo url="/greengemcut_logo.png"/>
+  <icon svg="/greengemcut.svg" svg-small="/greengemcut_16.svg"/>
+  <icon-eap svg="/greengemcut.svg" svg-small="/greengemcut_16.svg"/>
+  <names product="GreenGemCut" fullname="GreenGemCut" script="greengemcut" motto="Greencode – Schliffdesign für Edelsteine"/>
+
+  <essential-plugin>org.greengemcut</essential-plugin>
+</component>

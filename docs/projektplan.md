@@ -8,13 +8,13 @@ Stand: 10.12.2026 · Grundlage: [Projektantrag](projektantrag.md) · Status: M0 
 
 ### 1.1 Kurzfassung
 
-Ziel des ersten Entwicklungsabschnitts (MVP) ist eine IntelliJ-basierte Umgebung, in der ein Greencode-Skript geschrieben, geprüft und als 3D-Stein betrachtet werden kann. Lichtsimulation, Maschinenanbindung und eine eigenständige IDE-Distribution folgen danach.
+Ziel des ersten Entwicklungsabschnitts (MVP) ist eine eigenständige IntelliJ-basierte Entwicklungsumgebung, in der ein Greencode-Skript geschrieben, geprüft und als 3D-Stein betrachtet werden kann. Sie wird unter Linux Mint als `.deb` und unter Windows als `.exe` installiert. Lichtsimulation und Maschinenanbindung folgen danach.
 
 Gegenüber der Phasenfolge im Antrag schlägt dieser Plan drei Weichenstellungen vor:
 
 1. **Kern zuerst, IDE danach.** Parser, Compiler, Geometrie-Engine und Materialdatenbank entstehen als reine Kotlin-Bibliotheken ohne IntelliJ-Abhängigkeit. Sie sind damit ohne IDE testbar und lassen sich später direkt für Kommandozeile, Export und Maschinenschnittstelle wiederverwenden.
 2. **Durchstich vor Breite.** Ein einfacher Stein läuft früh einmal komplett durch Skript → Compiler → Geometrie → 3D. Erst danach wird jede Stufe ausgebaut. Die größten Risiken liegen im Sprachdesign und in der Geometrie, nicht im Editor – die sollen zuerst auf den Tisch.
-3. **Plugin zuerst, eigenständige Anwendung zu Release 1.0.** Bis Release 0.1 läuft GreenGemCut als Plugin in IntelliJ IDEA – der schnellste Weg zu einem funktionierenden Editor. Schleifer sollen aber keine Programmierumgebung installieren müssen: Für Release 1.0 wird daraus eine eigenständige Anwendung auf derselben Codebasis (nach dem Vorbild von Android Studio). Das kostet erheblichen Zusatzaufwand (Build, Branding, Installer, Updates) und folgt deshalb nach dem MVP.
+3. **Eigene IDE von Anfang an (geändert am 10.12.2026).** Ursprünglich sollte GreenGemCut bis Release 0.1 als Plugin in IntelliJ IDEA laufen und erst zu Release 1.0 eigenständig werden. Nach dem Durchstich wurde entschieden: GreenGemCut wird schon ab Release 0.1 als eigene IDE auf Basis der IntelliJ Platform ausgeliefert, nach dem Vorbild von Android Studio. Es gibt ein `.deb` für Linux Mint und eine `.exe` für Windows, aber keine Webanwendung ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)). Die Editor-Funktionen entstehen weiter als Plugin mit Gradle, und der IDE-Bau bündelt dieses Plugin. Der Mehraufwand für Bau, Branding und Installer fällt damit früher an.
 
 **Team:** Die Entwicklung leistet zunächst eine Person zusammen mit Claude Code als KI-Assistent; perspektivisch wächst das Team auf 2–3 Personen. Die fachliche Prüfung übernimmt der Edelsteinschleifer Alex Schmitt, der nur sehr wenig Zeit hat. Fachwissen erarbeiten wir daher weitgehend selbst, seine Einbindung beschränkt sich auf wenige, gut vorbereitete Termine (Abschnitt 3).
 
@@ -228,6 +228,7 @@ Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der Inte
 | `greencode-cli` | `greencode check <datei>`, `greencode build <datei> --export obj\|stl\|json\|anleitung` | compiler |
 | `intellij-plugin` | Dateityp, Highlighting, PSI, Fehleranzeige, Vervollständigung, Doku, Vorlagen, Projekt-Assistent, Emulator-Toolfenster | compiler |
 | `emulator-web` | three.js-Viewer, wird vom Plugin über JCEF eingebettet | – |
+| `ide/` (kein Gradle-Modul) | Produktdefinition der GreenGemCut-IDE, Bau-Skripte für `.deb` und `.exe` ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)) | intellij-plugin, Quellen der IntelliJ Platform |
 
 ### 6.3 Technische Entscheidungen (Empfehlung)
 
@@ -351,7 +352,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 - F4 Praxistest: Alex Schmitt schleift einen Stein nach Greencode-Schleifanleitung
 - Meldungstexte und Bedienung anhand der Rückmeldungen überarbeiten
 - Benutzerhandbuch und Sprachreferenz
-- Release 0.1 als Plugin (ZIP, optional JetBrains Marketplace)
+- Release 0.1 als eigenständige IDE: `.deb` (Linux Mint) und `.exe` (Windows) über GitHub-Releases; Installation auf je einem frischen Linux-Mint- und Windows-System getestet
 - **Abnahme:** Kriterien aus Abschnitt 9.
 
 ---
@@ -362,7 +363,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 |---|---|
 | A1 – Vollständiges Schliffdiagramm | Ausbau der Schleifanleitung zum Schliffdiagramm mit Ansichten von Krone, Pavillon und Seite, wie Schleifer es von Papierdiagrammen kennen. Kandidat für Release 0.2. |
 | A2 – Import bestehender Formate | Import gängiger Schliffdiagramm-Formate (z. B. GemCAD-ASC), um vorhandene Entwürfe zu übernehmen und als zusätzliche Testdaten zu nutzen |
-| A3 – Eigenständige IDE | Eigene Distribution auf Basis der quelloffenen IntelliJ-Plattform: Branding, nur relevante Plugins, Installer, Update-Kanal |
+| A3 – Eigenständige IDE | Grundgerüst vorgezogen ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)): eigener Bau, Branding, Installer für Linux und Windows. Hier bleibt: Update-Kanal, Code-Signatur, Version für macOS, Oberfläche auf Schleifer zuschneiden (Menüs, Startassistent) |
 | A4 – Licht- und Materialsimulation | Raytracing mit Brechung, Totalreflexion und Dispersion; Kennzahlen wie Lichtrückgabe; Darstellung im bestehenden WebGL-Viewer |
 | A5 – Maschinenschnittstelle (Antrag Phase 6) | Zuerst ein maschinenneutrales Format für die Schleifsequenz (Facette, Index, Winkel, Zieltiefe bzw. Treffpunkt, Reihenfolge); danach Treiber je Steuerung, Statusrückmeldung und Fortschritt. Startet mit einer Marktübersicht verfügbarer Maschinen und Protokolle. |
 
@@ -408,7 +409,8 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Geometrische Sonderfälle (Treffpunkt nicht eindeutig, numerische Grenzfälle) | Falsche Modelle | Toleranzkonzept, Invarianten-Tests, klare Meldung statt stiller Fehlberechnung |
 | Komplexität und API-Änderungen der IntelliJ-Plattform | Mehraufwand | Kern unabhängig von IntelliJ, Plattformversion fixieren, Plugin Verifier in CI |
 | JCEF in manchen Umgebungen nicht verfügbar | Kein 3D in der IDE | Verfügbarkeit prüfen, Rückfall auf Export und externen Viewer |
-| Aufwand einer eigenen IDE-Distribution unterschätzt | Verzögerung des MVP | Bewusst nach dem MVP (A3) |
+| Aufwand der eigenen IDE unterschätzt (Bau dauert Stunden und braucht ca. 60 GB, jede Plattform-Version muss nachgezogen werden) | Verzögerung des MVP | Bau vollständig über Skripte (`ide/scripts`), Plattformversion fixiert, Plugin-Entwicklung weiter ohne IDE-Bau (`runIde`), Update je Plattform-Release fest einplanen |
+| Unsignierte Installer | Warnungen unter Windows (SmartScreen), Misstrauen bei Nutzern | Hinweis in der Installationsanleitung; Code-Signing-Zertifikat vor Release 1.0 klären |
 | AGPL-3.0 des Repositorys schreckt Maschinenhersteller von der Übernahme als Standard ab | Geringere Verbreitung | Sprachspezifikation getrennt unter CC BY 4.0 veröffentlichen (entschieden) |
 
 ---
@@ -431,6 +433,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Sprache im Code | Englisch (Bezeichner, Kommentare); Dokumentation und Meldungen vorerst Deutsch |
 | Geometriemodell und Schnittvorgaben | Konvexes Polyeder, feste Regeln für `center`, `girdle`, `level`, `depth`, `meet`, `table ratio` – siehe [ADR 0005](adr/0005-geometriemodell-und-schnittvorgaben.md); fachliche Bestätigung in F2 |
 | 3D-Viewer bis M5 | Eigenständige HTML-Datei mit three.js vom CDN – siehe [ADR 0006](adr/0006-viewer-im-browser.md) |
+| Auslieferung | Eigene IDE auf Basis der IntelliJ Platform, keine Webanwendung; `.deb` für Linux Mint, `.exe` für Windows – siehe [ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md) |
 
 ### Noch offen
 
@@ -446,6 +449,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 
 1. Termin F1 mit Alex Schmitt vereinbaren und den [Fragenkatalog](fachfragen.md) durchgehen.
 2. F2: Spezifikation und Referenzschliffe (mit 3D-Ansichten) mit Alex prüfen; Antworten in die Spezifikation einarbeiten.
-3. Danach Zeitplan in Kalenderwochen festlegen und M3 beginnen (Materialprüfungen, z. B. Pavillonwinkel unter dem kritischen Winkel).
-4. GitHub-Milestones M0–M6 im Repository anlegen.
-5. Funktionsvergleich mit Gem Cut Studio in `docs/funktionsvergleich.md` anlegen – aus Herstellerangaben und, falls verfügbar, einer Testversion – als Grundlage für das Release-1.0-Ziel.
+3. Ersten vollständigen Bau der GreenGemCut-IDE abschließen und `.deb` und `.exe` auf Linux Mint und Windows testen ([`ide/README.md`](../ide/README.md)).
+4. Danach Zeitplan in Kalenderwochen festlegen und M3 beginnen (Materialprüfungen, z. B. Pavillonwinkel unter dem kritischen Winkel).
+5. GitHub-Milestones M0–M6 im Repository anlegen.
+6. Funktionsvergleich mit Gem Cut Studio in `docs/funktionsvergleich.md` anlegen – aus Herstellerangaben und, falls verfügbar, einer Testversion – als Grundlage für das Release-1.0-Ziel.

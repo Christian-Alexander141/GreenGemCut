@@ -20,6 +20,9 @@ dependencies {
 }
 
 intellijPlatform {
+    // Name of the plugin folder and ZIP archive (instead of the Gradle module name)
+    projectName = "GreenGemCut"
+
     pluginConfiguration {
         version = project.version.toString()
         ideaVersion {

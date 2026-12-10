@@ -28,6 +28,9 @@ include(
     "gem-materials",
     "greencode-compiler",
     "gem-viewer",
+    "gem-optics",
+    "gem-rough",
+    "gem-optimizer",
     "greencode-cli",
 )
 

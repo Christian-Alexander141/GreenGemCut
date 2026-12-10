@@ -1,10 +1,11 @@
 package org.greengemcut.materials
 
 /**
- * Minimal JSON reader (RFC 8259) for material files. Returns maps, lists, strings, doubles, booleans and null.
+ * Minimal JSON reader (RFC 8259) for the data files of GreenGemCut (materials, rough stones). Returns maps, lists,
+ * strings, doubles, booleans and null.
  * Kept dependency-free so the core modules can be embedded in the IDE plugin without library conflicts.
  */
-internal object Json {
+object Json {
     fun parse(text: String): Any? {
         val reader = Reader(text)
         val value = reader.value()

@@ -98,8 +98,9 @@ class RenderedImage(
 )
 
 /**
- * How carefully [GemRenderer] works. The defaults ([FINAL]) leave out work that does not show on screen;
- * [REFERENCE] does everything at full precision, to check that the shortcuts do not change the picture.
+ * How carefully [GemRenderer] works. [PREVIEW] leaves out work that does not show while dragging (fire at low
+ * dispersion, long total-internal-reflection paths); [FINAL] does not; [REFERENCE] does everything at full
+ * precision, to check that the shortcuts do not change the picture.
  */
 data class RenderSettings(
     /** Rays per pixel side where a pixel is smoothed. */
@@ -127,11 +128,14 @@ data class RenderSettings(
     }
 
     companion object {
-        /** Quick picture while the stone is turned: one ray per pixel. */
-        val PREVIEW = RenderSettings(samples = 1, adaptive = false)
+        /**
+         * Quick picture while the stone is turned: one ray per pixel, no adaptive smoothing, and it leaves out
+         * fire at low dispersion and long total-reflection paths (they only show in the final picture).
+         */
+        val PREVIEW = RenderSettings(samples = 1, adaptive = false, minFireSpread = 0.009, maxBounces = 16)
 
-        /** The smooth picture. */
-        val FINAL = RenderSettings()
+        /** The smooth picture after letting go: full fire and reflection depth. */
+        val FINAL = RenderSettings(minFireSpread = 0.0, maxBounces = 32)
 
         /** Everything at full precision; slow, for tests. */
         val REFERENCE =

@@ -95,6 +95,43 @@ class GemRendererTest {
     }
 
     @Test
+    fun `the final settings match the full precision reference`() {
+        // 240 × 240, wie die Referenzmessung: bei kleinerem Bild sind die Kanten anteilig größer.
+        val view240 = RenderView(stone.center, Vec3.UNIT_X, Vec3.UNIT_Y, Vec3.UNIT_Z, 24.0, 120.0, 120.0)
+
+        data class Measured(
+            val label: String,
+            val mean: Double,
+            val strongShare: Double,
+        )
+        val measured = mutableListOf<Measured>()
+        for ((label, optics) in listOf(
+            "quartz" to RenderOptics.of(1.548, 0.013, null, 10.0),
+            "diamond" to RenderOptics.of(2.417, 0.044, null, 10.0),
+        )) {
+            val final = GemRenderer.render(stone, optics, view240, 240, 240, RenderSettings.FINAL)!!
+            val reference = GemRenderer.render(stone, optics, view240, 240, 240, RenderSettings.REFERENCE)!!
+            var sum = 0.0
+            var strongDiffs = 0
+            for (i in final.argb.indices) {
+                var pixelStrong = false
+                for (shift in intArrayOf(16, 8, 0)) {
+                    val diff = abs(((final.argb[i] shr shift) and 0xFF) - ((reference.argb[i] shr shift) and 0xFF))
+                    sum += diff
+                    if (diff > 24) pixelStrong = true
+                }
+                if (pixelStrong) strongDiffs++
+            }
+            measured += Measured(label, sum / (3.0 * final.argb.size), strongDiffs.toDouble() / final.argb.size)
+        }
+        measured.forEach { println("FINAL vs REFERENCE: ${it.label} mean=${it.mean} strong=${it.strongShare * 100}%") }
+        for (m in measured) {
+            assertTrue(m.mean <= 3.0, "${m.label}: mean channel difference ${m.mean}")
+            assertTrue(m.strongShare <= 0.01, "${m.label}: ${m.strongShare * 100}% of pixels differ strongly")
+        }
+    }
+
+    @Test
     fun `rendering stops when cancelled`() {
         assertNull(
             GemRenderer.render(

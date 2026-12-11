@@ -13,11 +13,11 @@ import java.awt.event.MouseWheelEvent
 import java.awt.image.BufferedImage
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.JComponent
 import javax.swing.SwingUtilities
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * Swing component that shows a stone and lets the user turn it.
@@ -25,8 +25,9 @@ import kotlin.math.pow
  * Mouse: drag turns the stone, the wheel zooms, a click selects a facet (and a click beside the stone clears the
  * selection), a double click goes back to the perspective view.
  *
- * With [realistic] the stone is ray traced on a background thread (see [RealisticRendering]): first a quick
- * coarse picture, then a smooth one. Until a picture is ready the last one stays visible.
+ * With [realistic] the stone is ray traced on a background thread (see [RealisticRendering] and
+ * [RealisticPictureScheduler]): first a quick preview that adapts its resolution to the computer, then a sharp
+ * picture, then a smooth one. Until a picture is ready the last one stays visible.
  */
 class GemView : JComponent() {
     var model: GemModel? = null
@@ -79,7 +80,7 @@ class GemView : JComponent() {
     private val cameraListeners = mutableListOf<(Camera) -> Unit>()
     private var projection: GemProjection? = null
 
-    /** What the realistic picture shows; a new key means a new picture is needed. */
+    /** What the realistic picture shows; a new key means a new picture is needed. Width/height are device pixels. */
     private data class RenderKey(
         val model: GemModel,
         val camera: Camera,
@@ -88,11 +89,47 @@ class GemView : JComponent() {
         val style: GemStyle,
     )
 
+    /** A request to the scheduler: the running number [sequence] orders deliveries, [key] is what to render. */
+    private data class Ticket(
+        val sequence: Int,
+        val key: RenderKey,
+    )
+
     private var picture: BufferedImage? = null
     private var pictureKey: RenderKey? = null
     private var pictureFinal = false
-    private var requestedKey: RenderKey? = null
-    private val generation = AtomicInteger()
+    private var lastKey: RenderKey? = null
+    private var lastRequested: RenderKey? = null
+    private var sequence = 0
+    private var shownSequence = -1
+
+    /** Plans preview, sharp and smooth pictures; one worker thread, never two pictures at once. */
+    private val scheduler =
+        RealisticPictureScheduler<Ticket>(
+            executor = RENDER_THREAD,
+            render = { ticket, pass, cancelled ->
+                val key = ticket.key
+                RealisticRendering.render(
+                    key.model,
+                    key.camera,
+                    (key.width * pass.scale).toInt().coerceAtLeast(1),
+                    (key.height * pass.scale).toInt().coerceAtLeast(1),
+                    key.style,
+                    samples = pass.samples,
+                    cancelled = cancelled,
+                )
+            },
+            deliver = { ticket, image, pass ->
+                SwingUtilities.invokeLater {
+                    if (ticket.sequence < shownSequence) return@invokeLater
+                    shownSequence = ticket.sequence
+                    picture = image
+                    pictureKey = ticket.key
+                    pictureFinal = pass.final
+                    repaint()
+                }
+            },
+        )
 
     /** Called when the user clicks a facet (its index in [GemModel.facets]) or beside the stone (null). */
     fun addFacetClickListener(listener: (Int?) -> Unit) {
@@ -126,7 +163,18 @@ class GemView : JComponent() {
         this.projection = projection
         val opacity = if (outdated) 0.35f else 1f
         if (realistic && RealisticRendering.canRender(model)) {
-            paintRealistic(g, RenderKey(model, camera, width, height, style.copy(seeThrough = true, edges = true)), projection, opacity)
+            // Render in device pixels so the picture is sharp on HiDPI screens.
+            val deviceScale = g.transform.scaleX.coerceIn(1.0, 2.0)
+            val key =
+                RenderKey(
+                    model,
+                    camera,
+                    (width * deviceScale).roundToInt(),
+                    (height * deviceScale).roundToInt(),
+                    style.copy(seeThrough = true, edges = true),
+                )
+            lastKey = key
+            paintRealistic(g, key, projection, opacity)
         } else {
             GemPainter.paint(g, model, projection, style, selection, opacity)
         }
@@ -140,10 +188,19 @@ class GemView : JComponent() {
     ) {
         val current = picture
         if (current == null || pictureKey != key || !pictureFinal) {
-            if (requestedKey != key) requestPicture(key)
+            if (lastRequested != key) {
+                lastRequested = key
+                scheduler.request(Ticket(++sequence, key))
+            }
         }
         // The last picture stays until the new one is ready; a picture of another size would be misplaced.
-        if (current != null && pictureKey?.width == width && pictureKey?.height == height) {
+        val last = lastKey
+        if (current != null &&
+            pictureKey != null &&
+            last != null &&
+            pictureKey!!.width == last.width &&
+            pictureKey!!.height == last.height
+        ) {
             val g2 = g.create() as Graphics2D
             try {
                 g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity)
@@ -182,53 +239,9 @@ class GemView : JComponent() {
         }
     }
 
-    /** Renders a coarse and then a smooth picture for [key] on the render thread; newer requests win. */
-    private fun requestPicture(key: RenderKey) {
-        requestedKey = key
-        val requested = generation.incrementAndGet()
-        val stale = { generation.get() != requested }
-        RENDER_THREAD.execute {
-            if (stale()) return@execute
-            val coarse =
-                RealisticRendering.render(
-                    key.model,
-                    key.camera,
-                    (key.width / PREVIEW_DIVISOR).coerceAtLeast(1),
-                    (key.height / PREVIEW_DIVISOR).coerceAtLeast(1),
-                    key.style,
-                    samples = 1,
-                    cancelled = stale,
-                )
-            deliver(requested, key, coarse, final = false)
-            if (stale()) return@execute
-            val smooth = RealisticRendering.render(key.model, key.camera, key.width, key.height, key.style, samples = 2, cancelled = stale)
-            deliver(requested, key, smooth, final = true)
-        }
-    }
-
-    private fun deliver(
-        requested: Int,
-        key: RenderKey,
-        image: BufferedImage?,
-        final: Boolean,
-    ) {
-        if (image == null) return
-        SwingUtilities.invokeLater {
-            if (generation.get() != requested) return@invokeLater
-            picture = image
-            pictureKey = key
-            pictureFinal = final
-            if (final) requestedKey = null
-            repaint()
-        }
-    }
-
     /** True once the realistic picture for the current state is complete; for tests. */
     val realisticPictureReady: Boolean
-        get() {
-            val model = model ?: return false
-            return pictureFinal && pictureKey == RenderKey(model, camera, width, height, style.copy(seeThrough = true, edges = true))
-        }
+        get() = pictureFinal && pictureKey != null && pictureKey == lastKey
 
     private fun paintPlaceholder(g: Graphics2D) {
         if (placeholder.isEmpty()) return
@@ -283,9 +296,6 @@ class GemView : JComponent() {
     }
 
     private companion object {
-        /** The coarse picture has a third of the resolution and one ray per pixel: about 1/36 of the work. */
-        const val PREVIEW_DIVISOR = 3
-
         /** One thread for all views; the renderer itself spreads each picture over all processor cores. */
         val RENDER_THREAD: ExecutorService =
             Executors.newSingleThreadExecutor { runnable ->

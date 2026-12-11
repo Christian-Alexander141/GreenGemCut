@@ -77,6 +77,11 @@ class HighlightingLexerTest {
     }
 
     @Test
+    fun `frosted is a keyword`() {
+        assertEquals(listOf(HighlightKind.KEYWORD to "frosted"), kinds("frosted"))
+    }
+
+    @Test
     fun `x is the dimension sign only after a number`() {
         assertEquals(HighlightKind.TIMES, kinds("14 x 10").first { it.second == "x" }.first)
         assertEquals(HighlightKind.TIMES, kinds("14x10")[1].first)

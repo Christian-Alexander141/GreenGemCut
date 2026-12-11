@@ -209,8 +209,25 @@ object CompletionAnalyzer {
             (texts.getOrNull(texts.lastIndex - 1) == "level" || texts.getOrNull(texts.lastIndex - 1) == "depth") &&
                 isNumber(texts.last()) -> keywords(listOf("mm"))
 
+            cutComplete(texts) && "frosted" !in texts -> keywords(listOf("frosted"))
+
             else -> none
         }
+    }
+
+    /** True when the facet line ends with a complete cut spec (`center`, `girdle`, `level <n> mm`, `depth <n> mm`, `meet A[, B]`, `table ratio <n> %`). */
+    private fun cutComplete(texts: List<String>): Boolean {
+        val last = texts.lastOrNull() ?: return false
+        if (last == "center" || last == "girdle") return true
+        if (last == "%" && isNumber(texts.getOrNull(texts.lastIndex - 1))) return true
+        if (last == "mm" &&
+            texts.getOrNull(texts.lastIndex - 2) in listOf("level", "depth") &&
+            isNumber(texts.getOrNull(texts.lastIndex - 1))
+        ) {
+            return true
+        }
+        val meet = texts.indexOf("meet")
+        return meet > 0 && last != "," && texts.drop(meet + 1).any { it != "," }
     }
 
     private fun isWordChar(char: Char) = char.isLetterOrDigit() || char == '_' || char == '-'

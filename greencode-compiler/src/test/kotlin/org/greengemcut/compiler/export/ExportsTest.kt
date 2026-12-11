@@ -74,6 +74,35 @@ class ExportsTest {
     }
 
     @Test
+    fun `json marks frosted facets and omits the field for polished ones`() {
+        val frostedScript =
+            """
+            greencode 0.1
+            stone "Matt" {
+                material quartz
+                gear 96
+                symmetry 8 mirror
+                outline round 10 mm
+                pavilion {
+                    G1 angle 90 index 96 girdle frosted
+                    P1 angle 43 index 96 center
+                }
+                crown {
+                    C1 angle 37 index 96 girdle
+                    T table ratio 55 %
+                }
+            }
+            """.trimIndent()
+        val frostedGem = assertNotNull(GreencodeCompiler.compile(SourceFile("matt.grcode", frostedScript)).gem)
+        val json = JsonExport.write(frostedGem)
+        assertEquals(frostedGem.facets.count { it.frosted }, Regex("\\\"frosted\\\": true").findAll(json).count())
+        assertEquals(8, Regex("\\\"frosted\\\": true").findAll(json).count())
+        // Polished stones do not get the field at all; the format stays version 1.
+        assertFalse(JsonExport.write(gem).contains("frosted"))
+        assertTrue(json.contains("\"version\": 1"))
+    }
+
+    @Test
     fun `summary lists the main figures in German`() {
         val summary = Summary.write(gem)
         assertTrue(summary.contains("Facetten:        25 (Pavillon 8, Rondiste 8, Krone 8, Tafel 1)"), summary)

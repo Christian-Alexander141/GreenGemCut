@@ -94,4 +94,17 @@ class CompletionAnalyzerTest {
         assertEquals(CompletionSlot.NONE, at("$head    gear 9|").slot)
         assertEquals(CompletionSlot.NONE, at("$head    gear 96\n}\n|").slot)
     }
+
+    @Test
+    fun `frosted is offered after a complete cut spec, and not before`() {
+        val tier = "$head    pavilion {\n        G1 angle 90 index 96 girdle\n"
+        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 center |").keywords)
+        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 girdle |").keywords)
+        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 level 1.2 mm |").keywords)
+        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 meet G1, P2 |").keywords)
+        assertEquals(listOf("frosted"), at("$head    crown {\n        T table ratio 55 % |").keywords)
+        // Not after `angle 43` (no cut spec yet) and not when `frosted` is already there.
+        assertEquals(listOf("index"), at("$tier        P1 angle 43 |").keywords)
+        assertEquals(emptyList(), at("$tier        P1 angle 43 index 96 center frosted |").keywords)
+    }
 }

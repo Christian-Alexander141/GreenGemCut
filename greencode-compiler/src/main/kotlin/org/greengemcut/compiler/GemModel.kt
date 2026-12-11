@@ -28,6 +28,8 @@ data class GemFacet(
     /** Corner points, counter-clockwise seen from outside, in mm. */
     val vertices: List<Vec3>,
     val area: Double,
+    /** Cut but not polished (silky, matte surface); the geometry is the same as a polished facet. */
+    val frosted: Boolean = false,
 )
 
 /** Main dimensions in mm; percentages relative to [width] unless stated otherwise. */

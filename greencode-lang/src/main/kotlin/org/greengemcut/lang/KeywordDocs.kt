@@ -185,6 +185,14 @@ object KeywordDocs {
                 "8.6",
             ),
             KeywordDoc(
+                "frosted",
+                "… <Schnittvorgabe> frosted",
+                "Die Facette wird geschliffen, aber nicht poliert: Sie bleibt matt (seidig-weiß, nicht spiegelnd), " +
+                    "zum Beispiel für eine matte Rondiste. Ändert weder Form noch Maße noch Gewicht des Steins.",
+                "G1 angle 90.0 index 96 girdle frosted",
+                "7.3",
+            ),
+            KeywordDoc(
                 "mm",
                 "<Zahl> mm",
                 "Längenangabe in Millimetern.",

@@ -2,6 +2,7 @@ package org.greengemcut.lang
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -153,6 +154,69 @@ class ParserTest {
         val result = parse("")
         assertEquals(listOf("GC-E004", "GC-E006"), result.diagnostics.map { it.code })
     }
+
+    @Test
+    fun `frosted is parsed optionally at the end of a facet line`() {
+        val text =
+            """
+            greencode 0.1
+            stone "A" {
+                gear 96
+                outline round 10 mm
+                pavilion {
+                    G1 angle 90.0 index 96 girdle frosted
+                    P1 angle 43.0 index 96 center
+                }
+                crown {
+                    T table ratio 55 % frosted
+                }
+            }
+            """.trimIndent()
+        val result = parse(text)
+        assertEquals(emptyList(), result.diagnostics.map { it.code })
+        val facets =
+            result.file.stone!!
+                .tiers
+                .flatMap { it.facets }
+        val g1 = facets.first { it.name == "G1" }
+        assertTrue(g1.frosted)
+        val frostedSpan = assertNotNull(g1.frostedSpan)
+        assertEquals("frosted", text.substring(frostedSpan.start, frostedSpan.end))
+        assertTrue(text.substring(g1.span.start, g1.span.end).endsWith("frosted"))
+        val p1 = facets.first { it.name == "P1" }
+        assertFalse(p1.frosted)
+        assertEquals(null, p1.frostedSpan)
+        assertTrue(facets.first { it.name == "T" }.frosted)
+    }
+
+    @Test
+    fun `frosted on the next line does not belong to the facet line`() {
+        val result = parse(tier("P1 angle 43.0 index 96 center\n        frosted"))
+        val p1 =
+            result.file.stone!!
+                .tiers
+                .flatMap { it.facets }
+                .single()
+        assertFalse(p1.frosted)
+        assertEquals(null, p1.frostedSpan)
+        // The lone `frosted` starts a new statement and is a keyword, not a facet name.
+        assertTrue("GC-E016" in result.diagnostics.map { it.code })
+    }
+
+    @Test
+    fun `frosted in the wrong place is a syntax error`() {
+        // Before the cut spec: GC-E023 (no cut spec found).
+        assertTrue("GC-E023" in codes(tier("P1 angle 43.0 index 96 frosted center")))
+        // Doubled: the second `frosted` starts a new statement and is a keyword, not a facet name: GC-E016.
+        assertTrue("GC-E016" in codes(tier("P1 angle 43.0 index 96 center frosted frosted")))
+        // In the stone properties: GC-E011 (unknown item).
+        assertTrue("GC-E011" in codes(stone("frosted")))
+    }
+
+    private fun tier(line: String) =
+        "greencode 0.1\nstone \"A\" {\n    gear 96\n    outline round 10 mm\n    pavilion {\n        $line\n    }\n}"
+
+    private fun stone(line: String) = "greencode 0.1\nstone \"A\" {\n    $line\n    gear 96\n}"
 }
 
 class ColorPropertyTest {

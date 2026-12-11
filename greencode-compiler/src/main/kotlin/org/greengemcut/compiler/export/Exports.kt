@@ -134,6 +134,7 @@ object JsonExport {
                 append(", \"angle\": ").append(facet.angle?.let { number(it) } ?: "null")
                 append(", \"index\": ").append(facet.index?.toString() ?: "null")
                 append(", \"area\": ").append(number(facet.area))
+                if (facet.frosted) append(", \"frosted\": true")
                 append(", \"normal\": ").append(vector(facet.normal))
                 append(", \"vertices\": [").append(facet.vertices.joinToString(", ") { vector(it) }).append("] }")
                 append(if (i < gem.facets.lastIndex) ",\n" else "\n")

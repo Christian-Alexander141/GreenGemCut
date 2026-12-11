@@ -36,6 +36,7 @@ val GREENCODE_KEYWORDS: Set<String> =
         "meet",
         "table",
         "ratio",
+        "frosted",
         "mm",
     ) + OutlineShape.entries.map { it.keyword }
 
@@ -233,6 +234,7 @@ private class Parser(
             val percent = expectNumber("Tafelgröße in Prozent erwartet, z. B. 'ratio 55 %'.").first
             if (peek.kind != TokenKind.PERCENT) fail("GC-E018", "'%' erwartet.", peek.span)
             val end = advance().span
+            val frostedSpan = parseFrosted()
             return FacetDecl(
                 nameToken.text,
                 nameToken.span,
@@ -240,7 +242,9 @@ private class Parser(
                 null,
                 emptyList(),
                 TableCut(percent, cutStart.cover(end)),
-                nameToken.span.cover(end),
+                nameToken.span.cover(frostedSpan ?: end),
+                frostedSpan != null,
+                frostedSpan,
             )
         }
 
@@ -263,8 +267,22 @@ private class Parser(
         } while (peek.kind == TokenKind.COMMA)
 
         val cut = parseCut()
-        return FacetDecl(nameToken.text, nameToken.span, angle, fullAngleSpan, indexes, cut, nameToken.span.cover(cut.span))
+        val frostedSpan = parseFrosted()
+        return FacetDecl(
+            nameToken.text,
+            nameToken.span,
+            angle,
+            fullAngleSpan,
+            indexes,
+            cut,
+            nameToken.span.cover(frostedSpan ?: cut.span),
+            frostedSpan != null,
+            frostedSpan,
+        )
     }
+
+    /** Optional `frosted` at the end of the same facet line; its span, or null. A `frosted` on the next line is not part of the line. */
+    private fun parseFrosted(): Span? = if (isKeyword("frosted") && !peek.newlineBefore) advance().span else null
 
     private fun parseCut(): CutSpec {
         val token = peek

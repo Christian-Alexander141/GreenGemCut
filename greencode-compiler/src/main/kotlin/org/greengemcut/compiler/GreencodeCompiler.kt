@@ -601,6 +601,7 @@ private class Analyzer(
                             face.plane.normal,
                             vertices,
                             face.area,
+                            info.facet.decl.frosted,
                         )
                     }
                 }.sortedWith(

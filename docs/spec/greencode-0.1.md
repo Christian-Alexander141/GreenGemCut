@@ -167,14 +167,15 @@ crown    { <Facettenzeilen> }
 ### 7.1 Aufbau
 
 ```text
-<Name>  angle <Winkel>[°]  index <i1>[, <i2> …]  <Schnittvorgabe>
-<Name>  table ratio <p> %
+<Name>  angle <Winkel>[°]  index <i1>[, <i2> …]  <Schnittvorgabe>  [frosted]
+<Name>  table ratio <p> %  [frosted]
 ```
 
 - **Name:** frei wählbar, eindeutig im Stein, z. B. `P1`, `G1`, `Krone-Haupt`. Erlaubt sind Buchstaben, Ziffern, `_` und `-`, beginnend mit einem Buchstaben oder `_`.
 - **Winkel:** größer als 0° und höchstens 90°. Das Gradzeichen ist optional.
 - **Index:** ein oder mehrere Indizes, durch Komma getrennt.
 - **Schnittvorgabe:** siehe Abschnitt 8.
+- **Oberfläche:** optional `frosted` am Ende der Zeile – die Facette bleibt matt (nicht poliert), siehe Abschnitt 7.3.
 
 Die Tafel ist eine eigene Zeilenform ohne Winkel und Index.
 
@@ -198,6 +199,16 @@ Positionen werden modulo `gear` gerechnet, Doppelte fallen weg. Beispiele mit `g
 **Alle Facetten eines Umlaufs werden gleich tief geschliffen** (gleicher Abstand s), weil sie durch die Symmetrie gleichwertig sind. Ausnahme: `girdle` und `level` bestimmen die Tiefe für jede Facette einzeln (bei symmetrischen Steinen ergibt das dieselbe Tiefe).
 
 Stehen mehrere Indizes in einer Zeile, bildet jeder Index **seinen eigenen Umlauf** und wird für sich berechnet. `G1 angle 90.0 index 96, 6 girdle` erzeugt bei `8 mirror` also zwei Umläufe zu je 8 Facetten. Liegt ein Index schon in einem früheren Umlauf derselben Zeile, wird er mit einer Warnung übersprungen.
+
+### 7.3 Oberfläche: `frosted`
+
+`frosted` am Ende einer Facettenzeile (Winkelzeile und Tafelzeile) bedeutet: Die Facette wird geschliffen, aber **nicht poliert** – sie bleibt matt (seidig-weiß, nicht spiegelnd). Das ist ein Gestaltungseffekt, den Schleifer etwa für eine matte Rondiste oder einen mattierten Pavillon einsetzen.
+
+`frosted` ändert weder die Geometrie noch Maße oder Gewicht des Steins; Programme nutzen es nur für die Darstellung und die Schleifanleitung. Beispiel:
+
+```text
+G1  angle 90.0  index 96  girdle  frosted   // matte Rondiste
+```
 
 ---
 
@@ -308,7 +319,7 @@ outline     = "outline" , ( ( "round" | "square" ) , NUMBER
 girdle      = "girdle" , NUMBER , ( "mm" | "%" ) ;
 
 tier        = ( "pavilion" | "crown" ) , "{" , { facet } , "}" ;
-facet       = NAME , ( table | angled ) ;
+facet       = NAME , ( table | angled ) , [ "frosted" ] ;
 table       = "table" , "ratio" , NUMBER , "%" ;
 angled      = "angle" , NUMBER , [ "°" ] , "index" , INTEGER , { "," , INTEGER } , cut ;
 cut         = "center"
@@ -330,7 +341,7 @@ cut         = "center"
 | `TIMES` | `x` direkt nach einer Zahl (gefolgt von Ziffer, Leerzeichen oder Dateiende) oder `×` |
 | Kommentar | `//` bis zum Zeilenende |
 
-**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `mm`.
+**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `frosted`, `mm`.
 
 ---
 

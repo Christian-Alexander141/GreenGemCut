@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'">
+<title>GreenGemCut – Fotos vom Rohstein</title>
+<style>
+body { font-family: sans-serif; font-size: 18px; margin: 16px; color: #111; background: #fafafa; }
+h1 { font-size: 22px; }
+.knopf { display: block; width: 100%; box-sizing: border-box; margin: 12px 0; padding: 16px; font-size: 20px; text-align: center; background: #1a73e8; color: #fff; border: 0; border-radius: 8px; }
+#zaehler { font-weight: bold; }
+#liste { list-style: none; padding: 0; }
+#liste li { padding: 6px 0; border-bottom: 1px solid #ddd; }
+.versteckt { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.laeuft { color: #555; }
+.ok { color: #137333; }
+.nicht-ok { color: #b3261e; }
+</style>
+</head>
+<body>
+<h1>GreenGemCut – Fotos vom Rohstein</h1>
+<p>Schick die Fotos vom Scanbogen hierher. Der Rechner prüft jedes Foto sofort, ob der Bogen gut erkannt wird.</p>
+<p id="zaehler">0 Fotos angekommen, 0 brauchbar</p>
+<label class="knopf">Foto aufnehmen<input type="file" accept="image/*" capture="environment" id="kamera" class="versteckt"></label>
+<label class="knopf">Fotos aus der Galerie<input type="file" accept="image/jpeg,image/png" multiple id="galerie" class="versteckt"></label>
+<ul id="liste"></ul>
+<script>
+(function () {
+    var zaehler = document.getElementById("zaehler");
+    var liste = document.getElementById("liste");
+    var angekommen = 0;
+    var brauchbar = 0;
+
+    function aktualisieren() {
+        zaehler.textContent = angekommen + " Fotos angekommen, " + brauchbar + " brauchbar";
+    }
+
+    function zeile(text, ok) {
+        var li = document.createElement("li");
+        li.className = ok ? "ok" : "nicht-ok";
+        li.textContent = (ok ? "✓ " : "✗ ") + text;
+        liste.appendChild(li);
+        return li;
+    }
+
+    function fehlertext(status) {
+        if (status === 413) { return "Foto zu groß (über 30 MB)."; }
+        if (status === 415) { return "Kein JPEG- oder PNG-Bild. iPhone: Einstellungen › Kamera › Formate › „Maximale Kompatibilität“."; }
+        if (status === 404) { return "Der Empfang am Rechner ist beendet. Dort wieder „Handy verbinden“ wählen und die neue Adresse öffnen."; }
+        return "Fehler beim Hochladen (HTTP " + status + ").";
+    }
+
+    function hochladen(file, danach) {
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "foto", true);
+        var li = document.createElement("li");
+        li.className = "laeuft";
+        li.textContent = "… " + file.name;
+        liste.appendChild(li);
+        xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable) {
+                li.textContent = "… " + file.name + " – " + Math.round(100 * e.loaded / e.total) + " %";
+            }
+        };
+        xhr.onload = function () {
+            var antwort = null;
+            if (xhr.status === 200) {
+                try { antwort = JSON.parse(xhr.responseText); } catch (e) { antwort = null; }
+            }
+            if (antwort) {
+                angekommen += 1;
+                if (antwort.brauchbar) { brauchbar += 1; }
+                zeile(antwort.datei + " – " + antwort.meldung, antwort.brauchbar);
+            } else {
+                zeile(file.name + " – " + fehlertext(xhr.status), false);
+            }
+            li.parentNode.removeChild(li);
+            aktualisieren();
+            danach();
+        };
+        xhr.onerror = function () {
+            zeile(file.name + " – Verbindung unterbrochen. Sind Handy und Rechner im selben WLAN und ist der Empfang am Rechner noch offen?", false);
+            li.parentNode.removeChild(li);
+            aktualisieren();
+            danach();
+        };
+        xhr.send(file);
+    }
+
+    function warteschlange(files) {
+        var i = 0;
+        function naechstes() {
+            if (i >= files.length) { return; }
+            var f = files[i];
+            i += 1;
+            hochladen(f, naechstes);
+        }
+        naechstes();
+    }
+
+    function gewaehlt(input) {
+        // Copy the files first, then reset the field, so the same photo can be chosen again.
+        var files = [];
+        for (var k = 0; k < input.files.length; k += 1) { files.push(input.files[k]); }
+        input.value = "";
+        warteschlange(files);
+    }
+
+    document.getElementById("kamera").onchange = function () { gewaehlt(this); };
+    document.getElementById("galerie").onchange = function () { gewaehlt(this); };
+    aktualisieren();
+})();
+</script>
+</body>
+</html>

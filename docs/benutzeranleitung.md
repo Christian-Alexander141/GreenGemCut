@@ -1,0 +1,174 @@
+# Benutzeranleitung GreenGemCut
+
+Diese Anleitung ist für Edelsteinschleifer, die GreenGemCut benutzen wollen. Du brauchst dafür kein Programmierwissen. Alle Fachbegriffe erklären wir an Ort und Stelle; die genaue Sprachbeschreibung steht in der [Spezifikation Greencode](spec/greencode-0.1.md).
+
+## 1. Was GreenGemCut kann
+
+- Du schreibst einen Schliff als kurze Textdatei (**Greencode**, Endung `.grcode`) – oder der **Schliff-Assistent** legt das Grundgerüst für dich an.
+- GreenGemCut **prüft** das Skript: Syntax, Winkel, Indizes, Treffpunkte, Material, kritische Winkel – mit Klartext-Meldungen und Zeilennummer.
+- Du siehst den fertigen Stein in einem **Werkzeugfenster** – als Facettenzeichnung oder **realistisch** mit Lichtbrechung, Reflexion, Farbe und Feuer.
+- Du bekommst eine **Schleifanleitung** als Tabelle: Facette für Facette in Schleifreihenfolge, mit Winkel, Index und Schnittvorgabe – zum Ausdrucken und Mitnehmen an die Maschine.
+- Aus **Handyfotos eines Rohsteins** berechnet GreenGemCut das 3D-Modell des Steins und schlägt passende Schliffe vor.
+- Alles läuft lokal auf deinem Rechner; die HTML-Ausgabe öffnet sich im Browser und ruft **nichts aus dem Internet** ab.
+
+Hinweis: Die Rohstein-Funktion wurde noch nicht mit echten Steinen geprüft. Miss Maße und Lage am Dop immer selbst nach, bevor du schleifst.
+
+## 2. Installieren und starten
+
+- **Linux (z. B. Linux Mint):** `.deb`-Paket installieren (Doppelklick oder `sudo dpkg -i …`), dann GreenGemCut aus dem Startmenü starten. `.grcode`-Dateien öffnen sich direkt in der GreenGemCut-IDE.
+- **Windows:** `.exe`-Installer ausführen und den Anweisungen folgen.
+- **Aus dem Quellcode** (für Mutige, solange es keine fertigen Pakete gibt): `./gradlew :intellij-plugin:runIde` startet IntelliJ IDEA mit dem Plugin. Der Bau der eigenen IDE steht in [`ide/README.md`](../ide/README.md).
+
+## 3. Erster Stein in 10 Minuten
+
+1. Neues Projekt anlegen (*File › New Project …*).
+2. *File › Schliff-Assistent …* starten. Der Assistent begrüßt dich in neuen Projekten auch von allein (Werkzeugfenster **Schliff-Assistent** links).
+3. Dem Assistenten folgen: Name des Steins, Material, Varietät, Farbe (freiwillig), Reinheit, gewünschter Schliff. Mit **Weiter** geht es einen Schritt weiter, mit **Greencode anlegen** schreibt der Assistent das Grundgerüst in eine neue `.grcode`-Datei.
+4. Die Datei im Editor öffnen: Rechts erscheint das Werkzeugfenster **Edelstein** mit dem 3D-Modell.
+5. Ändere im Editor einen Winkel, z. B. `P1 angle 43.0` auf `P1 angle 45.0`. Das Werkzeugfenster rechnet sofort neu – der Stein ändert seine Form.
+
+## 4. Greencode in Kürze
+
+So sieht ein kompletter Stein aus – der Referenzschliff 1 (einfacher Rundschliff, [`referenzschliffe/01-einfacher-rundschliff.grcode`](spec/referenzschliffe/01-einfacher-rundschliff.grcode)):
+
+```text
+greencode 0.1
+
+stone "Einfacher Rundschliff" {
+    material  quartz
+    gear      96
+    symmetry  8 mirror
+    outline   round 10 mm
+    girdle    0.2 mm
+
+    pavilion {
+        G1  angle 90.0  index 96  girdle      // Rondiste
+        P1  angle 43.0  index 96  center      // Pavillon bis zur Spitze
+    }
+
+    crown {
+        C1  angle 37.0  index 96  girdle      // Krone bis zur Rondiste
+        T   table ratio 55 %                  // Tafel: 55 % der Breite
+    }
+}
+```
+
+Die Angaben im Überblick:
+
+| Angabe | Bedeutung | Beispiel |
+|---|---|---|
+| `material` | Material des Steins (oder Varietät wie `amethyst`) | `material quartz` |
+| `color` | Farbe, freiwillig: Farbton mit Ton oder Farbcode | `color violet dark`, `color "#7C42B8"` |
+| `gear` | Teilscheibe: Anzahl der Teilungen | `gear 96` |
+| `symmetry` | Symmetrie, optional mit `mirror` | `symmetry 8 mirror` |
+| `outline` | Umriss und Maß in mm | `outline round 10 mm`, `outline oval 14 x 10 mm` |
+| `girdle` | Rondistendicke in mm oder % der Breite (Standard 2 %) | `girdle 0.2 mm` |
+| Facettenzeile | `<Name> angle <Winkel> index <i1>[, <i2>…] <Schnittvorgabe>` bzw. `<Name> table ratio <p> %` | `P1 angle 43.0 index 96 center` |
+| Schnittvorgabe | `center` (bis zur Mitte), `girdle` (bis zur Rondiste), `level <h> mm` (Höhe ab Rondiste), `depth <s> mm` (Abstand zur Steinmitte), `meet A, B` (Treffpunkt), `table ratio <p> %` (Tafel) | `meet P1, G1` |
+| `frosted` | optional am Zeilenende: Facette bleibt matt (nicht poliert) | `G1 angle 90.0 index 96 girdle frosted` |
+
+Die Zeilen in `pavilion { … }` und `crown { … }` sind die **Schleifreihenfolge**. Details und alle Regeln stehen in der [Spezifikation](spec/greencode-0.1.md).
+
+## 5. Der Editor
+
+- **Farben** zeigen Schlüsselwörter, Zahlen, Namen und Kommentare – umstellbar unter *Settings › Editor › Color Scheme › Greencode*.
+- **Vervollständigung:** *Strg+Leertaste* schlägt passende Schlüsselwörter und Namen vor.
+- **Schnelldokumentation:** *Strg+Q* zeigt zu einem Schlüsselwort Bedeutung und Beispiel.
+- **Sprung zur Facette:** *Strg+Klick* auf einen Namen in `meet` springt zur Facettenzeile.
+- **Strukturansicht:** zeigt die Facetten des Steins als Baum.
+- **Kommentare:** *Strg+/* fügt `//` ein oder entfernt es.
+- **Fehler und Warnungen** erscheinen rot bzw. gelb direkt im Text und in der Statuszeile; der Code `GC-…` steht dabei – siehe Abschnitt 10 für die häufigsten Meldungen. Mit Klick auf die Meldung springst du zur Stelle im Skript.
+
+## 6. Das Werkzeugfenster „Edelstein“
+
+- **Ziehen** dreht den Stein, das **Mausrad** zoomt, **Doppelklick** stellt die Perspektive wieder her.
+- **Ansichten:** Krone, Seite, Pavillon, Perspektive (oben in der Werkzeugfenster-Leiste).
+- **Realistisch:** zeigt den Stein so, wie er geschliffen etwa aussieht – Lichtbrechung, Reflexion, Farbe und Feuer im Licht einer Fotoleuchte. Beim Drehen erscheinen laufend Vorschaubilder, danach das scharfe Bild. Was die realistische Ansicht zeigt und was nicht, steht in [ADR 0015](adr/0015-realistische-ansicht-und-steinfarbe.md).
+- **Farbe:** „Wie im Skript“ oder eine der Farben zum Ausprobieren.
+- **Durchsicht** und **Kanten** gelten für die Facettenzeichnung.
+- **Klick auf eine Facette:** zeigt ihre Werte (Etage, Winkel, Oberfläche, Fläche, Ecken, Gruppe) und man kann zur Zeile im Skript springen. Eine mattierte Facette (`frosted`) zeigt zusätzlich „Oberfläche: mattiert“.
+- Darunter stehen die **Maße des Steins**: Facettenzahl, L × B × H, Kronenhöhe, Pavillontiefe, Rondiste, Tafel, Volumen, Gewicht (mit Material), kritischer Winkel und Farbe.
+
+## 7. Rohstein aus Fotos und Schliffvorschlag
+
+Aus 20–40 Handyfotos des Rohsteins auf dem Scanbogen macht GreenGemCut ein 3D-Modell und sucht den besten passenden Schliff. Die genaue Anleitung zum Fotografieren steht in [anleitung-rohstein-fotografieren.md](anleitung-rohstein-fotografieren.md). In der IDE:
+
+- *Tools › Rohstein › Scanbogen drucken …* – Bogen in Originalgröße (100 %) drucken und die 150-mm-Linie nachmessen.
+- *Tools › Rohstein › Rohstein aus Fotos …* – Fotoordner wählen, Name und gemessene Linie angeben, **Berechnen**.
+- *Tools › Rohstein › Schliff für Rohstein vorschlagen …* – Rohstein wählen, Material und Schliffe auswählen, **Suchen**; den empfohlenen Schliff speichern und öffnen.
+
+**Noch nicht mit echten Steinen geprüft:** Miss Maße und Lage am Dop vor dem Schleifen immer selbst nach.
+
+## 8. Schleifanleitung drucken
+
+Auf der Kommandozeile:
+
+```bash
+greencode build mein-stein.grcode --export anleitung
+```
+
+Es entsteht `mein-stein.anleitung.md` – eine Markdown-Tabelle, die du z. B. als PDF drucken kannst. Jede Zeile ist eine Facettenzeile des Skripts in **Schleifreihenfolge**: Nr., Etage, Facette, Winkel, alle Indexpositionen, Schnittvorgabe und Anzahl der Facetten. Eine mattierte Facette steht als „mattiert – nicht polieren“, und unter der Tabelle steht der Hinweis, welche Facetten du nach dem Vorpolieren nicht polieren darfst. Darunter stehen die Maße des Steins.
+
+So liest du die Tabelle an der Maschine: Winkel und Index stellst du an der Maschine ein, die Schnittvorgabe sagt, wie tief du schleifst (`bis zur Mitte`, `bis zur Rondiste`, `Abstand … mm zur Steinmitte`, `… mm unter/über der Rondiste`, `Treffpunkt …`, `Tafel … % der Breite`).
+
+## 9. Kommandozeile
+
+Aus dem Terminal (Ausgabe von `greencode --help`):
+
+```text
+Aufruf: greencode <befehl> [optionen]
+
+Befehle:
+  check <datei>                 Greencode-Skript prüfen
+  build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
+    --export, -e <formate>      html, json, obj, stl, png, anleitung (kommagetrennt; Standard: html)
+    --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
+
+Vom Rohstein zum Schliff:
+  scanbogen [--out <datei.pdf>] Scanbogen zum Ausdrucken schreiben (Standard: scanbogen.pdf)
+  scan <fotoordner> [optionen]  Rohstein aus Handyfotos auf dem Scanbogen berechnen
+    --out, -o <datei>           Zieldatei (Standard: <ordner>.rough.json neben dem Ordner)
+    --name <text>               Name des Rohsteins (Standard: Name des Ordners)
+    --linie <mm>                gemessene Länge der 150-mm-Linie, falls der Drucker skaliert hat
+    --dop <mm>                  Durchmesser des Dops (hilft beim Finden und dient als Kontrolle)
+    --kitt <mm>                 Kittgrenze über dem Ende des Dop-Schafts (Standard: 3)
+    --kontrolle <verzeichnis>   Kontrollbilder mit erkannten Umrissen schreiben
+  optimize <rohstein> --material <material> [optionen]
+                                besten Schliff suchen und als Greencode speichern;
+                                Rohstein als .rough.json (aus scan) oder .stl
+    --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben dem Rohstein)
+    --familien <liste>          rund, brillant, oval, kissen, treppe (Standard: alle)
+    --toleranz <prozent>        so viel weniger Licht als der beste Schliff ist erlaubt,
+                                wenn der Stein dafür schwerer wird (Standard: 5)
+    --abstand <mm>              Sicherheitsabstand zur Oberfläche des Rohsteins (Standard: 0,25)
+    --dop-seite krone|pavillon  welche Seite am Dop sitzt (Standard: krone)
+    --alle                      alle Vorschläge speichern, nicht nur den empfohlenen
+
+Optionen:
+  --help, -h                    Diese Hilfe anzeigen
+  --version                     Version anzeigen
+```
+
+Die Formate von `build`: `html` (3D-Ansicht im Browser, eigenständig, ohne Internet), `json` (Maschinendaten), `obj`/`stl` (3D-Modelle für CAD und 3D-Druck), `png` (Bild mit Krone, Seite, Pavillon und Perspektive), `anleitung` (Schleifanleitung als Markdown, siehe Abschnitt 8).
+
+## 10. Häufige Meldungen und was zu tun ist
+
+Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der [Spezifikation, Abschnitt 12](spec/greencode-0.1.md#12-meldungen).
+
+| Code | Meldung (Kurzform) | Was tun |
+|---|---|---|
+| GC-E032 | `gear` fehlt | Zeile `gear 96` ergänzen (Teilscheibe der Maschine) |
+| GC-E036 | `outline` fehlt | Umriss ergänzen, z. B. `outline round 10 mm` |
+| GC-E040 | Unbekanntes Material (mit Vorschlag) | Schreibfehler korrigieren oder Material aus der Liste wählen |
+| GC-E011 | Unbekannte Angabe im Stein | Schlüsselwort prüfen (z. B. `material`, `gear`, `symmetry`, `outline`, `girdle`) |
+| GC-E043 | Winkel nicht zwischen 0° und 90° | Winkel korrigieren |
+| GC-E045 | Index außerhalb der Teilscheibe | Index zwischen 1 und `gear` wählen |
+| GC-E041 | Facettenname doppelt | Jede Facette nur einmal vergeben |
+| GC-E050 | `meet` nennt unbekannte oder spätere Facette | Namen korrigieren; die Facette muss davor definiert sein |
+| GC-E060 / GC-E061 | Treffpunkt nicht bestimmbar | Andere Schnittvorgabe wählen (`center`, `girdle`, `level`) oder Winkel anpassen |
+| GC-W020 | Pavillonwinkel unter dem kritischen Winkel | Winkel erhöhen, sonst wird der Stein an der Stelle dunkel (Fenster) |
+| GC-W001 | Kein Material angegeben | `material` ergänzen, sonst fehlen Gewicht und Materialprüfungen |
+
+## 11. Grenzen und Haftung
+
+GreenGemCut berechnet Schliffvorschläge aus einem Modell des Rohsteins bzw. des Skripts. Es ersetzt nicht das fachliche Urteil: **Miss Maße und Lage am Dop vor dem Schleifen am Stein nach.** Die Rohstein-Funktion aus Fotos wurde noch nicht mit echten Steinen geprüft. Für Schäden an Steinen übernimmt das Projekt keine Haftung (Abschnitte 7 und 8 der [Lizenz](../LICENSE)). Details zu Lizenzen, Datenschutz und Marken stehen im [README](../README.md).

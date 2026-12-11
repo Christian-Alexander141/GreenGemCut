@@ -1,0 +1,138 @@
+package org.greengemcut.compiler.export
+
+import org.greengemcut.compiler.CompilationResult
+import org.greengemcut.compiler.FacetKind
+import org.greengemcut.compiler.GemModel
+import org.greengemcut.lang.CenterCut
+import org.greengemcut.lang.DepthCut
+import org.greengemcut.lang.FacetDecl
+import org.greengemcut.lang.GirdleCut
+import org.greengemcut.lang.GreencodeParser
+import org.greengemcut.lang.LevelCut
+import org.greengemcut.lang.MeetCut
+import org.greengemcut.lang.TableCut
+import org.greengemcut.lang.TierKind
+import java.util.Locale
+
+/** One line of the cutting guide = one facet line of the script, in script order. */
+data class CuttingStep(
+    val number: Int, // 1, 2, 3 … in script order
+    val tierLabel: String, // "Pavillon", "Rondiste", "Krone" or "Tafel" (see below)
+    val name: String, // facet name from the script, e.g. "P1"
+    val angle: Double?, // null for the table
+    val indexes: List<Int>, // all index positions after symmetry; empty for the table
+    val cut: String, // German text of the cut spec (see table below)
+    val facetCount: Int, // number of facets with this name in the finished stone (GemModel)
+)
+
+data class CuttingGuide(
+    val gem: GemModel,
+    val steps: List<CuttingStep>,
+)
+
+object CuttingGuideBuilder {
+    /** Null if the script has errors (result.gem == null) or no stone. */
+    fun build(result: CompilationResult): CuttingGuide? {
+        val gem = result.gem ?: return null
+        val stone = GreencodeParser.parse(result.source.text).file.stone ?: return null
+        val steps = ArrayList<CuttingStep>()
+        for (tierBlock in stone.tiers) {
+            for (decl in tierBlock.facets) {
+                val indexes =
+                    decl.indexes
+                        .flatMap { gem.symmetry.orbit(it.value, gem.gear) }
+                        .distinct()
+                        // Index 0 is written as gear on the machine; it comes first, then ascending.
+                        .sortedBy { it % gem.gear }
+                steps +=
+                    CuttingStep(
+                        number = steps.size + 1,
+                        tierLabel = tierLabel(gem, decl.name, tierBlock.kind),
+                        name = decl.name,
+                        angle = decl.angle,
+                        indexes = indexes,
+                        cut = cutText(decl, tierBlock.kind),
+                        facetCount = gem.facets.count { it.name == decl.name },
+                    )
+            }
+        }
+        return CuttingGuide(gem, steps)
+    }
+
+    /** Label of the facet kind in the finished stone; falls back to the block kind if the line was ground away completely. */
+    private fun tierLabel(
+        gem: GemModel,
+        name: String,
+        tierKind: TierKind,
+    ): String {
+        val kind = gem.facets.firstOrNull { it.name == name }?.kind
+        return kind?.labelDe
+            ?: when (tierKind) {
+                TierKind.PAVILION -> FacetKind.PAVILION.labelDe
+                TierKind.CROWN -> FacetKind.CROWN.labelDe
+            }
+    }
+
+    private fun cutText(
+        decl: FacetDecl,
+        tierKind: TierKind,
+    ): String =
+        when (val cut = decl.cut) {
+            is CenterCut -> "bis zur Mitte"
+            is GirdleCut -> "bis zur Rondiste"
+            is DepthCut -> "Abstand ${germanNumber(cut.millimetres)} mm zur Steinmitte"
+            is LevelCut ->
+                if (tierKind == TierKind.PAVILION) {
+                    "${germanNumber(cut.millimetres)} mm unter der Rondiste"
+                } else {
+                    "${germanNumber(cut.millimetres)} mm über der Rondiste"
+                }
+            is MeetCut -> "Treffpunkt " + cut.targets.joinToString(", ") { it.name }
+            is TableCut -> "Tafel ${germanNumber(cut.percent)} % der Breite"
+        }
+
+    /** German decimal comma, no trailing zeros: 4.5 → "4,5", 55.0 → "55". */
+    private fun germanNumber(value: Double): String = String.format(Locale.GERMANY, "%.6f", value).trimEnd('0').trimEnd(',')
+}
+
+/** The cutting guide as a Markdown document: a facet table in cutting order plus the measurements of the stone. */
+object CuttingGuideMarkdown {
+    fun write(guide: CuttingGuide): String {
+        val gem = guide.gem
+        return buildString {
+            append("# Schleifanleitung: ").append(escape(gem.name)).append("\n\n")
+            val material = gem.materialLabelDe
+            if (material != null) append("Material: ").append(material).append(" · ")
+            append("Teilscheibe: ")
+                .append(gem.gear)
+                .append(" · Symmetrie: ")
+                .append(gem.symmetry)
+                .append("\n\n")
+            append("| Nr. | Etage | Facette | Winkel | Index | Schnittvorgabe | Anzahl |\n")
+            append("|---:|---|---|---:|---|---|---:|\n")
+            for (step in guide.steps) {
+                append("| ")
+                    .append(step.number)
+                    .append(" | ")
+                    .append(step.tierLabel)
+                    .append(" | ")
+                    .append(escape(step.name))
+                    .append(" | ")
+                    .append(step.angle?.let { String.format(Locale.GERMANY, "%.2f", it) + "°" } ?: "–")
+                    .append(" | ")
+                    .append(if (step.indexes.isEmpty()) "–" else step.indexes.joinToString("-"))
+                    .append(" | ")
+                    .append(step.cut)
+                    .append(" | ")
+                    .append(step.facetCount)
+                    .append(" |\n")
+            }
+            append("\n## Maße\n\n```text\n")
+            append(Summary.write(gem))
+            append("```\n")
+        }
+    }
+
+    /** Pipes would break the Markdown table. */
+    private fun escape(text: String): String = text.replace("|", "\\|")
+}

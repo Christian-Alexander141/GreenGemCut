@@ -2,6 +2,8 @@ package org.greengemcut.cli
 
 import org.greengemcut.compiler.CompilationResult
 import org.greengemcut.compiler.GreencodeCompiler
+import org.greengemcut.compiler.export.CuttingGuideBuilder
+import org.greengemcut.compiler.export.CuttingGuideMarkdown
 import org.greengemcut.compiler.export.JsonExport
 import org.greengemcut.compiler.export.ObjExport
 import org.greengemcut.compiler.export.StlExport
@@ -125,7 +127,7 @@ class GreencodeCli(
             null
         ) {
             return usageError(
-                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,json,obj,stl,png] [--out <verzeichnis>]",
+                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,json,obj,stl,png,anleitung] [--out <verzeichnis>]",
             )
         }
         if (formats.isEmpty()) formats += ExportFormat.HTML
@@ -141,13 +143,22 @@ class GreencodeCli(
         return try {
             directory.createDirectories()
             for (format in formats) {
-                val target = directory.resolve("$baseName.${format.extension}")
+                val target = directory.resolve("$baseName.${format.fileSuffix}")
                 when (format) {
                     ExportFormat.HTML -> target.writeText(HtmlExport.write(gem))
                     ExportFormat.JSON -> target.writeText(JsonExport.write(gem))
                     ExportFormat.OBJ -> target.writeText(ObjExport.write(gem))
                     ExportFormat.STL -> target.writeText(StlExport.write(gem))
                     ExportFormat.PNG -> ImageIO.write(GemImages.overview(gem), "png", target.toFile())
+                    ExportFormat.GUIDE -> {
+                        val guide =
+                            CuttingGuideBuilder.build(result)
+                                ?: run {
+                                    err.println("Schleifanleitung nicht möglich: Das Skript hat keine fehlerfreie Geometrie.")
+                                    return EXIT_ERRORS
+                                }
+                        target.writeText(CuttingGuideMarkdown.write(guide))
+                    }
                 }
                 out.println("Geschrieben: $target")
             }
@@ -195,7 +206,7 @@ class GreencodeCli(
         Befehle:
           check <datei>                 Greencode-Skript prüfen
           build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
-            --export, -e <formate>      html, json, obj, stl, png (kommagetrennt; Standard: html)
+            --export, -e <formate>      html, json, obj, stl, png, anleitung (kommagetrennt; Standard: html)
             --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
 
         Vom Rohstein zum Schliff:
@@ -237,6 +248,7 @@ class GreencodeCli(
 
 enum class ExportFormat(
     val extension: String,
+    val fileSuffix: String = extension,
 ) {
     HTML("html"),
     JSON("json"),
@@ -245,6 +257,9 @@ enum class ExportFormat(
 
     /** Picture with the four standard views (crown, side, pavilion, perspective). */
     PNG("png"),
+
+    /** Cutting guide as Markdown: one row per facet line of the script, in cutting order. */
+    GUIDE("anleitung", "anleitung.md"),
     ;
 
     companion object {

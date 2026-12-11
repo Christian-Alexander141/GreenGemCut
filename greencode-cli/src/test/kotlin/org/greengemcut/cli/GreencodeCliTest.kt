@@ -174,6 +174,16 @@ class GreencodeCliTest {
     }
 
     @Test
+    fun `build exports a cutting guide as markdown`() {
+        val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "anleitung"))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        val guide = directory.resolve("probe.anleitung.md").readText()
+        assertTrue(guide.contains("# Schleifanleitung: CLI-Probe"), guide.take(200))
+        assertTrue(guide.contains("| 2 | Pavillon | P1 | 43,00° | 96-12-24-36-48-60-72-84 | bis zur Mitte | 8 |"), guide)
+    }
+
+    @Test
     fun `unknown export format is a usage error`() {
         val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "dwg"))
 

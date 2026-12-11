@@ -46,7 +46,7 @@ class PhotoReceiver private constructor(
     /** The port the server listens on. */
     val port: Int get() = server.address.port
 
-    /** One address per usable network address of this computer, best first, e.g. `http://192.168.1.20:48213/<token>/`. */
+    /** One address per usable network address of this computer, best first, e.g. `http://<address>:<port>/<token>/`. */
     val addresses: List<URI> = localAddresses().map { URI("http://${it.hostAddress}:$port/$token/") }
 
     /** Loopback address of the page, for tests. */

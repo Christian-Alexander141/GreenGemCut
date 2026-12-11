@@ -687,7 +687,7 @@ private class SheetStep(
             BrowserUtil.browse(virtual)
             errorLabel.text = ""
         } catch (error: IOException) {
-            errorLabel.text = message("wizard.capture.sheet.failed", error.message ?: "")
+            errorLabel.text = wrapped(message("wizard.capture.sheet.failed", error.message ?: ""))
         }
     }
 
@@ -813,7 +813,7 @@ private class PhotosStep(
                     ApplicationManager.getApplication().invokeLater({ addPhoto(photo.file, photo.check) }, modality)
                 }
             } catch (error: IOException) {
-                errorLabel.text = message("wizard.capture.phone.failed", error.message ?: "")
+                errorLabel.text = wrapped(message("wizard.capture.phone.failed", error.message ?: ""))
                 return
             }
         errorLabel.text = ""
@@ -872,7 +872,7 @@ private class PhotosStep(
             }
             errorLabel.text = ""
         } catch (error: IOException) {
-            errorLabel.text = message("wizard.capture.photos.copyFailed", error.message ?: "")
+            errorLabel.text = wrapped(message("wizard.capture.photos.copyFailed", error.message ?: ""))
         }
         LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target)?.refresh(false, true)
         checkAll()
@@ -987,7 +987,7 @@ private class ScanStep(
         }
         val problems = settingsPanel.problems()
         if (problems.isNotEmpty()) {
-            errorLabel.text = problems.first().message
+            errorLabel.text = wrapped(problems.first().message)
             return
         }
         errorLabel.text = ""
@@ -1023,7 +1023,7 @@ private class ScanStep(
         } catch (_: ProcessCanceledException) {
             // Cancelled: stay on the page; "Back" leads to the photos.
         } catch (error: Exception) {
-            errorLabel.text = message("wizard.capture.scan.failed", error.message ?: "")
+            errorLabel.text = wrapped(message("wizard.capture.scan.failed", error.message ?: ""))
         }
     }
 

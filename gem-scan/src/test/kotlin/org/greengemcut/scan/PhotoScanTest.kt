@@ -87,6 +87,18 @@ class PhotoScanTest {
     }
 
     @Test
+    fun `something far thicker than a dop is rejected instead of measured`() {
+        val up = Vec3(0.0, 0.0, 1.0)
+        val dop = DopAxis(Vec3(0.0, 0.0, 22.0), up, 3.0, 28.0)
+        assertEquals(dop, PhotoScan.plausibleDop(dop))
+        // Like a hand holding the dop sideways into the picture: the "dop" would be 51 mm thick.
+        val hand = DopAxis(Vec3(0.0, 0.0, 22.0), up, 25.4, 28.0)
+        val error = assertFailsWith<ScanException> { PhotoScan.plausibleDop(hand) }
+        assertTrue(error.message!!.contains("Kein Dop auf dem Kreuz erkannt"), error.message)
+        assertTrue(error.message!!.contains("51 mm"), error.message)
+    }
+
+    @Test
     fun `photos without the sheet are rejected with a reason`() {
         val blank = (1..8).map { n -> PhotoSource("leer-$n.jpg") { BufferedImage(640, 480, BufferedImage.TYPE_3BYTE_BGR) } }
         val error = assertFailsWith<ScanException> { PhotoScan.scan(blank) }

@@ -237,6 +237,12 @@ object PhotoScan {
     /** Edge of the cells for measuring the dop. */
     private const val DOP_CELL = 0.03
 
+    /** Thicker than this (mm) is no dop but something else in the picture, e.g. a hand holding the dop sideways. */
+    const val MAX_DOP_DIAMETER = 30.0
+
+    /** At most this many cells along each edge of the fine models, so that odd photos cannot use up the memory. */
+    private const val MAX_CELLS_PER_EDGE = 300
+
     fun scan(
         photos: List<PhotoSource>,
         settings: ScanSettings = ScanSettings(),
@@ -350,7 +356,7 @@ object PhotoScan {
                 RigidMotion.IDENTITY,
                 cancelled,
             )
-        val axis = refineDop(views, DopFinder.find(coarse, settings.dopDiameter), cancelled)
+        val axis = refineDop(views, plausibleDop(DopFinder.find(coarse, settings.dopDiameter)), cancelled)
 
         val reports =
             photos.indices.map {
@@ -382,7 +388,7 @@ object PhotoScan {
         val bounds = stoneBounds(coarse, sheetToStone, views, axis, settings)
         val extent = maxOf(bounds[1] - bounds[0], bounds[3] - bounds[2], bounds[5])
         if (extent <= 0.0) throw ScanException("Über der Kittgrenze ist kein Stein. Ist die Kittgrenze zu hoch angesetzt?")
-        val cell = settings.cellSize ?: (extent / 250).coerceIn(0.02, 0.15)
+        val cell = settings.cellSize ?: max((extent / 250).coerceIn(0.02, 0.15), extent / MAX_CELLS_PER_EDGE)
         val fine =
             VisualHull.carve(
                 views,
@@ -526,6 +532,16 @@ object PhotoScan {
         )
     }
 
+    /** [axis], unless it is far too thick for a dop, e.g. a hand holding the dop sideways into the picture. */
+    internal fun plausibleDop(axis: DopAxis): DopAxis {
+        if (2 * axis.radius <= MAX_DOP_DIAMETER) return axis
+        throw ScanException(
+            "Kein Dop auf dem Kreuz erkannt: Was aus dem Bogen ragt, ist ${format(2 * axis.radius, 0)} mm dick. " +
+                "Den Dop senkrecht auf das Kreuz in der Mitte des gedruckten Bogens stellen, den Stein oben; " +
+                "auf jedem Foto müssen Stein und Dop ganz zu sehen sein, ohne Hand.",
+        )
+    }
+
     /**
      * Measures the dop on a fine model around the end of its bare shank: the diameter, and the exact height where
      * the outline starts to widen (wax). The coarse model only knows that to half a millimetre.
@@ -539,34 +555,35 @@ object PhotoScan {
         if (below < 1.5) return axis
         val above = 1.5
         val half = axis.radius + 1.0
-        val n = ceil(2 * half / DOP_CELL).toInt()
-        val nz = ceil((below + above) / DOP_CELL).toInt()
-        val grid = VisualHull.carve(views, Vec3(-half, -half, -below), DOP_CELL, n, n, nz, dopFrame(axis), cancelled)
+        val cell = max(DOP_CELL, 2 * half / MAX_CELLS_PER_EDGE)
+        val n = ceil(2 * half / cell).toInt()
+        val nz = ceil((below + above) / cell).toInt()
+        val grid = VisualHull.carve(views, Vec3(-half, -half, -below), cell, n, n, nz, dopFrame(axis), cancelled)
         val radius =
             DoubleArray(nz) { k ->
                 var count = 0
                 for (j in 0 until n) {
                     for (i in 0 until n) if (grid[i, j, k]) count++
                 }
-                sqrt(count * DOP_CELL * DOP_CELL / PI)
+                sqrt(count * cell * cell / PI)
             }
         // Shank radius from the lower part, which is surely bare dop
-        val lower = (0 until nz).filter { -below + (it + 0.5) * DOP_CELL < -0.5 }.map { radius[it] }.sorted()
+        val lower = (0 until nz).filter { -below + (it + 0.5) * cell < -0.5 }.map { radius[it] }.sorted()
         if (lower.isEmpty() || lower.last() == 0.0) return axis
         val shank = lower[lower.size * 2 / 5]
         val limit = shank + max(0.03, 0.02 * shank)
         val steps = 3
         val widening =
             (0 until nz - steps).firstOrNull { k ->
-                -below + (k + 0.5) * DOP_CELL > -below + 0.5 && (k until k + steps).all { radius[it] > limit }
+                -below + (k + 0.5) * cell > -below + 0.5 && (k until k + steps).all { radius[it] > limit }
             } ?: return DopAxis(axis.shankTop, axis.direction, shank, axis.shankLength, 2 * shank)
         // Extend the rise of the outline back down to the shank radius
-        val rise = (widening until min(nz, widening + 6)).map { -below + (it + 0.5) * DOP_CELL to radius[it] }
+        val rise = (widening until min(nz, widening + 6)).map { -below + (it + 0.5) * cell to radius[it] }
         val zMean = rise.map { it.first }.average()
         val rMean = rise.map { it.second }.average()
         val szz = rise.sumOf { (it.first - zMean) * (it.first - zMean) }
         val slope = rise.sumOf { (it.first - zMean) * (it.second - rMean) } / szz
-        val start = -below + widening * DOP_CELL
+        val start = -below + widening * cell
         val offset = if (slope > 1e-6) (zMean - (rMean - shank) / slope).coerceIn(start - 0.3, start) else start
         return DopAxis(axis.shankTop + axis.direction * offset, axis.direction, shank, axis.shankLength + offset, 2 * shank)
     }

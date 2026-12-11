@@ -7,6 +7,7 @@ import org.greengemcut.plugin.GreenGemCutBundle.message
 import org.greengemcut.rough.RoughFile
 import org.greengemcut.scan.PhotoScan
 import org.greengemcut.scan.PhotoSource
+import org.greengemcut.scan.ScanException
 import org.greengemcut.scan.ScanProgress
 import org.greengemcut.scan.ScanResult
 import org.greengemcut.scan.ScanSettings
@@ -46,15 +47,20 @@ internal object RoughScanning {
         indicator.isIndeterminate = false
         val photos = PhotoSource.folder(folder)
         val scan =
-            cancellable {
-                PhotoScan.scan(
-                    photos,
-                    settings,
-                    ScanProgress { fraction, text ->
-                        indicator.fraction = 0.9 * fraction
-                        indicator.text2 = text
-                    },
-                ) { indicator.isCanceled }
+            try {
+                cancellable {
+                    PhotoScan.scan(
+                        photos,
+                        settings,
+                        ScanProgress { fraction, text ->
+                            indicator.fraction = 0.9 * fraction
+                            indicator.text2 = text
+                        },
+                    ) { indicator.isCanceled }
+                }
+            } catch (_: OutOfMemoryError) {
+                // The scan's data is garbage once its stack is unwound; the IDE can go on.
+                throw ScanException(message("scan.outOfMemory"))
             }
         val file = folder.resolve("${RoughFiles.fileName(settings.name)}.${RoughFile.EXTENSION}")
         Files.writeString(file, RoughFile.write(scan.stone))

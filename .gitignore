@@ -26,8 +26,15 @@ Thumbs.db
 # Local settings
 local.properties
 
-# Exports written next to the reference cuts by `greencode build`
+# Exports written next to the reference cuts by `greencode build`, and the pictures the IDE writes on saving
 docs/spec/referenzschliffe/*.html
 docs/spec/referenzschliffe/*.json
 docs/spec/referenzschliffe/*.obj
+docs/spec/referenzschliffe/*.png
 docs/spec/referenzschliffe/*.stl
+
+# Photos of rough stones, check images and scan sheet, if the cut wizard is used in this folder
+rohsteine/
+
+# Work agreement between the AI assistants; local only
+vertrag.md

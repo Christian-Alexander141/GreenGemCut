@@ -154,3 +154,34 @@ class ParserTest {
         assertEquals(listOf("GC-E004", "GC-E006"), result.diagnostics.map { it.code })
     }
 }
+
+class ColorPropertyTest {
+    private fun stone(line: String) = "greencode 0.1\nstone \"A\" {\n    $line\n    gear 96\n}"
+
+    private fun color(line: String): ColorProperty? =
+        GreencodeParser
+            .parse(stone(line))
+            .file.stone
+            ?.properties
+            ?.filterIsInstance<ColorProperty>()
+            ?.singleOrNull()
+
+    @Test
+    fun `color takes a hue, an optional tone or a colour code`() {
+        assertEquals("violet", color("color violet")?.hue)
+        assertEquals(null, color("color violet")?.tone)
+        assertEquals("dark", color("color violet dark")?.tone)
+        assertEquals("#7C42B8", color("color \"#7C42B8\"")?.code)
+    }
+
+    @Test
+    fun `a missing colour is a syntax error and the next line still counts`() {
+        val result = GreencodeParser.parse(stone("color"))
+        assertEquals(listOf("GC-E028"), result.diagnostics.map { it.code })
+        assertTrue(
+            result.file.stone!!
+                .properties
+                .any { it is GearProperty },
+        )
+    }
+}

@@ -2,6 +2,7 @@ import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 
 plugins {
     id("greengemcut.kotlin-base")
+    id("greengemcut.legal-files")
     id("org.jetbrains.intellij.platform")
 }
 
@@ -42,5 +43,13 @@ intellijPlatform {
         ides {
             recommended()
         }
+    }
+}
+
+// LICENSE, NOTICE and licenses/ (with the sources of trove4j) in the plugin folder; the IDE build copies them
+// from there into license/ of the IDE (ide/product/build/src/org/greengemcut/build/GreenGemCutProperties.kt).
+tasks.prepareSandbox {
+    from(tasks.named("legalFiles")) {
+        into(intellijPlatform.projectName)
     }
 }

@@ -13,6 +13,7 @@ import org.greengemcut.geometry.faceting.ProblemKind
 import org.greengemcut.geometry.faceting.RAW_BLOCK_TAG
 import org.greengemcut.geometry.faceting.Tier
 import org.greengemcut.lang.CenterCut
+import org.greengemcut.lang.ColorProperty
 import org.greengemcut.lang.DepthCut
 import org.greengemcut.lang.Diagnostic
 import org.greengemcut.lang.FacetDecl
@@ -35,8 +36,12 @@ import org.greengemcut.lang.SymmetryProperty
 import org.greengemcut.lang.TableCut
 import org.greengemcut.lang.TierKind
 import org.greengemcut.lang.hasErrors
+import org.greengemcut.materials.BodyColor
+import org.greengemcut.materials.Hue
 import org.greengemcut.materials.Material
+import org.greengemcut.materials.MaterialChoice
 import org.greengemcut.materials.MaterialDatabase
+import org.greengemcut.materials.Tone
 import kotlin.math.max
 
 data class CompilationResult(
@@ -118,7 +123,9 @@ private class Analyzer(
         val outlineProperty = properties.firstOrNull { it is OutlineProperty } as OutlineProperty?
         val outline = outline(outlineProperty, symmetry)
         val girdleThickness = outline?.let { girdleThickness(properties, it) }
-        val material = material(properties)
+        val choice = material(properties)
+        val material = choice?.material
+        val color = color(properties)
 
         if (gear == null || outline == null || girdleThickness == null) {
             checkFacetsWithoutGeometry()
@@ -130,8 +137,42 @@ private class Analyzer(
         val result = FacetingEngine(FacetingSettings(outline, girdleThickness)).run(steps)
         reportProblems(result, planned)
         if (diagnostics.hasErrors()) return null
-        return buildModel(result, tagInfo, material, gear, symmetry, girdleThickness)
+        val gem = buildModel(result, tagInfo, choice, color, gear, symmetry, girdleThickness)
+        if (material != null) checkCriticalAngle(gem, planned, material)
+        return gem
     }
+
+    // --- Material and optics ------------------------------------------------------------------------------------
+
+    /**
+     * Light that enters through the crown and meets a pavilion facet flatter than the critical angle is not
+     * totally reflected but leaves the stone through the pavilion: the stone shows a dark window there.
+     * Only facets that are still part of the finished stone count; girdle facets (90°) are not affected.
+     */
+    private fun checkCriticalAngle(
+        gem: GemModel,
+        planned: List<PlannedFacet>,
+        material: Material,
+    ) {
+        val critical = material.criticalAngleDegrees
+        val present = gem.facets.mapTo(HashSet()) { it.name }
+        planned
+            .filter { it.tier == Tier.PAVILION && it.kind == FacetKind.PAVILION }
+            .distinctBy { it.decl.name }
+            .forEach { facet ->
+                val angle = facet.decl.angle ?: return@forEach
+                if (angle < critical && facet.decl.name in present) {
+                    warning(
+                        "GC-W020",
+                        "Pavillonwinkel ${degrees(angle)} liegt unter dem kritischen Winkel von ${material.nameDe} " +
+                            "(${degrees(critical)}): Licht tritt durch den Pavillon aus, der Stein wird dort dunkel.",
+                        facet.decl.angleSpan ?: facet.decl.nameSpan,
+                    )
+                }
+            }
+    }
+
+    private fun degrees(value: Double) = String.format(java.util.Locale.GERMANY, "%.1f°", value)
 
     // --- Stone properties ---------------------------------------------------------------------------------------
 
@@ -230,18 +271,57 @@ private class Analyzer(
         return thickness
     }
 
-    private fun material(properties: List<Property>): Material? {
+    private fun material(properties: List<Property>): MaterialChoice? {
         val property = properties.firstOrNull { it is MaterialProperty } as MaterialProperty?
         if (property == null) {
             warning("GC-W001", "Kein Material angegeben – Gewicht und Materialprüfungen entfallen.", stone.nameSpan)
             return null
         }
-        val material = materials.find(property.id)
-        if (material == null) {
+        val choice = materials.resolve(property.id)
+        if (choice == null) {
             val suggestion = closest(property.id, materials.names)?.let { " Meinten Sie '$it'?" } ?: ""
             error("GC-E040", "Unbekanntes Material '${property.id}'.$suggestion", property.span)
         }
-        return material
+        return choice
+    }
+
+    private fun color(properties: List<Property>): BodyColor? {
+        val property = properties.firstOrNull { it is ColorProperty } as ColorProperty? ?: return null
+        val code = property.code
+        if (code != null) {
+            val exact = BodyColor.parseHex(code)
+            if (exact ==
+                null
+            ) {
+                error("GC-E055", "Farbcode '$code' ist ungültig; erwartet wird #RRGGBB, z. B. \"#7C42B8\".", property.valueSpan)
+            }
+            return exact
+        }
+        val hueWord = property.hue ?: return null
+        val hue = Hue.find(hueWord)
+        if (hue == null) {
+            val suggestion = closest(hueWord, Hue.entries.map { it.id })?.let { " Meinten Sie '$it'?" } ?: ""
+            error(
+                "GC-E053",
+                "Unbekannter Farbton '$hueWord'.$suggestion Erlaubt: ${Hue.entries.joinToString(", ") { it.id }}.",
+                property.valueSpan,
+            )
+        }
+        val toneWord = property.tone
+        val tone =
+            if (toneWord == null) {
+                Tone.MEDIUM
+            } else {
+                Tone.find(toneWord) ?: run {
+                    error("GC-E054", "Unbekannter Ton '$toneWord'. Erlaubt: light, medium, dark.", property.toneSpan)
+                    null
+                }
+            }
+        if (hue == null || tone == null) return null
+        if (toneWord != null && !hue.hasTone) {
+            warning("GC-W004", "'${hue.id}' hat keinen helleren oder dunkleren Ton; '$toneWord' wird ignoriert.", property.toneSpan)
+        }
+        return BodyColor.Named(hue, tone)
     }
 
     // --- Facet lines -------------------------------------------------------------------------------------------
@@ -435,24 +515,27 @@ private class Analyzer(
         planned: List<PlannedFacet>,
     ) {
         for (problem in result.problems) {
-            val facet = planned.first { it.stepIndex == problem.stepIndex }
+            // Concerns the stone as a whole; a stone without any facet line has no step to attach it to.
+            if (problem.kind == ProblemKind.RAW_BLOCK_REMAINS) {
+                warning(
+                    "GC-W012",
+                    "Der Stein ist nicht rundum geschliffen: Teile des Rohblocks sind übrig. Fehlen Rondisten-, Pavillon- oder Kronenfacetten?",
+                    stone.nameSpan,
+                )
+                continue
+            }
+            val facet = planned.firstOrNull { it.stepIndex == problem.stepIndex } ?: continue
             val name = facet.decl.name
             val targets = (facet.decl.cut as? MeetCut)?.targets?.joinToString(" und ") { it.name }
             when (problem.kind) {
+                ProblemKind.RAW_BLOCK_REMAINS -> Unit
+
                 ProblemKind.NO_EFFECT -> {
                     warning("GC-W010", "Facette '$name' trägt nichts ab.", facet.decl.nameSpan)
                 }
 
                 ProblemKind.REMOVED_LATER -> {
                     warning("GC-W011", "Facette '$name' wird durch spätere Facetten vollständig abgetragen.", facet.decl.nameSpan)
-                }
-
-                ProblemKind.RAW_BLOCK_REMAINS -> {
-                    warning(
-                        "GC-W012",
-                        "Der Stein ist nicht rundum geschliffen: Teile des Rohblocks sind übrig. Fehlen Rondisten-, Pavillon- oder Kronenfacetten?",
-                        stone.nameSpan,
-                    )
                 }
 
                 ProblemKind.MEET_TARGETS_DO_NOT_TOUCH -> {
@@ -491,11 +574,13 @@ private class Analyzer(
     private fun buildModel(
         result: FacetingResult,
         tagInfo: Map<Int, TagInfo>,
-        material: Material?,
+        choice: MaterialChoice?,
+        color: BodyColor?,
         gear: Int,
         symmetry: Symmetry,
         girdleThickness: Double,
     ): GemModel {
+        val material = choice?.material
         val stoneShape = result.stone
         val weldTolerance = result.tolerance * 100.0
         val stepByName = tagInfo.values.associate { it.facet.decl.name to it.facet.stepIndex }
@@ -539,7 +624,7 @@ private class Analyzer(
                 volume = volume,
                 caratWeight = material?.caratWeight(volume),
             )
-        return GemModel(stone.name, material, gear, symmetry, facets, measurements)
+        return GemModel(stone.name, material, gear, symmetry, facets, measurements, choice?.variety, color)
     }
 }
 

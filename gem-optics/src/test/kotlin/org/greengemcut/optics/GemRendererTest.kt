@@ -1,0 +1,112 @@
+package org.greengemcut.optics
+
+import org.greengemcut.compiler.GreencodeCompiler
+import org.greengemcut.geometry.Plane
+import org.greengemcut.geometry.Vec3
+import org.greengemcut.lang.SourceFile
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class GemRendererTest {
+    private val stone: OpticalStone by lazy {
+        val script =
+            """
+            greencode 0.1
+            stone "Probe" {
+                material  quartz
+                gear      96
+                symmetry  8 mirror
+                outline   round 10 mm
+                pavilion {
+                    G1  angle 90.0  index 96  girdle
+                    P1  angle 43.0  index 96  center
+                }
+                crown {
+                    C1  angle 37.0  index 96  girdle
+                    T   table ratio 55 %
+                }
+            }
+            """.trimIndent()
+        val gem = assertNotNull(GreencodeCompiler.compile(SourceFile("probe.grcode", script)).gem)
+        OpticalStone(gem.facets.map { Plane(it.normal, it.normal dot it.vertices.first()) }, gem.facets.flatMap { it.vertices })
+    }
+
+    /** Looking from above onto the table, 10 pixels per mm, the stone centred in a 120 × 120 image. */
+    private val fromAbove = RenderView(stone.center, Vec3.UNIT_X, Vec3.UNIT_Y, Vec3.UNIT_Z, 10.0, 60.0, 60.0)
+
+    private fun render(
+        optics: RenderOptics,
+        samples: Int = 1,
+    ) = assertNotNull(GemRenderer.render(stone, optics, fromAbove, 120, 120, RenderSettings(samples = samples, adaptive = false)))
+
+    private fun alpha(argb: Int) = argb ushr 24
+
+    private fun red(argb: Int) = (argb shr 16) and 0xFF
+
+    private fun green(argb: Int) = (argb shr 8) and 0xFF
+
+    private fun blue(argb: Int) = argb and 0xFF
+
+    @Test
+    fun `the stone covers its outline and nothing else`() {
+        val image = render(RenderOptics.of(1.548, 0.0, null, 10.0))
+        assertEquals(0, alpha(image.argb[0]), "corner is empty")
+        assertEquals(255, alpha(image.argb[60 * 120 + 60]), "centre is stone")
+        // A 10 mm stone is about 100 pixels wide: π/4 · 100² ≈ 7850 pixels.
+        val covered = image.argb.count { alpha(it) > 0 }
+        assertTrue(covered in 7000..8600, "covered $covered")
+    }
+
+    @Test
+    fun `a colourless stone without dispersion is grey and a coloured one shows its colour`() {
+        val colourless = render(RenderOptics.of(1.548, 0.0, null, 10.0))
+        for (argb in colourless.argb.filter { alpha(it) == 255 }) {
+            assertEquals(red(argb), green(argb), "grey pixel")
+            assertEquals(green(argb), blue(argb), "grey pixel")
+        }
+        val blue = render(RenderOptics.of(1.548, 0.0, 0x2955C8, 16.0))
+        val pixels = blue.argb.filter { alpha(it) == 255 }
+        assertTrue(pixels.sumOf { blue(it) } > 1.5 * pixels.sumOf { red(it) }, "mostly blue")
+    }
+
+    @Test
+    fun `dispersion splits the light into colours`() {
+        val optics = RenderOptics.of(2.417, 0.044, null, 10.0)
+        // Cauchy: the spread between blue and red channel is a good part of the B–G dispersion.
+        val spread = optics.refractiveIndex[2] - optics.refractiveIndex[0]
+        assertTrue(spread in 0.015..0.044, "spread $spread")
+        // Green (550 nm) lies a little above the sodium D line (589 nm).
+        assertEquals(2.417, optics.refractiveIndex[1], 0.01)
+        val image = render(optics)
+        val coloured = image.argb.count { alpha(it) == 255 && (abs(red(it) - blue(it)) > 12) }
+        assertTrue(coloured > 20, "fire pixels: $coloured")
+    }
+
+    @Test
+    fun `more absorption makes the stone darker`() {
+        fun brightness(optics: RenderOptics) = render(optics).argb.filter { alpha(it) == 255 }.sumOf { red(it) + green(it) + blue(it) }
+        val pale = brightness(RenderOptics.of(1.548, 0.0, 0x8A9A2A, 40.0))
+        val deep = brightness(RenderOptics.of(1.548, 0.0, 0x8A9A2A, 5.0))
+        assertTrue(deep < pale, "deep=$deep pale=$pale")
+    }
+
+    @Test
+    fun `rendering stops when cancelled`() {
+        assertNull(
+            GemRenderer.render(
+                stone,
+                RenderOptics.of(1.548, 0.013, null, 10.0),
+                fromAbove,
+                120,
+                120,
+                RenderSettings(samples = 2, adaptive = false),
+            ) {
+                true
+            },
+        )
+    }
+}

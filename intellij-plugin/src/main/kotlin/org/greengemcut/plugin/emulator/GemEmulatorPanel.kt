@@ -47,6 +47,7 @@ import org.greengemcut.plugin.GreencodeFileType
 import org.greengemcut.viewer.Camera
 import org.greengemcut.viewer.GemColor
 import org.greengemcut.viewer.GemSelection
+import org.greengemcut.viewer.GemStyle
 import org.greengemcut.viewer.GemView
 import org.greengemcut.viewer.StandardView
 import org.jetbrains.annotations.TestOnly
@@ -320,10 +321,12 @@ internal class GemEmulatorPanel(
     private fun createToolbar(): JPanel {
         val group = DefaultActionGroup()
         StandardView.entries.forEach { group.add(ViewAction(it)) }
+        group.add(RealisticAction())
         group.add(Separator.getInstance())
-        val colors = DefaultActionGroup.createPopupGroup { message("emulator.action.color") }
-        colors.templatePresentation.icon = ColorIcon(ICON_SIZE, view.style.color.color)
-        GemColor.entries.forEach { colors.add(ColorAction(it, colors)) }
+        val colors = ColorGroup()
+        colors.add(ScriptColorAction())
+        colors.add(Separator.getInstance())
+        GemColor.entries.forEach { colors.add(ColorAction(it)) }
         group.add(colors)
         group.add(SeeThroughAction())
         group.add(EdgesAction())
@@ -358,9 +361,61 @@ internal class GemEmulatorPanel(
         }
     }
 
+    /** Shows the stone ray traced, as it will look when cut. */
+    private inner class RealisticAction : PanelToggleAction({ message("emulator.action.realistic") }) {
+        init {
+            templatePresentation.description = message("emulator.action.realistic.description")
+            templatePresentation.putClientProperty(ActionUtil.SHOW_TEXT_IN_TOOLBAR, true)
+        }
+
+        override fun isSelected(e: AnActionEvent): Boolean = view.realistic
+
+        override fun setSelected(
+            e: AnActionEvent,
+            state: Boolean,
+        ) {
+            view.realistic = state
+        }
+    }
+
+    /** The colour menu; its icon shows the colour the stone is shown in. */
+    private inner class ColorGroup :
+        DefaultActionGroup({ message("emulator.action.color") }, true),
+        DumbAware {
+        init {
+            // The toolbar needs an icon before the first update, or it shows a placeholder.
+            templatePresentation.icon = ColorIcon(ICON_SIZE, view.style.bodyColor(view.model))
+        }
+
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+
+        override fun update(e: AnActionEvent) {
+            e.presentation.icon = ColorIcon(ICON_SIZE, view.style.bodyColor(view.model))
+        }
+    }
+
+    /** The colour of the script (`color`), else that of the variety or material. */
+    private inner class ScriptColorAction : PanelToggleAction({ message("emulator.action.color.script") }) {
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            val own = gem?.bodyColor
+            e.presentation.text =
+                if (own == null) message("emulator.action.color.script") else message("emulator.action.color.scriptNamed", own.labelDe)
+            e.presentation.icon = ColorIcon(ICON_SIZE, GemStyle().bodyColor(gem))
+        }
+
+        override fun isSelected(e: AnActionEvent): Boolean = view.style.color == null
+
+        override fun setSelected(
+            e: AnActionEvent,
+            state: Boolean,
+        ) {
+            view.style = view.style.copy(color = null)
+        }
+    }
+
     private inner class ColorAction(
         private val color: GemColor,
-        private val group: DefaultActionGroup,
     ) : PanelToggleAction({ color.labelDe }) {
         init {
             templatePresentation.icon = ColorIcon(ICON_SIZE, color.color)
@@ -373,7 +428,6 @@ internal class GemEmulatorPanel(
             state: Boolean,
         ) {
             view.style = view.style.copy(color = color)
-            group.templatePresentation.icon = ColorIcon(ICON_SIZE, color.color)
         }
     }
 
@@ -381,6 +435,12 @@ internal class GemEmulatorPanel(
         init {
             templatePresentation.description = message("emulator.action.seeThrough.description")
             templatePresentation.putClientProperty(ActionUtil.SHOW_TEXT_IN_TOOLBAR, true)
+        }
+
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            // The realistic view always shows the stone as it is; see-through and edges only apply to the drawing.
+            e.presentation.isEnabled = !view.realistic
         }
 
         override fun isSelected(e: AnActionEvent): Boolean = view.style.seeThrough
@@ -397,6 +457,11 @@ internal class GemEmulatorPanel(
         init {
             templatePresentation.description = message("emulator.action.edges.description")
             templatePresentation.putClientProperty(ActionUtil.SHOW_TEXT_IN_TOOLBAR, true)
+        }
+
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            e.presentation.isEnabled = !view.realistic
         }
 
         override fun isSelected(e: AnActionEvent): Boolean = view.style.edges

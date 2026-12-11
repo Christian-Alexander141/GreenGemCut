@@ -47,24 +47,18 @@ class GemProjection private constructor(
     ): Int? = facets.lastOrNull { it.facesViewer && it.outline.contains(x, y) }?.index
 
     companion object {
-        /** Share of the shorter view side that the stone fills at zoom 1. */
-        private const val FILL = 0.84
-
         fun of(
             model: GemModel,
             camera: Camera,
             width: Int,
             height: Int,
         ): GemProjection {
-            val corners = model.facets.flatMap { it.vertices }
-            if (corners.isEmpty() || width <= 0 || height <= 0) return GemProjection(emptyList(), 1.0)
-
-            val center = boundingBoxCenter(corners)
-            val radius = corners.maxOf { it.distanceTo(center) }.coerceAtLeast(1e-6)
-            val scale = min(width, height) * FILL / 2.0 / radius * camera.zoom
-            val rotation = ViewRotation(camera)
-            val originX = width / 2.0
-            val originY = height / 2.0
+            val frame = ViewFrame.of(model, camera, width, height) ?: return GemProjection(emptyList(), 1.0)
+            val center = frame.center
+            val scale = frame.scale
+            val rotation = frame.rotation
+            val originX = frame.originX
+            val originY = frame.originY
 
             val projected =
                 model.facets.mapIndexedNotNull { index, facet ->
@@ -82,6 +76,40 @@ class GemProjection private constructor(
                     ProjectedFacet(index, outline, depth / facet.vertices.size, rotation.apply(facet.normal))
                 }
             return GemProjection(projected.sortedBy { it.depth }, scale)
+        }
+    }
+}
+
+/**
+ * Where the stone lies in a view of [width] × [height] pixels: the model point [center] is drawn at
+ * ([originX], [originY]), [scale] pixels per millimetre, turned by [rotation]. Shared by the drawing and the
+ * realistic view, so that both show the stone at the same place.
+ */
+internal class ViewFrame(
+    val center: Vec3,
+    val radius: Double,
+    val scale: Double,
+    val originX: Double,
+    val originY: Double,
+    val rotation: ViewRotation,
+) {
+    companion object {
+        /** Share of the shorter view side that the stone fills at zoom 1. */
+        private const val FILL = 0.84
+
+        /** Null if the stone has no corners or the view is empty. */
+        fun of(
+            model: GemModel,
+            camera: Camera,
+            width: Int,
+            height: Int,
+        ): ViewFrame? {
+            val corners = model.facets.flatMap { it.vertices }
+            if (corners.isEmpty() || width <= 0 || height <= 0) return null
+            val center = boundingBoxCenter(corners)
+            val radius = corners.maxOf { it.distanceTo(center) }.coerceAtLeast(1e-6)
+            val scale = min(width, height) * FILL / 2.0 / radius * camera.zoom
+            return ViewFrame(center, radius, scale, width / 2.0, height / 2.0, ViewRotation(camera))
         }
 
         private fun boundingBoxCenter(points: List<Vec3>): Vec3 {
@@ -116,6 +144,15 @@ internal class ViewRotation(
     private val sinYaw = sin(Math.toRadians(camera.yawDegrees))
     private val cosPitch = cos(Math.toRadians(camera.pitchDegrees))
     private val sinPitch = sin(Math.toRadians(camera.pitchDegrees))
+
+    /** Screen axes in model coordinates: right, up and towards the viewer (the rows of the rotation). */
+    val axes: Triple<Vec3, Vec3, Vec3>
+        get() {
+            val x = apply(Vec3.UNIT_X)
+            val y = apply(Vec3.UNIT_Y)
+            val z = apply(Vec3.UNIT_Z)
+            return Triple(Vec3(x.x, y.x, z.x), Vec3(x.y, y.y, z.y), Vec3(x.z, y.z, z.z))
+        }
 
     fun apply(v: Vec3): Vec3 {
         // Turn the stone around its axis.

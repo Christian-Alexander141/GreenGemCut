@@ -19,10 +19,33 @@ Files in this repository derived from intellij-community:
   - ide/product/build/src/: product definition and build target written
     against the platform build API, following IdeaCommunityProperties.kt and
     OpenSourceCommunityInstallersBuildTarget.kt.
-  - ide/patches/: changes applied to the platform sources during the build.
+  - ide/patches/: changes applied to the platform sources during the build;
+    each changed line is marked with a "Changed for GreenGemCut" comment.
 
 "IntelliJ" and "JetBrains" are trademarks of JetBrains s.r.o. GreenGemCut is
 not affiliated with or endorsed by JetBrains.
+
+-------------------------------------------------------------------------------
+JetBrains Runtime and other copyleft components of the IDE
+-------------------------------------------------------------------------------
+
+The GreenGemCut IDE contains the JetBrains Runtime (folder jbr/), licensed
+under the GNU General Public License, version 2, with the Classpath Exception;
+its license texts are in jbr/legal/. Its exact version is the value
+IMPLEMENTOR_VERSION in jbr/release. The source code of every version is
+published at https://github.com/JetBrains/JetBrainsRuntime (tags named after
+the version).
+
+The platform also bundles libraries under the GNU LGPL 2.1, the Mozilla Public
+License 2.0, the Eclipse Public License 1.0 and 2.0 and the CDDL 1.1. The
+file license/third-party-libraries.html lists each of them with the address
+of its source code.
+
+For at least three years after the GreenGemCut project last distributed a
+given version of the IDE, anyone may ask the project for the complete
+corresponding source code of these components in that version. Ask through
+the issue tracker at https://github.com/Christian-Alexander141/GreenGemCut/issues.
+The project provides it free of charge as a download.
 
 -------------------------------------------------------------------------------
 Libraries bundled with GreenGemCut
@@ -33,12 +56,35 @@ EJML 0.46.1 (https://ejml.org)                    Apache License 2.0
 DDogleg 1.0.0 (https://ddogleg.org)               Apache License 2.0
 GeoRegression 0.30.2                              Apache License 2.0
   (https://github.com/lessthanoptimal/GeoRegression)
-Kotlin standard library                           Apache License 2.0
+Kotlin standard library (command line tool only)  Apache License 2.0
+JetBrains Java Annotations 13.0                   Apache License 2.0
+  (command line tool only)
 Trove4j 3.0.3 (https://bitbucket.org/trove4j/trove)
                                                   GNU LGPL 2.1, see
                                                   licenses/LGPL-2.1.txt
-  Trove4j is shipped unmodified as a separate JAR file (trove4j-3.0.3.jar)
-  and may be replaced by the user.
 
-The HTML export loads three.js (MIT License, https://threejs.org) from a
-content delivery network at view time; it is not contained in this product.
+Trove4j is shipped unmodified as a separate JAR file (trove4j-3.0.3.jar) and
+may be replaced by the user. Its complete source code is shipped next to the
+license text as licenses/trove4j-3.0.3-sources.jar (in the IDE:
+license/GreenGemCut-trove4j-3.0.3-sources.jar).
+
+The classes gnu.trove.impl.HashFunctions and gnu.trove.impl.PrimeFinder of
+Trove4j carry this notice:
+
+  Copyright (c) 1999 CERN - European Organization for Nuclear Research.
+
+  Permission to use, copy, modify, distribute and sell this software and
+  its documentation for any purpose is hereby granted without fee,
+  provided that the above copyright notice appear in all copies and that
+  both that copyright notice and this permission notice appear in
+  supporting documentation. CERN makes no representations about the
+  suitability of this software for any purpose. It is provided "as is"
+  without expressed or implied warranty.
+
+-------------------------------------------------------------------------------
+HTML export
+-------------------------------------------------------------------------------
+
+The HTML files written by "greencode build" contain the GreenGemCut 3D viewer
+(emulator-web/, Apache License 2.0) and no third-party code. They load nothing
+from the internet.

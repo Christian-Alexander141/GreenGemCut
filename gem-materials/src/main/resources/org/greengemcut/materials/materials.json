@@ -1,66 +1,106 @@
 {
   "schemaVersion": 1,
-  "note": "Typische Werte aus gemmologischen Nachschlagewerken. Fachliche Prüfung durch einen Edelsteinschleifer steht aus (Termin F3).",
+  "note": "Typische Werte aus gemmologischen Nachschlagewerken. Fachliche Prüfung durch einen Edelsteinschleifer steht aus (Termin F3). Farben der Varietäten sind typische Farben für die Ansicht; der einzelne Stein kann abweichen.",
   "materials": [
     {
       "id": "quartz",
       "name": { "de": "Quarz", "en": "Quartz" },
-      "aliases": ["rock-crystal", "amethyst", "citrine", "smoky-quartz", "ametrine"],
+      "aliases": [],
       "refractiveIndex": { "min": 1.544, "max": 1.553 },
       "birefringence": 0.009,
       "dispersion": 0.013,
       "hardnessMohs": 7.0,
       "density": 2.65,
       "cleavage": "none",
-      "opticCharacter": "uniaxial"
+      "opticCharacter": "uniaxial",
+      "color": "colorless",
+      "varieties": [
+        { "id": "rock-crystal", "name": { "de": "Bergkristall", "en": "Rock crystal" }, "color": "colorless" },
+        { "id": "amethyst", "name": { "de": "Amethyst", "en": "Amethyst" }, "color": "violet" },
+        { "id": "citrine", "name": { "de": "Citrin", "en": "Citrine" }, "color": "golden" },
+        { "id": "smoky-quartz", "name": { "de": "Rauchquarz", "en": "Smoky quartz" }, "color": "brown" },
+        { "id": "morion", "name": { "de": "Morion", "en": "Morion" }, "color": "black" },
+        { "id": "ametrine", "name": { "de": "Ametrin", "en": "Ametrine" }, "color": "violet light" },
+        { "id": "rose-quartz", "name": { "de": "Rosenquarz", "en": "Rose quartz" }, "color": "pink light" },
+        { "id": "prasiolite", "name": { "de": "Prasiolith", "en": "Prasiolite" }, "color": "green light" }
+      ]
     },
     {
       "id": "beryl",
       "name": { "de": "Beryll", "en": "Beryl" },
-      "aliases": ["aquamarine", "emerald", "morganite", "heliodor", "goshenite"],
+      "aliases": [],
       "refractiveIndex": { "min": 1.565, "max": 1.602 },
       "birefringence": 0.006,
       "dispersion": 0.014,
       "hardnessMohs": 7.75,
       "density": 2.72,
       "cleavage": "poor",
-      "opticCharacter": "uniaxial"
+      "opticCharacter": "uniaxial",
+      "varieties": [
+        { "id": "aquamarine", "name": { "de": "Aquamarin", "en": "Aquamarine" }, "color": "teal light" },
+        { "id": "emerald", "name": { "de": "Smaragd", "en": "Emerald" }, "color": "green" },
+        { "id": "morganite", "name": { "de": "Morganit", "en": "Morganite" }, "color": "pink light" },
+        { "id": "heliodor", "name": { "de": "Heliodor", "en": "Heliodor" }, "color": "yellow" },
+        { "id": "goshenite", "name": { "de": "Goshenit", "en": "Goshenite" }, "color": "colorless" },
+        { "id": "red-beryl", "name": { "de": "Roter Beryll", "en": "Red beryl" }, "color": "red" }
+      ]
     },
     {
       "id": "corundum",
       "name": { "de": "Korund", "en": "Corundum" },
-      "aliases": ["ruby", "sapphire", "padparadscha"],
+      "aliases": [],
       "refractiveIndex": { "min": 1.762, "max": 1.770 },
       "birefringence": 0.008,
       "dispersion": 0.018,
       "hardnessMohs": 9.0,
       "density": 4.00,
       "cleavage": "none",
-      "opticCharacter": "uniaxial"
+      "opticCharacter": "uniaxial",
+      "varieties": [
+        { "id": "ruby", "name": { "de": "Rubin", "en": "Ruby" }, "color": "red" },
+        { "id": "sapphire", "name": { "de": "Saphir", "en": "Sapphire" }, "color": "blue" },
+        { "id": "padparadscha", "name": { "de": "Padparadscha", "en": "Padparadscha" }, "color": "#F0957E" },
+        { "id": "yellow-sapphire", "name": { "de": "Gelber Saphir", "en": "Yellow sapphire" }, "color": "yellow" },
+        { "id": "pink-sapphire", "name": { "de": "Rosa Saphir", "en": "Pink sapphire" }, "color": "pink" }
+      ]
     },
     {
       "id": "topaz",
       "name": { "de": "Topas", "en": "Topaz" },
-      "aliases": ["imperial-topaz", "blue-topaz"],
+      "aliases": [],
       "refractiveIndex": { "min": 1.609, "max": 1.643 },
       "birefringence": 0.009,
       "dispersion": 0.014,
       "hardnessMohs": 8.0,
       "density": 3.53,
       "cleavage": "perfect",
-      "opticCharacter": "biaxial"
+      "opticCharacter": "biaxial",
+      "color": "colorless",
+      "varieties": [
+        { "id": "imperial-topaz", "name": { "de": "Imperial-Topas", "en": "Imperial topaz" }, "color": "orange" },
+        { "id": "blue-topaz", "name": { "de": "Blautopas", "en": "Blue topaz" }, "color": "blue light" },
+        { "id": "colorless-topaz", "name": { "de": "Farbloser Topas", "en": "Colourless topaz" }, "color": "colorless" }
+      ]
     },
     {
       "id": "tourmaline",
       "name": { "de": "Turmalin", "en": "Tourmaline" },
-      "aliases": ["rubellite", "indicolite", "verdelite"],
+      "aliases": [],
       "refractiveIndex": { "min": 1.624, "max": 1.644 },
       "birefringence": 0.020,
       "dispersion": 0.017,
       "hardnessMohs": 7.25,
       "density": 3.06,
       "cleavage": "none",
-      "opticCharacter": "uniaxial"
+      "opticCharacter": "uniaxial",
+      "varieties": [
+        { "id": "rubellite", "name": { "de": "Rubellit", "en": "Rubellite" }, "color": "#C2275A" },
+        { "id": "indicolite", "name": { "de": "Indigolith", "en": "Indicolite" }, "color": "blue dark" },
+        { "id": "verdelite", "name": { "de": "Verdelith", "en": "Verdelite" }, "color": "green dark" },
+        { "id": "paraiba", "name": { "de": "Paraíba-Turmalin", "en": "Paraíba tourmaline" }, "color": "#22C3C8" },
+        { "id": "achroite", "name": { "de": "Achroit", "en": "Achroite" }, "color": "colorless" },
+        { "id": "dravite", "name": { "de": "Dravit", "en": "Dravite" }, "color": "brown" }
+      ]
     },
     {
       "id": "almandine",
@@ -72,19 +112,24 @@
       "hardnessMohs": 7.5,
       "density": 4.05,
       "cleavage": "none",
-      "opticCharacter": "isotropic"
+      "opticCharacter": "isotropic",
+      "color": "#7A1A2E"
     },
     {
       "id": "pyrope",
       "name": { "de": "Pyrop", "en": "Pyrope" },
-      "aliases": ["pyrope-garnet", "rhodolite"],
+      "aliases": ["pyrope-garnet"],
       "refractiveIndex": { "min": 1.714, "max": 1.760 },
       "birefringence": 0.0,
       "dispersion": 0.022,
       "hardnessMohs": 7.25,
       "density": 3.78,
       "cleavage": "none",
-      "opticCharacter": "isotropic"
+      "opticCharacter": "isotropic",
+      "color": "red dark",
+      "varieties": [
+        { "id": "rhodolite", "name": { "de": "Rhodolith", "en": "Rhodolite" }, "color": "#B03A6E" }
+      ]
     },
     {
       "id": "spinel",
@@ -96,7 +141,12 @@
       "hardnessMohs": 8.0,
       "density": 3.60,
       "cleavage": "none",
-      "opticCharacter": "isotropic"
+      "opticCharacter": "isotropic",
+      "varieties": [
+        { "id": "red-spinel", "name": { "de": "Roter Spinell", "en": "Red spinel" }, "color": "red" },
+        { "id": "pink-spinel", "name": { "de": "Rosa Spinell", "en": "Pink spinel" }, "color": "pink" },
+        { "id": "blue-spinel", "name": { "de": "Blauer Spinell", "en": "Blue spinel" }, "color": "blue" }
+      ]
     },
     {
       "id": "peridot",
@@ -108,7 +158,8 @@
       "hardnessMohs": 6.75,
       "density": 3.34,
       "cleavage": "imperfect",
-      "opticCharacter": "biaxial"
+      "opticCharacter": "biaxial",
+      "color": "olive"
     },
     {
       "id": "zircon",
@@ -120,19 +171,28 @@
       "hardnessMohs": 7.5,
       "density": 4.70,
       "cleavage": "poor",
-      "opticCharacter": "uniaxial"
+      "opticCharacter": "uniaxial",
+      "varieties": [
+        { "id": "blue-zircon", "name": { "de": "Blauer Zirkon", "en": "Blue zircon" }, "color": "teal light" },
+        { "id": "hyacinth", "name": { "de": "Hyazinth", "en": "Hyacinth" }, "color": "orange dark" },
+        { "id": "colorless-zircon", "name": { "de": "Farbloser Zirkon", "en": "Colourless zircon" }, "color": "colorless" }
+      ]
     },
     {
       "id": "chrysoberyl",
       "name": { "de": "Chrysoberyll", "en": "Chrysoberyl" },
-      "aliases": ["alexandrite"],
+      "aliases": [],
       "refractiveIndex": { "min": 1.746, "max": 1.755 },
       "birefringence": 0.009,
       "dispersion": 0.015,
       "hardnessMohs": 8.5,
       "density": 3.73,
       "cleavage": "poor",
-      "opticCharacter": "biaxial"
+      "opticCharacter": "biaxial",
+      "color": "#C8B83A",
+      "varieties": [
+        { "id": "alexandrite", "name": { "de": "Alexandrit", "en": "Alexandrite" }, "color": "#2F7A5C" }
+      ]
     },
     {
       "id": "iolite",
@@ -144,7 +204,8 @@
       "hardnessMohs": 7.25,
       "density": 2.61,
       "cleavage": "poor",
-      "opticCharacter": "biaxial"
+      "opticCharacter": "biaxial",
+      "color": "#5A5DB5"
     },
     {
       "id": "diamond",
@@ -156,7 +217,8 @@
       "hardnessMohs": 10.0,
       "density": 3.52,
       "cleavage": "perfect",
-      "opticCharacter": "isotropic"
+      "opticCharacter": "isotropic",
+      "color": "colorless"
     },
     {
       "id": "cubic-zirconia",
@@ -168,7 +230,8 @@
       "hardnessMohs": 8.25,
       "density": 5.95,
       "cleavage": "none",
-      "opticCharacter": "isotropic"
+      "opticCharacter": "isotropic",
+      "color": "colorless"
     }
   ]
 }

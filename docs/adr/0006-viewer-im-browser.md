@@ -1,6 +1,6 @@
 # 0006 – 3D-Viewer als eigenständige Webseite mit three.js
 
-Status: angenommen
+Status: für three.js und das CDN ersetzt durch [0012](0012-html-export-ohne-fremdabrufe.md); Exportformat und eigenständige HTML-Datei weiter gültig
 Datum: 2026-12-10
 
 ## Kontext

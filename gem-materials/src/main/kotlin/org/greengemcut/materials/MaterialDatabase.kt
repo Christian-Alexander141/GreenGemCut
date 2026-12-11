@@ -1,20 +1,26 @@
 package org.greengemcut.materials
 
-/** Materials by id and alias (e.g. `amethyst` → quartz). Lookups ignore case. */
+/** Materials by id, variety and alias (e.g. `amethyst` → quartz, variety amethyst). Lookups ignore case. */
 class MaterialDatabase(
     val materials: List<Material>,
 ) {
-    private val byName: Map<String, Material> =
+    private val byName: Map<String, MaterialChoice> =
         buildMap {
+            for (material in materials) put(material.id.lowercase(), MaterialChoice(material))
             for (material in materials) {
-                put(material.id.lowercase(), material)
-                for (alias in material.aliases) putIfAbsent(alias.lowercase(), material)
+                for (variety in material.varieties) putIfAbsent(variety.id.lowercase(), MaterialChoice(material, variety))
+            }
+            for (material in materials) {
+                for (alias in material.aliases) putIfAbsent(alias.lowercase(), MaterialChoice(material))
             }
         }
 
-    fun find(name: String): Material? = byName[name.lowercase()]
+    fun find(name: String): Material? = resolve(name)?.material
 
-    /** Ids and aliases, for error messages and code completion. */
+    /** The material and, for a variety's name, the variety. */
+    fun resolve(name: String): MaterialChoice? = byName[name.lowercase()]
+
+    /** Ids, varieties and aliases, for error messages and code completion. */
     val names: List<String> get() = byName.keys.sorted()
 
     /** Returns a database containing these materials plus [others]; [others] win on equal ids. */
@@ -65,8 +71,38 @@ class MaterialDatabase(
                 density = map.number("density"),
                 cleavage = map.enum<Cleavage>("cleavage"),
                 opticCharacter = map.enum<OpticCharacter>("opticCharacter"),
+                varieties =
+                    (map["varieties"] as? List<*>)?.map { entry ->
+                        readVariety(entry as? Map<*, *> ?: throw IllegalArgumentException("${field("varieties")}: Objekt erwartet"), id)
+                    } ?: emptyList(),
+                color = (map["color"] as? String)?.let { color(it, field("color")) },
             )
         }
+
+        private fun readVariety(
+            map: Map<*, *>,
+            materialId: String,
+        ): Variety {
+            val id = map.string("id")
+            val field = "Material '$materialId', Varietät '$id'"
+            val names = map["name"] as? Map<*, *> ?: throw IllegalArgumentException("$field: Feld 'name' fehlt")
+            return Variety(
+                id = id,
+                nameDe = names.string("de"),
+                nameEn = names.string("en"),
+                color = (map["color"] as? String)?.let { color(it, "$field: Feld 'color'") },
+            )
+        }
+
+        private fun color(
+            text: String,
+            field: String,
+        ): BodyColor =
+            try {
+                BodyColor.parse(text)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalArgumentException("$field: ${e.message}", e)
+            }
 
         private fun Map<*, *>.string(key: String): String =
             this[key] as? String ?: throw IllegalArgumentException("Feld '$key' fehlt oder ist kein Text")

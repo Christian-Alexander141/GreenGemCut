@@ -113,6 +113,7 @@ Unterlagen: [Spezifikation](spec/greencode-0.1.md) (Abschnitte 1–8 reichen), d
 - Stichprobe der Materialwerte in [materials.json](../gem-materials/src/main/resources/org/greengemcut/materials/materials.json): Brechungsindex, Dichte, Härte, Spaltbarkeit
 - Empfohlene Winkelbereiche je Material als Grundlage für Warnungen
 - Grenzwerte: ab wann ist eine Rondiste zu dünn, eine Facette zu klein, ein Treffpunkt „verfehlt“?
+- Varietäten und typische Farben in der Materialdatei ([ADR 0015](adr/0015-realistische-ansicht-und-steinfarbe.md)): Fehlt eine Varietät, die du oft schleifst? Passen die Farbtöne (15 Stück, je hell, mittel, dunkel), um einen Rohstein zu beschreiben?
 
 ---
 

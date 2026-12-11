@@ -10,7 +10,6 @@ import java.nio.file.Path
 import java.util.Locale
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
-import kotlin.io.path.readText
 
 /** Files around rough stones: which files are rough stones, how to read them, where to save cuts. */
 internal object RoughFiles {
@@ -23,14 +22,18 @@ internal object RoughFiles {
     }
 
     /** Reads a rough stone file; throws [IllegalArgumentException] with a German message if it is not valid. */
-    fun read(path: Path): RoughStone {
-        val name = path.name.substringBefore('.')
-        return if (path.name.lowercase(Locale.ROOT).endsWith(".${RoughFile.EXTENSION}")) {
-            RoughFile.read(path.readText())
+    fun read(path: Path): RoughStone = read(path.name, path.readBytes())
+
+    /** Reads a rough stone from the content of a file called [fileName]; see [read]. */
+    fun read(
+        fileName: String,
+        content: ByteArray,
+    ): RoughStone =
+        if (fileName.lowercase(Locale.ROOT).endsWith(".${RoughFile.EXTENSION}")) {
+            RoughFile.read(content.decodeToString())
         } else {
-            MeshImport.roughStone(name, MeshImport.readStl(path.readBytes()))
+            MeshImport.roughStone(fileName.substringBefore('.'), MeshImport.readStl(content))
         }
-    }
 
     /** A file name made of lower-case letters, digits and dashes. */
     fun fileName(label: String): String =

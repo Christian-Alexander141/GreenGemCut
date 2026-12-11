@@ -19,7 +19,29 @@
         <fileType name="Greencode"
                   implementationClass="org.greengemcut.plugin.GreencodeFileType"
                   fieldName="INSTANCE"
+                  language="Greencode"
                   extensions="grcode"/>
+
+        <!-- Editor support for Greencode (milestone M4) -->
+        <lang.parserDefinition language="Greencode"
+                               implementationClass="org.greengemcut.plugin.lang.GreencodeParserDefinition"/>
+        <lang.syntaxHighlighterFactory language="Greencode"
+                                       implementationClass="org.greengemcut.plugin.lang.GreencodeSyntaxHighlighterFactory"/>
+        <colorSettingsPage implementation="org.greengemcut.plugin.lang.GreencodeColorSettingsPage"/>
+        <lang.commenter language="Greencode" implementationClass="org.greengemcut.plugin.lang.GreencodeCommenter"/>
+        <lang.braceMatcher language="Greencode" implementationClass="org.greengemcut.plugin.lang.GreencodeBraceMatcher"/>
+        <lang.foldingBuilder language="Greencode" implementationClass="org.greengemcut.plugin.lang.GreencodeFoldingBuilder"/>
+        <externalAnnotator language="Greencode" implementationClass="org.greengemcut.plugin.lang.GreencodeExternalAnnotator"/>
+        <annotator language="Greencode" implementationClass="org.greengemcut.plugin.lang.GreencodeSemanticAnnotator"/>
+        <completion.contributor language="Greencode"
+                                implementationClass="org.greengemcut.plugin.lang.GreencodeCompletionContributor"/>
+        <lang.documentationProvider language="Greencode"
+                                    implementationClass="org.greengemcut.plugin.lang.GreencodeDocumentationProvider"/>
+        <lang.psiStructureViewFactory language="Greencode"
+                                      implementationClass="org.greengemcut.plugin.lang.GreencodeStructureViewFactory"/>
+        <gotoDeclarationHandler implementation="org.greengemcut.plugin.lang.GreencodeGotoDeclarationHandler"/>
+        <internalFileTemplate name="Greencode-Rundschliff"/>
+        <internalFileTemplate name="Greencode-Leer"/>
 
         <!-- Gem emulator: 3D view of the stone described by the Greencode file in the editor -->
         <toolWindow id="GreenGemCut.Emulator"
@@ -28,6 +50,18 @@
                     factoryClass="org.greengemcut.plugin.emulator.GemToolWindowFactory"/>
 
         <notificationGroup id="GreenGemCut" displayType="BALLOON" key="notification.group"/>
+
+        <!-- Cut wizard: rough stone, clarity and desired cut in, Greencode skeleton out. Starts by itself in a new
+             project; File › Schliff-Assistent and the tool window on the left start it again. -->
+        <toolWindow id="GreenGemCut.CutWizard"
+                    anchor="left"
+                    icon="/icons/wizard.svg"
+                    factoryClass="org.greengemcut.plugin.wizard.CutWizardToolWindowFactory"/>
+        <postStartupActivity implementation="org.greengemcut.plugin.wizard.CutWizardStartup"/>
+        <directoryProjectGenerator implementation="org.greengemcut.plugin.wizard.GreencodeProjectGenerator"/>
+
+        <!-- Errors in GreenGemCut: pre-filled GitHub issue in the browser, nothing is sent by the IDE -->
+        <errorHandler implementation="org.greengemcut.plugin.GreenGemCutErrorReporter"/>
     </extensions>
 
     <!-- From rough stone to cut: scan sheet, photo scan, cut search -->
@@ -38,6 +72,14 @@
             <action id="GreenGemCut.SuggestCut" class="org.greengemcut.plugin.rough.SuggestCutAction"/>
             <add-to-group group-id="ToolsMenu" anchor="first"/>
         </group>
+        <action id="GreenGemCut.CutWizard" class="org.greengemcut.plugin.wizard.StartCutWizardAction"
+                icon="/icons/wizard.svg">
+            <add-to-group group-id="FileMenu" anchor="after" relative-to-action="FileOpenGroup"/>
+        </action>
+        <action id="GreenGemCut.NewGreencodeFile" class="org.greengemcut.plugin.lang.NewGreencodeFileAction"
+                icon="/icons/greencode.svg">
+            <add-to-group group-id="NewGroup" anchor="first"/>
+        </action>
         <group id="GreenGemCut.RoughPopup">
             <separator/>
             <reference ref="GreenGemCut.ScanPhotos"/>

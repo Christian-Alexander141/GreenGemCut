@@ -10,7 +10,7 @@ GreenGemCut ist eine eigenständige Anwendung auf Basis der IntelliJ Platform. S
 
 ## Status
 
-Frühe Entwicklung. Der **Durchstich (M2)** steht: Ein Greencode-Skript wird geprüft, der Stein berechnet und in 3D angezeigt. In der GreenGemCut-IDE zeigt das Werkzeugfenster **„Edelstein“** den Stein der geöffneten `.grcode`-Datei und aktualisiert ihn beim Tippen. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2), danach folgen Compiler-Prüfungen (M3) und die IDE-Integration (M4).
+Frühe Entwicklung. Der **Durchstich (M2)** steht: Ein Greencode-Skript wird geprüft, der Stein berechnet und in 3D angezeigt. In der GreenGemCut-IDE zeigt das Werkzeugfenster **„Edelstein“** den Stein der geöffneten `.grcode`-Datei und aktualisiert ihn beim Tippen. Mit **„Realistisch“** zeigt es den Stein mit Lichtbrechung, Farbe und Feuer, wie er geschliffen etwa aussieht. Der Editor färbt Greencode ein, zeigt Fehler beim Tippen, vervollständigt Schlüsselwörter, Materialien und Facettennamen, erklärt Schlüsselwörter und Materialien mit Strg+Q und zeigt die Struktur des Steins (M4). Ein **Schliff-Assistent** fragt in neuen Projekten Rohstein, Material mit Varietät und Farbe, Einschlüsse und Wunschschliff ab, prüft, welcher Schliff in den Rohstein passt, und legt das Grundgerüst in Greencode an. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2), danach folgen die restlichen Compiler-Prüfungen (M3).
 
 **Vom Rohstein zum Schliff:** GreenGemCut berechnet aus 20–40 Handyfotos ein 3D-Modell des Rohsteins. Dann sucht es den Schliff mit der besten Lichtleistung, der hineinpasst, und speichert ihn als Greencode. Das geht im Menü *Tools › Rohstein* und auf der Kommandozeile. Geprüft ist der Ablauf bisher mit künstlichen Fotos; die Prüfung mit echten Steinen steht aus. Wie man fotografiert, steht in der [Anleitung](docs/anleitung-rohstein-fotografieren.md); das Vorgehen beschreibt das [Konzept „Vom Rohstein zum Schliff“](docs/konzept-rohstein-zu-schliff.md).
 
@@ -52,7 +52,7 @@ Jede Zeile in `pavilion` und `crown` ist eine Facettengruppe: Name, Winkel, Inde
 greencode-cli/build/install/greencode/bin/greencode build docs/spec/referenzschliffe/02-rundbrillant.grcode
 ```
 
-Das gibt die Maße des Steins aus und schreibt `02-rundbrillant.html` neben das Skript. Die Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen (three.js wird dabei aus dem Internet geladen). Weitere Formate: `--export json,obj,stl,png` (`png` ist ein Bild mit den Ansichten Krone, Seite, Pavillon und Perspektive); nur prüfen: `greencode check <datei>`.
+Das gibt die Maße des Steins aus und schreibt `02-rundbrillant.html` neben das Skript. Die Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen, auch ohne Internetverbindung; sie lädt nichts nach. Weitere Formate: `--export json,obj,stl,png` (`png` ist ein Bild mit den Ansichten Krone, Seite, Pavillon und Perspektive); nur prüfen: `greencode check <datei>`.
 
 ### Vom Rohstein zum Schliff ausprobieren
 
@@ -72,17 +72,17 @@ greencode optimize rohsteine/turmalin-01/turmalin-01.rough.json \
 |---|---|
 | [`greencode-lang`](greencode-lang) | Lexer, Parser, Syntaxbaum, Meldungen |
 | [`gem-geometry`](gem-geometry) | Geometrie-Engine: Facettenebenen, Steinkörper, Maße |
-| [`gem-materials`](gem-materials) | Materialdatenbank (Brechungsindex, Härte, Dichte …) |
+| [`gem-materials`](gem-materials) | Materialdatenbank (Brechungsindex, Härte, Dichte …) mit Varietäten und typischen Farben |
 | [`greencode-compiler`](greencode-compiler) | Prüfungen und Übersetzung in das Schliffmodell |
 | [`greencode-cli`](greencode-cli) | Kommandozeilenwerkzeug `greencode` |
-| [`gem-viewer`](gem-viewer) | 3D-Ansicht des Steins (Java2D) für die IDE und den Bildexport |
-| [`gem-optics`](gem-optics) | Lichtsimulation: wie viel Licht ein Schliff zurückgibt |
+| [`gem-viewer`](gem-viewer) | 3D-Ansicht des Steins (Java2D, gezeichnet oder realistisch) für die IDE und den Bildexport |
+| [`gem-optics`](gem-optics) | Lichtsimulation: wie viel Licht ein Schliff zurückgibt, und Raytracer für die realistische Ansicht |
 | [`gem-rough`](gem-rough) | Rohstein als 3D-Modell, STL-Import, Dateiformat `.rough.json` |
 | [`gem-scan`](gem-scan) | Rohstein aus Handyfotos auf dem Scanbogen |
 | [`gem-optimizer`](gem-optimizer) | Automatische Schliffsuche für einen Rohstein |
-| [`intellij-plugin`](intellij-plugin) | Editor, Fehleranzeige, Werkzeugfenster „Edelstein“ und Menü „Rohstein“; Kern der GreenGemCut-IDE |
+| [`intellij-plugin`](intellij-plugin) | Editor, Fehleranzeige, Schliff-Assistent, Werkzeugfenster „Edelstein“ und Menü „Rohstein“; Kern der GreenGemCut-IDE |
 | [`ide`](ide) | Die eigenständige GreenGemCut-IDE: Produktdefinition und Bau der Installer `.deb` und `.exe` |
-| [`emulator-web`](emulator-web) | 3D-Ansicht (three.js) für den HTML-Export |
+| [`emulator-web`](emulator-web) | 3D-Ansicht für den HTML-Export (eigener Canvas-Renderer, ohne Fremdbibliothek) |
 | [`docs`](docs) | Projektplan, Sprachspezifikation, Architekturentscheidungen |
 
 Die Kernmodule hängen nicht von IntelliJ ab ([ADR 0001](docs/adr/0001-kern-ohne-intellij-abhaengigkeit.md)).
@@ -112,6 +112,8 @@ Beiträge sind willkommen – Code genauso wie fachliche Rückmeldungen von Edel
 - Software: [Apache License 2.0](LICENSE); Hinweise zu Fremdcode und mitgelieferten Bibliotheken in [NOTICE](NOTICE)
 - Sprachspezifikation Greencode ([`docs/spec/`](docs/spec)): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), damit Greencode auch von anderer Software und von Maschinenherstellern frei umgesetzt werden kann
 
-Siehe [ADR 0011](docs/adr/0011-apache-lizenz.md) und [ADR 0003](docs/adr/0003-lizenzen.md).
+Siehe [ADR 0011](docs/adr/0011-apache-lizenz.md) und [ADR 0003](docs/adr/0003-lizenzen.md). Die rechtliche Prüfung des Projekts (Lizenzen, Datenschutz, Marken, Haftung) steht in [`docs/rechtspruefung.md`](docs/rechtspruefung.md), die Datenschutzhinweise für Anwender in [`docs/datenschutz.md`](docs/datenschutz.md).
+
+GreenGemCut berechnet Schliffvorschläge aus einem Modell des Rohsteins. Prüfe Maße und Lage am Dop vor dem Schleifen am Stein; für Schäden an Steinen übernimmt das Projekt keine Haftung (Abschnitte 7 und 8 der [Lizenz](LICENSE)).
 
 GreenGemCut beruht auf der IntelliJ Platform. „IntelliJ“ und „JetBrains“ sind Marken der JetBrains s.r.o.; GreenGemCut ist kein Produkt von JetBrains.

@@ -212,7 +212,7 @@ Grundsätze für das Sprachdesign:
       ┌──────────────────┼──────────────────┬──────────────────┬───────────────────┐
       ▼                  ▼                  ▼                  ▼                   ▼
  Diagnosen im      3D-Emulator         Export             Schleifanleitung    (später)
- Editor            (JCEF + three.js)   OBJ / STL / JSON   (Facettentabelle)   Maschinenschnittstelle
+ Editor            (eigener Renderer)  OBJ / STL / JSON   (Facettentabelle)   Maschinenschnittstelle
 ```
 
 ### 6.2 Module
@@ -232,7 +232,7 @@ Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der Inte
 | `gem-scan` | Rohstein aus Handyfotos: Scanbogen, Kalibrierung mit BoofCV, Umrisse, Visual Hull, Dop-Achse und Kittgrenze ([ADR 0009](adr/0009-rohstein-aus-fotos.md)) | gem-rough, BoofCV |
 | `gem-optimizer` | Automatische Schliffsuche: Schliff-Familien, Einpassen per linearem Programm, Auswahl „Licht vor Gewicht“, Greencode erzeugen ([ADR 0010](adr/0010-automatische-schliffsuche.md)) | compiler, gem-rough, gem-optics |
 | `intellij-plugin` | Dateityp, Highlighting, PSI, Fehleranzeige, Vervollständigung, Doku, Vorlagen, Projekt-Assistent, Emulator-Toolfenster, Menü „Rohstein“ (Scanbogen, Rohstein aus Fotos, Schliff vorschlagen) | compiler, gem-viewer, gem-scan, gem-optimizer |
-| `emulator-web` | three.js-Viewer für den HTML-Export ([ADR 0006](adr/0006-viewer-im-browser.md)) | – |
+| `emulator-web` | Viewer für den HTML-Export, eigener Canvas-Renderer ([ADR 0006](adr/0006-viewer-im-browser.md), [ADR 0012](adr/0012-html-export-ohne-fremdabrufe.md)) | – |
 | `ide/` (kein Gradle-Modul) | Produktdefinition der GreenGemCut-IDE, Bau-Skripte für `.deb` und `.exe` ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)) | intellij-plugin, Quellen der IntelliJ Platform |
 
 ### 6.3 Technische Entscheidungen (Empfehlung)
@@ -242,7 +242,7 @@ Gradle-Multimodulprojekt. Grundregel: **Nur das Plugin-Modul hängt von der Inte
 | Sprache & Build | Kotlin, Gradle (Kotlin DSL), IntelliJ Platform Gradle Plugin 2.x | Standardweg für IntelliJ-Plugins; Kotlin passt zum Ökosystem |
 | Zielplattform | IntelliJ IDEA 2026.3.1 (Build 263), Kotlin 2.4.21, Java-21-Bytecode ([ADR 0004](adr/0004-zielplattform-und-toolchain.md)) | Stabile Basis; Version fixieren schützt vor API-Brüchen |
 | Parser | Handgeschriebener Parser in `greencode-lang` als Referenz; im Plugin PSI über Grammar-Kit, tiefere Prüfungen über den Compiler (`ExternalAnnotator`) | IntelliJ braucht eigene PSI-Bäume für Editorfunktionen, der Compiler muss ohne IntelliJ laufen. Greencode ist klein und zeilenorientiert, die doppelte Grammatik ist daher günstig; ein gemeinsamer Testkorpus stellt sicher, dass beide dieselbe Sprache akzeptieren. Alternative: eine ANTLR-Grammatik für beides (eine Quelle, aber schwächere Fehlertoleranz im Editor). |
-| 3D-Darstellung | In der IDE eigener Renderer mit Java2D ([ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md)); für den HTML-Export three.js ([ADR 0006](adr/0006-viewer-im-browser.md)) | Ein Stein ist ein konvexes Polyeder, die Facetten von hinten nach vorn zu zeichnen ist exakt. Das Werkzeugfenster verhält sich wie der Rest der IDE und braucht weder Browser-Baustein noch Grafikkarte. Die Lichtsimulation nach dem MVP braucht eine eigene Lösung (z. B. Raytracer im Hintergrund). |
+| 3D-Darstellung | In der IDE eigener Renderer mit Java2D ([ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md)); für den HTML-Export ein eigener Canvas-Renderer ohne Fremdbibliothek ([ADR 0012](adr/0012-html-export-ohne-fremdabrufe.md)) | Ein Stein ist ein konvexes Polyeder, die Facetten von hinten nach vorn zu zeichnen ist exakt. Das Werkzeugfenster verhält sich wie der Rest der IDE und braucht weder Browser-Baustein noch Grafikkarte. Die Lichtsimulation nach dem MVP braucht eine eigene Lösung (z. B. Raytracer im Hintergrund). |
 | Numerik | `double` mit zentralem Toleranzkonzept | Exakte Arithmetik ist für Facettengeometrie unnötig; entscheidend ist, dass Grenzfälle (Treffpunkt knapp verfehlt) als Diagnose gemeldet statt still falsch berechnet werden |
 | Materialdaten | JSON-Dateien mit Schema, im Plugin mitgeliefert, pro Projekt ergänzbar | Einfach zu pflegen und zu versionieren, keine Datenbank-Infrastruktur nötig |
 | Texte und Meldungen | Über Message-Bundles von Anfang an übersetzbar | Ermöglicht Deutsch und Englisch ohne Umbau (Sprachwahl siehe Abschnitt 12) |
@@ -327,6 +327,8 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 - Jede Meldung hat einen Code (z. B. `GC-E012`), einen verständlichen Text, die Position im Skript und wenn möglich einen Behebungshinweis
 - F3 mit Alex Schmitt: Prüfregeln und Grenzwerte
 - **Abnahme:** Alle Referenzschliffe kompilieren ohne Fehler; für jede Meldung existiert mindestens ein Testfall, der sie auslöst, und einer, der sie nicht auslöst.
+- **Stand 11.12.2026:**
+  - **Umgesetzt:** Die erste Materialprüfung ist da: GC-W020, Pavillonwinkel unter dem kritischen Winkel. Ein Stein ohne Facettenzeilen führt nicht mehr zum Absturz, sondern meldet GC-W012.
 
 ### M4 – IDE-Integration (4–5 Wochen)
 
@@ -338,6 +340,16 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 - Datei- und Live-Vorlagen für Standardschliffe
 - Projekt-Assistent „Neues Schliffprojekt“
 - **Abnahme:** Ein Referenzschliff lässt sich im Editor neu schreiben; Fehler erscheinen beim Tippen an der richtigen Stelle.
+- **Stand 11.12.2026:** zum größten Teil umgesetzt ([ADR 0013](adr/0013-editor-mit-kern-parser.md)).
+  - **Editor:** Syntaxfarben mit eigener Seite im Farbschema; Facettennamen, ihre Verwendung bei `meet` und das Material sind eigens gefärbt.
+  - **Prüfungen:** Fehler und Warnungen des Compilers erscheinen beim Tippen mit Meldungscode.
+  - **Vervollständigung:** passende Schlüsselwörter, Materialien nach `material`, Facettennamen nach `meet`.
+  - **Navigation:** Strukturansicht (Stein, Angaben, Ebenen, Facetten); Strg+Klick auf einen Facettennamen bei `meet` springt zu seiner Zeile.
+  - **Hilfe:** Schnelldokumentation (Strg+Q) für Schlüsselwörter, Materialien und Facetten.
+  - **Bearbeiten:** Zeilenkommentare (Strg+/), Klammerpaare und Faltung der Blöcke.
+  - **Vorlagen:** *Datei › Neu › Greencode-Schliff* mit den Vorlagen „Rundschliff“ und „Leerer Stein“.
+  - **Schliff-Assistent:** Er startet in einem neuen Projekt von selbst und lässt sich über *Datei › Schliff-Assistent …* und das Werkzeugfenster links neu starten. Er fragt Rohstein (Maße, Gewicht oder Modell aus Fotos), Material, Einschlüsse und Wunschschliff ab, prüft den Rohstein und legt das Grundgerüst an ([ADR 0014](adr/0014-schliff-assistent.md)).
+  - **Offen:** Live-Vorlagen für Standardschliffe, Umbenennen von Facetten.
 
 ### M5 – Schliff-Emulator (4–5 Wochen)
 
@@ -356,6 +368,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
   - Maße und Gewicht stehen unter dem Stein.
   - Solange das Skript Fehler enthält, bleibt der letzte fehlerfreie Stein blass sichtbar.
   - Derselbe Renderer erzeugt mit `greencode build --export png` ein Übersichtsbild.
+  - **Stand 11.12.2026, realistische Ansicht:** Der Schalter „Realistisch“ neben den Ansichten zeigt den Stein mit Lichtbrechung, Reflexion, Farbe und Feuer, wie er geschliffen etwa aussieht ([ADR 0015](adr/0015-realistische-ansicht-und-steinfarbe.md)). Varietät (`material amethyst`) und Farbe (`color violet dark`) lassen sich im Skript und im Schliff-Assistenten angeben.
 
 ### M6 – Erprobung & Release 0.1 (3–4 Wochen)
 
@@ -377,7 +390,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 | A2 – Import bestehender Formate | Import gängiger Schliffdiagramm-Formate (z. B. GemCAD-ASC), um vorhandene Entwürfe zu übernehmen und als zusätzliche Testdaten zu nutzen |
 | A3 – Eigenständige IDE | Grundgerüst vorgezogen ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)): eigener Bau, Branding, Installer für Linux und Windows. Hier bleibt: Update-Kanal, Code-Signatur, Version für macOS, Oberfläche auf Schleifer zuschneiden (Menüs, Startassistent) |
 | A4 – Licht- und Materialsimulation | Raytracing mit Brechung, Totalreflexion und Dispersion; Kennzahlen wie Lichtrückgabe; Darstellung im Werkzeugfenster „Edelstein“. Wird als Stufe R3 Teil von A6. **Stand 10.12.2026:** Raytracer und Lichtrückgabe gebaut (`gem-optics`); Dispersion und Darstellung im Werkzeugfenster fehlen. |
-| A5 – Maschinenschnittstelle (Antrag Phase 6) | Zuerst ein maschinenneutrales Format für die Schleifsequenz (Facette, Index, Winkel, Zieltiefe bzw. Treffpunkt, Reihenfolge); danach Treiber je Steuerung, Statusrückmeldung und Fortschritt. Startet mit einer Marktübersicht verfügbarer Maschinen und Protokolle. |
+| A5 – Maschinenschnittstelle (Antrag Phase 6) | Zuerst ein maschinenneutrales Format für die Schleifsequenz (Facette, Index, Winkel, Zieltiefe bzw. Treffpunkt, Reihenfolge); danach Treiber je Steuerung, Statusrückmeldung und Fortschritt. Startet mit einer Marktübersicht verfügbarer Maschinen und Protokolle. **Ziel seit 11.12.2026:** eine eigene, vollautonome Schleifmaschine, die das in der IDE festgelegte Schleifprogramm für einen Rohstein übernimmt und den Stein ohne Eingriff schleift. Rechtliche Vorgaben ([Rechtsprüfung 5.5](rechtspruefung.md#55-autonome-schleifmaschine--anforderungen-übernommen)): <br>• Die Sicherheitsfunktionen liegen in der Maschinensteuerung, unabhängig von IDE und Programm. <br>• Die Maschine prüft jedes Programm gegen ihre festen Grenzen. <br>• Die Übertragung ist gegen Verfälschung geschützt (Prüfsumme oder Signatur, nur berechtigte Rechner). <br>• Die Maschine protokolliert Eingriffe und Software-Änderungen. <br>• Kein maschinelles Lernen in Sicherheitsfunktionen. <br>• Vor dem Bau eine Patentrecherche. <br>• Vor der ersten Inbetriebnahme CE-Konformität nach der Maschinenverordnung (EU) 2023/1230, auch bei Nutzung nur im eigenen Betrieb. |
 | A6 – Vom Rohstein zum Schliff | Rohstein mit Handyfotos erfassen, Schliff mit der besten Lichtleistung automatisch suchen, in den Rohstein einpassen und als Greencode speichern. Stufen R0–R6, siehe [Konzept](konzept-rohstein-zu-schliff.md). **Stand 10.12.2026:** ganzer Ablauf in IDE und Kommandozeile gebaut, mit künstlichen Fotos geprüft ([ADR 0009](adr/0009-rohstein-aus-fotos.md), [ADR 0010](adr/0010-automatische-schliffsuche.md), [Anleitung](anleitung-rohstein-fotografieren.md)); Prüfung mit echten Steinen ausstehend. |
 
 **Release 1.0 – „echte Alternative“:** Release 1.0 ist erreicht, wenn ein Schleifer GreenGemCut im Alltag statt Gem Cut Studio nutzen kann. Dafür sind nach dem MVP A1 bis A4 nötig, empfohlen in der Reihenfolge A1 → A3 → A4 → A2: Das Schliffdiagramm ist klein und sofort nützlich, die eigenständige Anwendung senkt die Einstiegshürde, die Lichtsimulation ist der größte Brocken. A5 folgt nach Release 1.0. A6 ist weitgehend gebaut; ob es schon mit Release 0.1 ausgeliefert wird, ist offen (Abschnitt 12). Den Aufwand für A1–A4 schätzen wir nach Release 0.1 auf Basis der dann bekannten Geschwindigkeit.
@@ -446,7 +459,7 @@ Abgeleitet aus Abschnitt 9 des Antrags:
 | Zielplattform | IntelliJ IDEA 2026.3.1 (Build 263), Kotlin 2.4.21 – siehe [ADR 0004](adr/0004-zielplattform-und-toolchain.md) |
 | Sprache im Code | Englisch (Bezeichner, Kommentare); Dokumentation und Meldungen vorerst Deutsch |
 | Geometriemodell und Schnittvorgaben | Konvexes Polyeder, feste Regeln für `center`, `girdle`, `level`, `depth`, `meet`, `table ratio` – siehe [ADR 0005](adr/0005-geometriemodell-und-schnittvorgaben.md); fachliche Bestätigung in F2 |
-| 3D-Viewer für den Export | Eigenständige HTML-Datei mit three.js vom CDN – siehe [ADR 0006](adr/0006-viewer-im-browser.md) |
+| 3D-Viewer für den Export | Eigenständige HTML-Datei, die nichts aus dem Internet lädt – siehe [ADR 0006](adr/0006-viewer-im-browser.md) und [ADR 0012](adr/0012-html-export-ohne-fremdabrufe.md) |
 | 3D-Ansicht in der IDE | Eigener Java2D-Renderer im Werkzeugfenster „Edelstein“, kein Browser-Baustein – siehe [ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md) |
 | Ziel der automatischen Schliffsuche | Lichtleistung vor Gewicht: Von den optisch besten Schliffen wird der schwerste vorgeschlagen – siehe [Konzept](konzept-rohstein-zu-schliff.md) |
 | Erfassung des Rohsteins | Fotos mit dem Handy auf einem gedruckten Scanbogen; 3D-Modell aus den Umrissen – siehe [Konzept](konzept-rohstein-zu-schliff.md) |

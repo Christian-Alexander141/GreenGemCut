@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <!-- GreenGemCut – Schliff-Emulator. Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GreenGemCut – Schliff-Emulator</title>
   <style>
@@ -28,14 +29,6 @@
     #error { color: #c0392b; }
     .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
-      }
-    }
-  </script>
 </head>
 <body>
   <div id="viewport"></div>
@@ -68,6 +61,6 @@
     </div>
   </div>
 
-  <script type="module" src="viewer.js"></script>
+  <script src="viewer.js"></script>
 </body>
 </html>

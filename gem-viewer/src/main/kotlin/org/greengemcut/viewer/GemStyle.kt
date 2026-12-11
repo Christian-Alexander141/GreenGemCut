@@ -1,8 +1,11 @@
 package org.greengemcut.viewer
 
+import org.greengemcut.compiler.GemModel
+import org.greengemcut.materials.BodyColor
+import org.greengemcut.materials.Hue
 import java.awt.Color
 
-/** Body colour of the shown stone. Materials come in many colours, so the colour is a display choice. */
+/** Colours to show a stone in instead of the colour from its script. */
 enum class GemColor(
     val labelDe: String,
     val rgb: Int,
@@ -21,12 +24,24 @@ enum class GemColor(
 
 /** How the stone is drawn. */
 data class GemStyle(
-    val color: GemColor = GemColor.EMERALD,
+    /** Colour chosen in the view; null shows the colour of the script, its variety or its material. */
+    val color: GemColor? = null,
     /** Shows the facets on the far side through the near ones, like in a transparent stone. */
     val seeThrough: Boolean = true,
     /** Draws the facet edges. */
     val edges: Boolean = true,
 ) {
+    /**
+     * Body colour to show for [model]: the chosen one, else the stone's own. Colourless stones are drawn light
+     * grey-blue so that they stand out on white; a stone without any colour information in emerald green.
+     */
+    fun bodyColor(model: GemModel?): Color {
+        color?.let { return it.color }
+        val own = model?.bodyColor ?: return GemColor.EMERALD.color
+        if (own is BodyColor.Named && own.hue == Hue.COLORLESS) return GemColor.COLORLESS.color
+        return Color(own.rgb)
+    }
+
     companion object {
         /** Colour of the selected facet; the other facets of its group get a lighter tint. */
         val HIGHLIGHT = Color(0xFFC857)

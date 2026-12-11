@@ -120,7 +120,27 @@ class GreencodeCliTest {
         assertTrue(html.contains("window.GEM_DATA = {"), "stone data embedded")
         assertTrue(html.contains("\"name\": \"CLI-Probe\""))
         assertFalse(html.contains("src=\"viewer.js\""), "viewer must be inlined")
-        assertTrue(html.contains("THREE"), "viewer code inlined")
+        assertTrue(html.contains("function visibleFacets()"), "viewer code inlined")
+    }
+
+    @Test
+    fun `html export loads nothing from the internet`() {
+        cli.run(arrayOf("build", script().toString()))
+
+        val html = directory.resolve("probe.html").readText()
+        assertTrue(html.contains("http-equiv=\"Content-Security-Policy\" content=\"${HtmlExport.CONTENT_SECURITY_POLICY}\""))
+        assertTrue(HtmlExport.CONTENT_SECURITY_POLICY.startsWith("default-src 'none';"))
+        assertFalse(Regex("""(src|href)\s*=\s*["']?(https?:)?//""").containsMatchIn(html), "no external resources")
+        assertFalse(Regex("""\bimport\b.*\bfrom\b|importmap""").containsMatchIn(html), "no modules to fetch")
+    }
+
+    @Test
+    fun `stone names cannot break out of the embedded script`() {
+        cli.run(arrayOf("build", script(text = stone.replace("CLI-Probe", "</script><b>x</b>")).toString()))
+
+        val html = directory.resolve("probe.html").readText()
+        assertFalse(html.contains("</script><b>"), html.substringAfter("GEM_DATA").take(200))
+        assertTrue(html.contains("\\u003c/script>\\u003cb>x\\u003c/b>"))
     }
 
     @Test

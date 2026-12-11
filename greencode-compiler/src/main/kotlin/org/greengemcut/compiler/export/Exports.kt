@@ -3,6 +3,7 @@ package org.greengemcut.compiler.export
 import org.greengemcut.compiler.FacetKind
 import org.greengemcut.compiler.GemModel
 import org.greengemcut.geometry.Vec3
+import org.greengemcut.materials.BodyColor
 import java.util.Locale
 
 /** Formats a coordinate compactly: at most 6 decimals (1 nm), no trailing zeros. */
@@ -89,6 +90,27 @@ object JsonExport {
                 append(", \"refractiveIndex\": ").append(number(material.refractiveIndex.min))
                 append(", \"criticalAngle\": ").append(number(material.criticalAngleDegrees))
                 append(" }")
+            }
+            append(",\n")
+            val variety = gem.variety
+            append("  \"variety\": ")
+            if (variety == null) {
+                append("null")
+            } else {
+                append("{ \"id\": ")
+                    .append(quote(variety.id))
+                    .append(", \"name\": ")
+                    .append(quote(variety.nameDe))
+                    .append(" }")
+            }
+            append(",\n")
+            val color = gem.bodyColor
+            append("  \"color\": ")
+            if (color == null) {
+                append("null")
+            } else {
+                append("{ \"rgb\": ").append(quote(BodyColor.hex(color.rgb))).append(", \"name\": ").append(quote(color.labelDe))
+                append(", \"fromScript\": ").append(gem.color != null).append(" }")
             }
             append(",\n")
             append("  \"gear\": ").append(gem.gear).append(",\n")

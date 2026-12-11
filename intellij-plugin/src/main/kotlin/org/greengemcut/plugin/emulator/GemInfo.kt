@@ -27,11 +27,17 @@ internal object GemInfo {
                 add(message("emulator.info.volume") to "${number(m.volume)} mm³")
                 add(message("emulator.info.weight") to (m.caratWeight?.let { "ca. ${number(it)} ct" } ?: "–"))
                 gem.material?.let { add(message("emulator.info.criticalAngle") to "${number(it.criticalAngleDegrees, 1)}°") }
+                gem.bodyColor?.let {
+                    add(
+                        message("emulator.info.color") to
+                            if (gem.color != null) it.labelDe else message("emulator.info.color.typical", it.labelDe),
+                    )
+                }
             }
         val subtitle =
             message(
                 "emulator.info.subtitle",
-                gem.material?.nameDe ?: message("emulator.info.noMaterial"),
+                gem.materialLabelDe ?: message("emulator.info.noMaterial"),
                 gem.gear,
                 gem.symmetry.toString(),
             )

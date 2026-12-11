@@ -1,6 +1,6 @@
 # Greencode 0.1 – Sprachspezifikation (Entwurf)
 
-Status: **Entwurf zur fachlichen Prüfung (F2)**. Stand: 10.12.2026.
+Status: **Entwurf zur fachlichen Prüfung (F2)**. Stand: 11.12.2026.
 Lizenz: [CC BY 4.0](README.md) – die Spezifikation darf frei verwendet und weitergegeben werden, auch von anderen Programmen.
 
 Greencode beschreibt einen facettierten Edelstein so, wie ein Schleifer ihn schleift: als Folge von Facetten mit Winkel, Index auf der Teilscheibe und einer Vorgabe, wie tief geschliffen wird. Aus einem Greencode-Skript berechnet der Compiler die Form des fertigen Steins, seine Maße und sein Gewicht und meldet Fehler im Schliffplan.
@@ -100,7 +100,8 @@ Steinangaben stehen direkt im `stone`-Block, vor oder zwischen den Ebenenblöcke
 
 | Angabe | Pflicht | Beispiel | Bedeutung |
 |---|---|---|---|
-| `material <id>` | nein (Warnung) | `material quartz` | Material aus der Materialdatenbank, auch über Aliasnamen (`amethyst` → Quarz). Ohne Material entfallen Gewicht und Materialprüfungen. |
+| `material <id>` | nein (Warnung) | `material quartz`, `material amethyst` | Material aus der Materialdatenbank. Statt des Materials darf eine seiner **Varietäten** stehen (`amethyst` → Quarz, Varietät Amethyst); sie hat die Optik und Dichte ihres Materials und bringt eine typische Farbe mit. Ohne Material entfallen Gewicht und Materialprüfungen. |
+| `color <farbton> [<ton>]` oder `color "#RRGGBB"` | nein | `color violet dark` | Farbe des Steins, soweit bestimmbar (Abschnitt 5.1). Sie bestimmt nur die Darstellung, nicht die Geometrie. |
 | `gear <n>` | ja | `gear 96` | Teilscheibe mit n Teilungen, 2 bis 1000. |
 | `symmetry <n> [mirror]` | nein | `symmetry 8 mirror` | n-zählige Symmetrie, n muss `gear` teilen. Ohne Angabe: keine Symmetrie (jede Facette einzeln). |
 | `outline …` | ja | siehe unten | Sollumriss der Rondiste. |
@@ -118,6 +119,31 @@ Steinangaben stehen direkt im `stone`-Block, vor oder zwischen den Ebenenblöcke
 Das Malzeichen darf als `x` oder `×` geschrieben werden, mit oder ohne Leerzeichen (`12 x 9`, `12x9`, `12 × 9`).
 
 Der Umriss ist eine **Sollform**: Die Rondistenfacetten werden so geschliffen, dass sie ihn von außen berühren (Abschnitt 8.2). Bei 16 Rondistenfacetten auf einem runden Umriss entsteht also ein 16-Eck, dessen Flächen den Kreis berühren.
+
+### 5.1 Farbe
+
+Die Farbe ist freiwillig. Sie wird als Farbton mit optionalem Ton geschrieben oder als genauer Farbcode:
+
+```text
+color violet          // Farbton, mittlerer Ton
+color blue dark       // Farbton und Ton: light (hell), medium (mittel), dark (dunkel)
+color "#7C42B8"       // genauer Farbcode im sRGB-Format #RRGGBB
+```
+
+| Farbton | Bedeutung | Farbton | Bedeutung |
+|---|---|---|---|
+| `colorless` | farblos | `violet` | violett |
+| `yellow` | gelb | `blue` | blau |
+| `golden` | goldgelb | `teal` | blaugrün |
+| `orange` | orange | `green` | grün |
+| `brown` | braun | `olive` | olivgrün |
+| `red` | rot | `gray` | grau |
+| `pink` | rosa | `black` | schwarz |
+| `purple` | purpur | | |
+
+- `colorless` und `black` haben keinen helleren oder dunkleren Ton; ein Ton dahinter wird mit GC-W004 ignoriert.
+- **Ohne `color`** gilt die typische Farbe der Varietät (`material amethyst` → violett), sonst die des Materials (Quarz → farblos). Hat auch das Material keine typische Farbe (z. B. Beryll, Korund), ist die Farbe offen.
+- Die Farbe ändert weder Geometrie noch Gewicht. Programme verwenden sie für die Darstellung, z. B. für eine realistische Ansicht des fertigen Steins. Die Farbwerte der Farbtöne legt diese Spezifikation nicht fest.
 
 ---
 
@@ -271,9 +297,10 @@ Die Grammatik in EBNF. Leerzeichen, Zeilenumbrüche und Kommentare dürfen zwisc
 file        = header , stone ;
 header      = "greencode" , NUMBER ;
 stone       = "stone" , STRING , "{" , { stone-item } , "}" ;
-stone-item  = material | gear | symmetry | outline | girdle | tier ;
+stone-item  = material | color | gear | symmetry | outline | girdle | tier ;
 
 material    = "material" , IDENTIFIER ;
+color       = "color" , ( STRING | IDENTIFIER , [ IDENTIFIER ] ) ;   (* Farbe und Ton auf derselben Zeile *)
 gear        = "gear" , INTEGER ;
 symmetry    = "symmetry" , INTEGER , [ "mirror" ] ;
 outline     = "outline" , ( ( "round" | "square" ) , NUMBER
@@ -303,7 +330,7 @@ cut         = "center"
 | `TIMES` | `x` direkt nach einer Zahl (gefolgt von Ziffer, Leerzeichen oder Dateiende) oder `×` |
 | Kommentar | `//` bis zum Zeilenende |
 
-**Schlüsselwörter:** `greencode`, `stone`, `material`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `mm`.
+**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `mm`.
 
 ---
 
@@ -356,7 +383,7 @@ Meldungen haben einen festen Code. Fehler (`GC-E…`) verhindern die Berechnung 
 datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) definiert. Meinten Sie 'P2'?
 ```
 
-### 12.1 Syntax (GC-E001 bis GC-E027)
+### 12.1 Syntax (GC-E001 bis GC-E028)
 
 | Code | Bedeutung |
 |---|---|
@@ -387,10 +414,11 @@ datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) d
 | GC-E025 | Zahl erwartet |
 | GC-E026 | Ganze Zahl erwartet |
 | GC-E027 | Einheit `mm` fehlt |
+| GC-E028 | Farbe fehlt nach `color` |
 
 Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit alle Syntaxfehler auf einmal gemeldet werden.
 
-### 12.2 Bedeutung (GC-E030 bis GC-E052, GC-W001 bis GC-W003)
+### 12.2 Bedeutung (GC-E030 bis GC-E055, GC-W001 bis GC-W004)
 
 | Code | Bedeutung |
 |---|---|
@@ -417,9 +445,13 @@ Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit al
 | GC-E050 | Treffpunkt nennt eine unbekannte oder spätere Facette (mit Vorschlag) |
 | GC-E051 | Treffpunkt nennt weniger als zwei verschiedene Facetten |
 | GC-E052 | `level` nicht größer als 0 mm |
+| GC-E053 | Unbekannter Farbton (mit Vorschlag) |
+| GC-E054 | Unbekannter Ton (erlaubt: `light`, `medium`, `dark`) |
+| GC-E055 | Farbcode nicht im Format `#RRGGBB` |
 | GC-W001 | Kein Material angegeben |
 | GC-W002 | Index durch die Symmetrie schon enthalten |
 | GC-W003 | Facette im Treffpunkt doppelt genannt |
+| GC-W004 | Ton bei `colorless` oder `black` wird ignoriert |
 
 ### 12.3 Geometrie (GC-E060 bis GC-E064, GC-W010 bis GC-W012)
 
@@ -434,7 +466,21 @@ Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit al
 | GC-W011 | Facette wird später vollständig abgetragen |
 | GC-W012 | Teile des Rohblocks sind übrig |
 
-Material- und Optikprüfungen (z. B. Pavillonwinkel unter dem kritischen Winkel) folgen in Meilenstein M3 und werden mit Alex Schmitt abgestimmt (F3).
+### 12.4 Material und Optik (GC-W020)
+
+Diese Prüfungen brauchen ein Material (`material`); ohne Material entfallen sie (GC-W001).
+
+| Code | Bedeutung |
+|---|---|
+| GC-W020 | Pavillonfacette flacher als der kritische Winkel des Materials: Licht, das durch die Krone eintritt, verlässt den Stein durch den Pavillon |
+
+Zu GC-W020:
+
+- **Kritischer Winkel:** Er folgt aus dem kleinsten Brechungsindex des Materials (θ = arcsin(1/n)).
+- **Geprüfte Facetten:** Pavillonfacetten unter 90°, die im fertigen Stein noch vorhanden sind.
+- **Nicht geprüft:** Rondisten- und Kronenfacetten.
+
+Weitere Material- und Optikprüfungen folgen in Meilenstein M3. Grenzwerte und Auswahl stimmen wir mit Alex Schmitt ab (F3).
 
 ---
 

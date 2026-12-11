@@ -63,6 +63,9 @@ class ExportsTest {
         assertTrue(json.contains("\"format\": \"greengemcut-gem\""))
         assertTrue(json.contains("\"version\": 1"))
         assertTrue(json.contains("\"facetCount\": 25"))
+        // Plain quartz: no variety, its typical colour.
+        assertTrue(json.contains("\"variety\": null"), json)
+        assertTrue(json.contains("\"color\": { \"rgb\": \"#F2F5F8\", \"name\": \"farblos\", \"fromScript\": false }"), json)
         assertEquals(25, Regex("\"kind\": ").findAll(json).count())
         assertFalse(json.contains("</script>"), "'<' must be escaped")
         assertTrue(json.contains("\\u003c/script> \\\"Test\\\""))

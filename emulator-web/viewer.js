@@ -1,216 +1,351 @@
 // GreenGemCut – Schliff-Emulator: shows a stone compiled from Greencode (format "greengemcut-gem", version 1).
+// Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository.
+//
+// Draws the stone with the 2D canvas API and no third-party code, so an exported HTML file works offline and
+// loads nothing from the internet (ADR 0012). A cut stone is convex (an intersection of facet planes), so drawing
+// only the facets that face the camera is already a correct hidden-surface removal.
+//
 // Model coordinates: z = stone axis (crown up), index 0 along +x, millimetres.
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+(() => {
+  'use strict';
 
-const KIND_COLORS = {
-  pavilion: 0x2f8f5b,
-  girdle: 0x9fb3a8,
-  crown: 0x52c085,
-  table: 0x8ee0b2,
-  raw: 0xd04a3a,
-};
-const KIND_LABELS = { pavilion: 'Pavillon', girdle: 'Rondiste', crown: 'Krone', table: 'Tafel', raw: 'Rohblock' };
-const HIGHLIGHT = new THREE.Color(0xffc857);
+  const KIND_COLORS = {
+    pavilion: [0x2f, 0x8f, 0x5b],
+    girdle: [0x9f, 0xb3, 0xa8],
+    crown: [0x52, 0xc0, 0x85],
+    table: [0x8e, 0xe0, 0xb2],
+    raw: [0xd0, 0x4a, 0x3a],
+  };
+  const OTHER_COLOR = [0x88, 0x88, 0x88];
+  const HIGHLIGHT = [0xff, 0xc8, 0x57];
+  const EDGE_COLOR = '#14402a';
+  const KIND_LABELS = { pavilion: 'Pavillon', girdle: 'Rondiste', crown: 'Krone', table: 'Tafel', raw: 'Rohblock' };
+  const FIELD_OF_VIEW = (35 * Math.PI) / 180;
+  const MAX_ELEVATION = (89.9 * Math.PI) / 180;
 
-const fmt = (value, digits = 2) =>
-  value == null ? '–' : value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  // Lights in model coordinates: a sky/ground hemisphere along the stone axis and three directional lights.
+  const SKY = [1, 1, 1];
+  const GROUND = [0x9f / 255, 0xb0 / 255, 0xa6 / 255];
+  const LIGHTS = [
+    { direction: normalize([3, -4, 5]), strength: 0.62, specular: true }, // key light
+    { direction: normalize([-4, 3, -2]), strength: 0.22, specular: false }, // rim light
+    { direction: normalize([2, -1, -5]), strength: 0.4, specular: false }, // pavilion view
+  ];
 
-const viewport = document.getElementById('viewport');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.setClearColor(0x000000, 0); // page background shows through
-renderer.setPixelRatio(window.devicePixelRatio);
-viewport.appendChild(renderer.domElement);
+  const fmt = (value, digits = 2) =>
+    value == null ? '–' : value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
+  function sub(a, b) {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function add(a, b) {
+    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  }
+  function scale(a, s) {
+    return [a[0] * s, a[1] * s, a[2] * s];
+  }
+  function dot(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function normalize(a) {
+    const length = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / length, a[1] / length, a[2] / length];
+  }
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x9fb0a6, 1.7));
-const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-keyLight.position.set(3, 5, 4);
-scene.add(keyLight);
-const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
-rimLight.position.set(-4, -2, -3);
-scene.add(rimLight);
-const underLight = new THREE.DirectionalLight(0xffffff, 1.4); // pavilion view
-underLight.position.set(2, -5, 1);
-scene.add(underLight);
+  const viewport = document.getElementById('viewport');
+  const canvas = document.createElement('canvas');
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.display = 'block';
+  canvas.style.touchAction = 'none';
+  viewport.appendChild(canvas);
+  const context = canvas.getContext('2d');
 
-let gem = null; // { data, mesh, edges, triangleFacet, radius }
-let selected = -1;
+  // Orbit camera around `target`: azimuth and elevation of the camera as seen from the target, distance in mm.
+  const camera = { azimuth: 0, elevation: 0, distance: 10, target: [0, 0, 0] };
+  let gem = null; // { data, facets: [{ facet, normal, vertices }], center, radius }
+  let selected = -1;
+  let frameRequested = false;
 
-function resize() {
-  const width = viewport.clientWidth;
-  const height = viewport.clientHeight;
-  renderer.setSize(width, height);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-}
-window.addEventListener('resize', resize);
-resize();
+  function requestFrame() {
+    if (frameRequested) return;
+    frameRequested = true;
+    requestAnimationFrame(() => {
+      frameRequested = false;
+      draw();
+    });
+  }
 
-function buildGem(data) {
-  const positions = [];
-  const normals = [];
-  const colors = [];
-  const triangleFacet = [];
-  const edgePositions = [];
+  function resize() {
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(viewport.clientWidth * ratio));
+    canvas.height = Math.max(1, Math.round(viewport.clientHeight * ratio));
+    requestFrame();
+  }
+  window.addEventListener('resize', resize);
 
-  data.facets.forEach((facet, facetIndex) => {
-    const color = new THREE.Color(KIND_COLORS[facet.kind] ?? 0x888888);
-    const [nx, ny, nz] = facet.normal;
-    const v = facet.vertices;
-    for (let i = 1; i < v.length - 1; i++) {
-      for (const p of [v[0], v[i], v[i + 1]]) {
-        positions.push(...p);
-        normals.push(nx, ny, nz);
-        colors.push(color.r, color.g, color.b);
+  /** Camera position and orthonormal basis (right, up, forward). */
+  function cameraFrame() {
+    const ce = Math.cos(camera.elevation);
+    const offset = [ce * Math.cos(camera.azimuth), ce * Math.sin(camera.azimuth), Math.sin(camera.elevation)];
+    const eye = add(camera.target, scale(offset, camera.distance));
+    const forward = scale(offset, -1);
+    const right = normalize(cross(forward, [0, 0, 1]));
+    const up = cross(right, forward);
+    return { eye, right, up, forward };
+  }
+
+  function focalLength() {
+    return canvas.height / 2 / Math.tan(FIELD_OF_VIEW / 2);
+  }
+
+  function shade(base, normal, toEye) {
+    const hemisphere = (normal[2] + 1) / 2;
+    let light = 0.42;
+    const result = [0, 0, 0];
+    let specular = 0;
+    for (const source of LIGHTS) {
+      const lambert = dot(normal, source.direction);
+      if (lambert <= 0) continue;
+      light += lambert * source.strength;
+      if (source.specular) {
+        const halfway = normalize(add(source.direction, toEye));
+        specular += Math.pow(Math.max(0, dot(normal, halfway)), 90) * 0.35;
       }
-      triangleFacet.push(facetIndex);
     }
-    for (let i = 0; i < v.length; i++) edgePositions.push(...v[i], ...v[(i + 1) % v.length]);
-  });
+    for (let k = 0; k < 3; k++) {
+      const ambient = GROUND[k] + (SKY[k] - GROUND[k]) * hemisphere;
+      const value = (base[k] / 255) * light * (0.55 + 0.45 * ambient) + specular * 0.6;
+      result[k] = Math.round(Math.min(1, value) * 255);
+    }
+    return `rgb(${result[0]}, ${result[1]}, ${result[2]})`;
+  }
 
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const mesh = new THREE.Mesh(
-    geometry,
-    new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x335544, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+  /** Facets facing the camera, projected to canvas pixels, farthest first. */
+  function visibleFacets() {
+    const { eye, right, up, forward } = cameraFrame();
+    const focal = focalLength();
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const result = [];
+    gem.facets.forEach((entry, index) => {
+      const toEye = sub(eye, entry.vertices[0]);
+      if (dot(entry.normal, toEye) <= 0) return;
+      let depth = 0;
+      const points = [];
+      for (const vertex of entry.vertices) {
+        const v = sub(vertex, eye);
+        const z = Math.max(1e-6, dot(v, forward));
+        points.push([cx + (dot(v, right) / z) * focal, cy - (dot(v, up) / z) * focal]);
+        depth += z;
+      }
+      result.push({ index, entry, points, depth: depth / points.length, toEye: normalize(toEye) });
+    });
+    return result.sort((a, b) => b.depth - a.depth);
+  }
+
+  function draw() {
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (!gem) return;
+    const ratio = window.devicePixelRatio || 1;
+    context.lineJoin = 'round';
+    context.lineWidth = ratio;
+    context.strokeStyle = EDGE_COLOR;
+    for (const { index, entry, points, toEye } of visibleFacets()) {
+      const base = index === selected ? HIGHLIGHT : KIND_COLORS[entry.facet.kind] ?? OTHER_COLOR;
+      context.beginPath();
+      points.forEach(([x, y], i) => (i === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
+      context.closePath();
+      context.fillStyle = shade(base, entry.normal, toEye);
+      context.fill();
+      context.stroke();
+    }
+  }
+
+  function buildGem(data) {
+    const all = data.facets.flatMap((facet) => facet.vertices);
+    const low = [0, 1, 2].map((k) => Math.min(...all.map((p) => p[k])));
+    const high = [0, 1, 2].map((k) => Math.max(...all.map((p) => p[k])));
+    const center = scale(add(low, high), 0.5);
+    const radius = Math.max(1e-3, Math.hypot(...sub(high, low)) / 2);
+    const facets = data.facets.map((facet) => {
+      // Normals point outwards; checked against the centre in case a file has them reversed.
+      let normal = normalize(facet.normal);
+      if (dot(normal, sub(facet.vertices[0], center)) < 0) normal = scale(normal, -1);
+      return { facet, normal, vertices: facet.vertices };
+    });
+    return { facets, center, radius };
+  }
+
+  function setView(name) {
+    if (!gem) return;
+    const views = {
+      crown: [-Math.PI / 2, MAX_ELEVATION],
+      pavilion: [-Math.PI / 2, -MAX_ELEVATION],
+      side: [-Math.PI / 2, 0],
+      perspective: [Math.atan2(-0.68, 0.62), Math.asin(0.38 / Math.hypot(0.62, 0.38, 0.68))],
+    };
+    [camera.azimuth, camera.elevation] = views[name];
+    camera.distance = gem.radius * 3.6;
+    camera.target = gem.center.slice();
+    requestFrame();
+  }
+
+  function showGem(data) {
+    if (data?.format !== 'greengemcut-gem') throw new Error('Keine GreenGemCut-Datei (format "greengemcut-gem" erwartet).');
+    if (data.version !== 1) throw new Error(`Dateiversion ${data.version} wird nicht unterstützt.`);
+    gem = { data, ...buildGem(data) };
+    selected = -1;
+    document.getElementById('facet').style.display = 'none';
+    showInfo(data);
+    const requested = new URLSearchParams(location.hash.slice(1)).get('view');
+    setView(['crown', 'pavilion', 'side', 'perspective'].includes(requested) ? requested : 'perspective');
+    document.getElementById('drop').classList.remove('active');
+    document.getElementById('info').hidden = false;
+    document.getElementById('views').hidden = false;
+    document.title = `${data.name} – GreenGemCut`;
+  }
+
+  function table(element, rows) {
+    element.replaceChildren(
+      ...rows.map(([key, value]) => {
+        const row = document.createElement('tr');
+        for (const text of [key, value]) {
+          const cell = document.createElement('td');
+          cell.textContent = text;
+          row.appendChild(cell);
+        }
+        return row;
+      }),
+    );
+  }
+
+  function showInfo(data) {
+    const m = data.measurements;
+    const pct = (part) => fmt((part / m.width) * 100, 1);
+    document.getElementById('title').textContent = data.name;
+    document.getElementById('subtitle').textContent =
+      `${data.material?.name ?? 'Material unbekannt'} · Teilscheibe ${data.gear} · Symmetrie ${data.symmetry}`;
+    const rows = [
+      ['Facetten', `${m.facetCount}`],
+      ['L × B × H', `${fmt(m.length)} × ${fmt(m.width)} × ${fmt(m.totalHeight)} mm`],
+      ['Kronenhöhe', `${fmt(m.crownHeight)} mm (${pct(m.crownHeight)} %)`],
+      ['Pavillontiefe', `${fmt(m.pavilionDepth)} mm (${pct(m.pavilionDepth)} %)`],
+      ['Rondiste', `${fmt(m.girdleThickness)} mm`],
+      ['Tafel', m.tableRatio == null ? '–' : `${fmt(m.tableRatio * 100, 1)} %`],
+      ['Volumen', `${fmt(m.volume)} mm³`],
+      ['Gewicht', m.caratWeight == null ? '–' : `ca. ${fmt(m.caratWeight)} ct`],
+    ];
+    if (data.material) rows.push(['Kritischer Winkel', `${fmt(data.material.criticalAngle, 1)}°`]);
+    table(document.getElementById('measurements'), rows);
+  }
+
+  function selectFacet(facetIndex) {
+    selected = facetIndex;
+    const panel = document.getElementById('facet');
+    if (facetIndex < 0) {
+      panel.style.display = 'none';
+    } else {
+      const facet = gem.data.facets[facetIndex];
+      document.getElementById('facet-title').textContent = facet.index == null ? facet.name : `${facet.name} · Index ${facet.index}`;
+      table(document.getElementById('facet-details'), [
+        ['Etage', KIND_LABELS[facet.kind] ?? facet.kind],
+        ['Winkel', facet.angle == null ? '0° (Tafel)' : `${fmt(facet.angle)}°`],
+        ['Fläche', `${fmt(facet.area, 3)} mm²`],
+        ['Ecken', `${facet.vertices.length}`],
+      ]);
+      panel.style.display = 'block';
+    }
+    requestFrame();
+  }
+
+  function insidePolygon(x, y, points) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [xi, yi] = points[i];
+      const [xj, yj] = points[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  function facetAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = canvas.width / rect.width;
+    const x = (clientX - rect.left) * ratio;
+    const y = (clientY - rect.top) * ratio;
+    const hit = visibleFacets()
+      .reverse()
+      .find((candidate) => insidePolygon(x, y, candidate.points));
+    return hit ? hit.index : -1;
+  }
+
+  // Mouse and touch: drag rotates, right button or Shift+drag pans, wheel zooms, a click selects a facet.
+  let drag = null;
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, pan: e.button === 2 || e.shiftKey };
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag || !gem) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    if (drag.pan) {
+      const { right, up } = cameraFrame();
+      const mmPerPixel = (2 * camera.distance * Math.tan(FIELD_OF_VIEW / 2)) / canvas.getBoundingClientRect().height;
+      camera.target = add(camera.target, add(scale(right, -dx * mmPerPixel), scale(up, dy * mmPerPixel)));
+    } else {
+      camera.azimuth -= dx * 0.008;
+      camera.elevation = Math.max(-MAX_ELEVATION, Math.min(MAX_ELEVATION, camera.elevation + dy * 0.008));
+    }
+    requestFrame();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (drag && gem && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <= 4) {
+      const facetIndex = facetAt(e.clientX, e.clientY);
+      selectFacet(facetIndex === selected ? -1 : facetIndex);
+    }
+    drag = null;
+  });
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (!gem) return;
+      e.preventDefault();
+      camera.distance = Math.max(gem.radius * 1.05, Math.min(gem.radius * 40, camera.distance * Math.exp(e.deltaY * 0.001)));
+      requestFrame();
+    },
+    { passive: false },
   );
 
-  const edgeGeometry = new THREE.BufferGeometry();
-  edgeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
-  const edges = new THREE.LineSegments(edgeGeometry, new THREE.LineBasicMaterial({ color: 0x14402a }));
+  document.querySelectorAll('#views button').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
 
-  const group = new THREE.Group();
-  group.add(mesh, edges);
-  group.rotation.x = -Math.PI / 2; // model z (stone axis) → three.js y (up)
-  group.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(group);
-  const center = bounds.getCenter(new THREE.Vector3());
-  const radius = bounds.getSize(new THREE.Vector3()).length() / 2;
-  return { group, mesh, triangleFacet, radius, center, baseColors: colors.slice() };
-}
+  // Loading a JSON file when no data is embedded
+  async function loadFile(file) {
+    try {
+      showGem(JSON.parse(await file.text()));
+    } catch (error) {
+      document.getElementById('error').textContent = error.message;
+    }
+  }
+  document.getElementById('file').addEventListener('change', (e) => e.target.files[0] && loadFile(e.target.files[0]));
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
 
-function setView(name) {
-  if (!gem) return;
-  const d = gem.radius * 3.6;
-  const views = {
-    crown: [0, d, 0.0001],
-    pavilion: [0, -d, 0.0001],
-    side: [0, 0, d],
-    perspective: [d * 0.62, d * 0.38, d * 0.68],
-  };
-  const [x, y, z] = views[name];
-  camera.position.set(gem.center.x + x, gem.center.y + y, gem.center.z + z);
-  controls.target.copy(gem.center);
-  controls.update();
-}
-
-function showGem(data) {
-  if (data?.format !== 'greengemcut-gem') throw new Error('Keine GreenGemCut-Datei (format "greengemcut-gem" erwartet).');
-  if (data.version !== 1) throw new Error(`Dateiversion ${data.version} wird nicht unterstützt.`);
-  if (gem) scene.remove(gem.group);
-  gem = { data, ...buildGem(data) };
-  scene.add(gem.group);
-  selected = -1;
-  showInfo(data);
-  const requested = new URLSearchParams(location.hash.slice(1)).get('view');
-  setView(['crown', 'pavilion', 'side', 'perspective'].includes(requested) ? requested : 'perspective');
-  document.getElementById('drop').classList.remove('active');
-  document.getElementById('info').hidden = false;
-  document.getElementById('views').hidden = false;
-  document.title = `${data.name} – GreenGemCut`;
-}
-
-function showInfo(data) {
-  const m = data.measurements;
-  const pct = (part) => fmt((part / m.width) * 100, 1);
-  document.getElementById('title').textContent = data.name;
-  document.getElementById('subtitle').textContent =
-    `${data.material?.name ?? 'Material unbekannt'} · Teilscheibe ${data.gear} · Symmetrie ${data.symmetry}`;
-  const rows = [
-    ['Facetten', `${m.facetCount}`],
-    ['L × B × H', `${fmt(m.length)} × ${fmt(m.width)} × ${fmt(m.totalHeight)} mm`],
-    ['Kronenhöhe', `${fmt(m.crownHeight)} mm (${pct(m.crownHeight)} %)`],
-    ['Pavillontiefe', `${fmt(m.pavilionDepth)} mm (${pct(m.pavilionDepth)} %)`],
-    ['Rondiste', `${fmt(m.girdleThickness)} mm`],
-    ['Tafel', m.tableRatio == null ? '–' : `${fmt(m.tableRatio * 100, 1)} %`],
-    ['Volumen', `${fmt(m.volume)} mm³`],
-    ['Gewicht', m.caratWeight == null ? '–' : `ca. ${fmt(m.caratWeight)} ct`],
-  ];
-  if (data.material) rows.push(['Kritischer Winkel', `${fmt(data.material.criticalAngle, 1)}°`]);
-  document.getElementById('measurements').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-}
-
-function selectFacet(facetIndex) {
-  const colorAttribute = gem.mesh.geometry.getAttribute('color');
-  colorAttribute.array.set(gem.baseColors);
-  selected = facetIndex;
-  const panel = document.getElementById('facet');
-  if (facetIndex < 0) {
-    panel.style.display = 'none';
+  resize();
+  if (window.GEM_DATA) {
+    showGem(window.GEM_DATA);
   } else {
-    gem.triangleFacet.forEach((f, triangle) => {
-      if (f !== facetIndex) return;
-      for (let k = 0; k < 3; k++) colorAttribute.setXYZ(triangle * 3 + k, HIGHLIGHT.r, HIGHLIGHT.g, HIGHLIGHT.b);
-    });
-    const facet = gem.data.facets[facetIndex];
-    document.getElementById('facet-title').textContent = facet.index == null ? facet.name : `${facet.name} · Index ${facet.index}`;
-    const rows = [
-      ['Etage', KIND_LABELS[facet.kind] ?? facet.kind],
-      ['Winkel', facet.angle == null ? '0° (Tafel)' : `${fmt(facet.angle)}°`],
-      ['Fläche', `${fmt(facet.area, 3)} mm²`],
-      ['Ecken', `${facet.vertices.length}`],
-    ];
-    document.getElementById('facet-details').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-    panel.style.display = 'block';
+    document.getElementById('drop').classList.add('active');
   }
-  colorAttribute.needsUpdate = true;
-}
-
-// Click (without dragging) selects a facet
-const raycaster = new THREE.Raycaster();
-let pointerDown = null;
-renderer.domElement.addEventListener('pointerdown', (e) => (pointerDown = [e.clientX, e.clientY]));
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!gem || !pointerDown || Math.hypot(e.clientX - pointerDown[0], e.clientY - pointerDown[1]) > 4) return;
-  const rect = renderer.domElement.getBoundingClientRect();
-  const pointer = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObject(gem.mesh)[0];
-  const facetIndex = hit ? gem.triangleFacet[hit.faceIndex] : -1;
-  selectFacet(facetIndex === selected ? -1 : facetIndex);
-});
-
-document.querySelectorAll('#views button').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
-
-// Loading a JSON file when no data is embedded
-async function loadFile(file) {
-  try {
-    showGem(JSON.parse(await file.text()));
-  } catch (error) {
-    document.getElementById('error').textContent = error.message;
-  }
-}
-document.getElementById('file').addEventListener('change', (e) => e.target.files[0] && loadFile(e.target.files[0]));
-window.addEventListener('dragover', (e) => e.preventDefault());
-window.addEventListener('drop', (e) => {
-  e.preventDefault();
-  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
-});
-
-if (window.GEM_DATA) {
-  showGem(window.GEM_DATA);
-} else {
-  document.getElementById('drop').classList.add('active');
-}
-
-renderer.setAnimationLoop(() => {
-  controls.update();
-  renderer.render(scene, camera);
-});
+})();

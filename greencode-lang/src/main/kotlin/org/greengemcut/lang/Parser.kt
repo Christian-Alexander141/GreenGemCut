@@ -20,6 +20,7 @@ val GREENCODE_KEYWORDS: Set<String> =
         "greencode",
         "stone",
         "material",
+        "color",
         "gear",
         "symmetry",
         "mirror",
@@ -112,6 +113,7 @@ private class Parser(
         if (token.kind != TokenKind.IDENTIFIER) fail("GC-E009", "Angabe erwartet, z. B. 'material', 'gear' oder 'pavilion'.", token.span)
         return when (token.text) {
             "material" -> parseMaterial()
+            "color" -> parseColor()
             "gear" -> parseGear()
             "symmetry" -> parseSymmetry()
             "outline" -> parseOutline()
@@ -125,7 +127,7 @@ private class Parser(
                 }
                 fail(
                     "GC-E011",
-                    "Unbekannte Angabe '${token.text}'. Erwartet: material, gear, symmetry, outline, girdle, pavilion oder crown.",
+                    "Unbekannte Angabe '${token.text}'. Erwartet: material, color, gear, symmetry, outline, girdle, pavilion oder crown.",
                     token.span,
                 )
             }
@@ -138,6 +140,23 @@ private class Parser(
         val start = advance().span
         val id = expect(TokenKind.IDENTIFIER, "GC-E012", "Material erwartet, z. B. 'material quartz'.")
         return MaterialProperty(id.text, start.cover(id.span))
+    }
+
+    private fun parseColor(): ColorProperty {
+        val start = advance().span
+        val value = peek
+        if (value.kind == TokenKind.STRING && !value.newlineBefore) {
+            advance()
+            return ColorProperty(null, null, value.text, value.span, null, start.cover(value.span))
+        }
+        if (value.kind != TokenKind.IDENTIFIER || value.newlineBefore || value.text in GREENCODE_KEYWORDS) {
+            fail("GC-E028", "Farbe erwartet, z. B. 'color violet', 'color blue dark' oder 'color \"#7C42B8\"'.", value.span)
+        }
+        val hue = advance()
+        // At stone level only keywords start a statement, so another word on the line is the tone.
+        val tone = peek.takeIf { it.kind == TokenKind.IDENTIFIER && !it.newlineBefore && it.text !in GREENCODE_KEYWORDS }
+        if (tone != null) advance()
+        return ColorProperty(hue.text, tone?.text, null, hue.span, tone?.span, start.cover(tone?.span ?: hue.span))
     }
 
     private fun parseGear(): GearProperty {

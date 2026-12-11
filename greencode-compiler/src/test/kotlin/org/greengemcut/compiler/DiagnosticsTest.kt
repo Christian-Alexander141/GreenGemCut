@@ -2,6 +2,9 @@ package org.greengemcut.compiler
 
 import org.greengemcut.lang.Severity
 import org.greengemcut.lang.SourceFile
+import org.greengemcut.materials.BodyColor
+import org.greengemcut.materials.Hue
+import org.greengemcut.materials.Tone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -156,6 +159,43 @@ class DiagnosticsTest {
     }
 
     @Test
+    fun `pavilion facets flatter than the critical angle of the material are reported`() {
+        // Quartz: critical angle 40.4° (from the lowest refractive index 1.544).
+        val flat = compile(variant("P1  angle 43.0  index 96  center", "P1  angle 38.0  index 96  center"))
+        val warning = flat.diagnostics.single()
+        assertEquals("GC-W020", warning.code)
+        assertTrue(
+            warning.message.contains("38,0°") && warning.message.contains("40,4°") && warning.message.contains("Quarz"),
+            warning.message,
+        )
+        assertEquals("38.0", base.replace("angle 43.0", "angle 38.0").substring(warning.span!!.start, warning.span!!.end))
+        assertNotNull(flat.gem, "only a warning: the stone is still built")
+
+        // Just above the critical angle, with a denser material, or without material: no warning.
+        assertEquals(emptyList(), codes(variant("P1  angle 43.0  index 96  center", "P1  angle 40.5  index 96  center")))
+        assertEquals(
+            emptyList(),
+            codes(variant("P1  angle 43.0  index 96  center", "P1  angle 38.0  index 96  center").replace("quartz", "corundum")),
+        )
+        assertEquals(
+            listOf("GC-W001"),
+            codes(variant("P1  angle 43.0  index 96  center", "P1  angle 38.0  index 96  center").replace("    material  quartz\n", "")),
+        )
+    }
+
+    @Test
+    fun `girdle and crown facets are not checked against the critical angle`() {
+        assertEquals(emptyList(), codes(variant("C1  angle 37.0  index 96  girdle", "C1  angle 30.0  index 96  girdle")))
+    }
+
+    @Test
+    fun `a stone without any facet line is reported, not a crash`() {
+        val empty = base.substringBefore("    pavilion {") + "    pavilion {\n    }\n    crown {\n    }\n}\n"
+        assertEquals(listOf("GC-W012"), codes(empty))
+        assertEquals(listOf("GC-W012"), codes(base.substringBefore("    pavilion {") + "}\n"))
+    }
+
+    @Test
     fun `syntax errors stop before the semantic checks`() {
         val result = compile(variant("gear      96", "gear      96.5\n    symmetry 7"))
         assertEquals(listOf("GC-E026"), result.diagnostics.map { it.code })
@@ -173,5 +213,61 @@ class DiagnosticsTest {
                     .start,
             )
         assertEquals(3, position.line)
+    }
+}
+
+class VarietyAndColorTest {
+    private val base =
+        """
+        greencode 0.1
+        stone "Probe" {
+            material  quartz
+            gear      96
+            symmetry  8 mirror
+            outline   round 10 mm
+            pavilion {
+                G1  angle 90.0  index 96  girdle
+                P1  angle 43.0  index 96  center
+            }
+            crown {
+                C1  angle 37.0  index 96  girdle
+                T   table ratio 55 %
+            }
+        }
+        """.trimIndent()
+
+    private fun compile(stoneLines: String) =
+        GreencodeCompiler.compile(SourceFile("probe.grcode", base.replace("    material  quartz", stoneLines.prependIndent("    "))))
+
+    @Test
+    fun `a variety after material keeps the optics of the material`() {
+        val result = compile("material  amethyst")
+        val gem = assertNotNull(result.gem)
+        assertEquals(emptyList(), result.diagnostics)
+        assertEquals("quartz", gem.material?.id)
+        assertEquals("amethyst", gem.variety?.id)
+        assertEquals("Amethyst (Quarz)", gem.materialLabelDe)
+        assertNull(gem.color)
+        assertEquals(BodyColor.Named(Hue.VIOLET), gem.bodyColor)
+        assertEquals(compile("material  quartz").gem!!.measurements.caratWeight, gem.measurements.caratWeight)
+    }
+
+    @Test
+    fun `the colour of the script wins over that of the variety`() {
+        val gem = assertNotNull(compile("material  amethyst\ncolor     violet dark").gem)
+        assertEquals(BodyColor.Named(Hue.VIOLET, Tone.DARK), gem.color)
+        assertEquals(gem.color, gem.bodyColor)
+        assertEquals(BodyColor.Exact(0x336699), compile("material  quartz\ncolor     \"#336699\"").gem?.color)
+    }
+
+    @Test
+    fun `wrong colours are reported`() {
+        val hue = compile("material  quartz\ncolor     violett").diagnostics.single()
+        assertEquals("GC-E053", hue.code)
+        assertTrue("Meinten Sie 'violet'?" in hue.message, hue.message)
+        assertEquals(listOf("GC-E054"), compile("material  quartz\ncolor     violet darker").diagnostics.map { it.code })
+        assertEquals(listOf("GC-E055"), compile("material  quartz\ncolor     \"violet\"").diagnostics.map { it.code })
+        assertEquals(listOf("GC-W004"), compile("material  quartz\ncolor     colorless light").diagnostics.map { it.code })
+        assertEquals(listOf("GC-E031"), compile("material  quartz\ncolor     blue\ncolor     red").diagnostics.map { it.code })
     }
 }

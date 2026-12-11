@@ -8,6 +8,8 @@ junit = "6.1.3"
 junit4 = "4.13.2"
 # Computer vision for the photo scan of rough stones (pure Java, Apache 2.0).
 boofcv = "1.6.0"
+# LGPL 2.1 library pulled in by BoofCV; its sources are shipped with every distribution (build-logic: legal-files).
+trove4j = "3.0.3"
 
 [libraries]
 # Gradle plugins used by the convention plugins in build-logic/
@@ -17,6 +19,7 @@ ktlint-gradle-plugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", versio
 # Photo scan of rough stones: marker detection, camera calibration
 boofcv-recognition = { module = "org.boofcv:boofcv-recognition", version.ref = "boofcv" }
 boofcv-geo = { module = "org.boofcv:boofcv-geo", version.ref = "boofcv" }
+trove4j = { module = "net.sf.trove4j:trove4j", version.ref = "trove4j" }
 
 # Tests
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }

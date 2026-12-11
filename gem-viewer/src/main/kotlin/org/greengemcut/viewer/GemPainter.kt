@@ -39,12 +39,13 @@ object GemPainter {
         try {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
-            val edgeColor = scale(style.color.color, 0.35)
+            val body = style.bodyColor(model)
+            val edgeColor = scale(body, 0.35)
             val thin = BasicStroke(1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
 
             if (style.seeThrough) {
                 for (facet in projection.facets.filter { !it.facesViewer }) {
-                    val base = baseColor(model, facet.index, style, selection)
+                    val base = baseColor(model, facet.index, body, selection)
                     g2.composite = alpha(FAR_ALPHA * opacity)
                     g2.color = shade(base, -facet.viewNormal, far = true)
                     g2.fill(facet.outline)
@@ -59,7 +60,7 @@ object GemPainter {
 
             val nearAlpha = if (style.seeThrough) NEAR_ALPHA_SEE_THROUGH else 1f
             for (facet in projection.facets.filter { it.facesViewer }) {
-                val base = baseColor(model, facet.index, style, selection)
+                val base = baseColor(model, facet.index, body, selection)
                 g2.composite = alpha(nearAlpha * opacity)
                 g2.color = shade(base, facet.viewNormal, far = false)
                 g2.fill(facet.outline)
@@ -87,7 +88,7 @@ object GemPainter {
     private fun baseColor(
         model: GemModel,
         index: Int,
-        style: GemStyle,
+        stoneColor: Color,
         selection: GemSelection,
     ): Color {
         val facet = model.facets[index]
@@ -95,8 +96,8 @@ object GemPainter {
             when (facet.kind) {
                 FacetKind.RAW -> GemStyle.RAW_BLOCK
                 // A ground but unpolished girdle looks frosted.
-                FacetKind.GIRDLE -> mix(style.color.color, Color(0xB8BEC2), 0.55)
-                else -> style.color.color
+                FacetKind.GIRDLE -> mix(stoneColor, Color(0xB8BEC2), 0.55)
+                else -> stoneColor
             }
         return when {
             selection.facet == index -> GemStyle.HIGHLIGHT

@@ -78,6 +78,23 @@ enum class CutFamily(
     ),
     ;
 
+    /** With the definite article as the subject of a German sentence, e.g. "der einfache Rundschliff". */
+    val subjectDe: String
+        get() =
+            when (this) {
+                SIMPLE_ROUND -> "der einfache Rundschliff"
+                else -> "der $labelDe"
+            }
+
+    /** With the definite article as the object, e.g. "den Rundbrillanten" (Brillant is a weak noun). */
+    val objectDe: String
+        get() =
+            when (this) {
+                SIMPLE_ROUND -> "den einfachen Rundschliff"
+                BRILLIANT -> "den Rundbrillanten"
+                else -> "den $labelDe"
+            }
+
     /**
      * Greencode for this family. [width] is the outline width in mm (across index 24), [ratio] the length divided
      * by the width, [values] the parameter values by id.

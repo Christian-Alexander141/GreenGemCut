@@ -29,4 +29,4 @@ Verstöße können vertraulich an die Projektverantwortlichen gemeldet werden, �
 
 ## Grundlage
 
-Dieser Kodex orientiert sich am [Contributor Covenant](https://www.contributor-covenant.org/).
+Dieser Kodex ist eine freie, gekürzte deutsche Bearbeitung des [Contributor Covenant](https://www.contributor-covenant.org/), Version 2.1, der unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) steht. Die Bearbeitung steht ebenfalls unter CC BY 4.0.

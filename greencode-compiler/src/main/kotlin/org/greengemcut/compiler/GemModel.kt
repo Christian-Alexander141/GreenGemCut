@@ -1,7 +1,10 @@
 package org.greengemcut.compiler
 
 import org.greengemcut.geometry.Vec3
+import org.greengemcut.materials.BodyColor
 import org.greengemcut.materials.Material
+import org.greengemcut.materials.MaterialChoice
+import org.greengemcut.materials.Variety
 
 enum class FacetKind(
     val labelDe: String,
@@ -57,8 +60,18 @@ data class GemModel(
     val symmetry: Symmetry,
     val facets: List<GemFacet>,
     val measurements: Measurements,
+    /** The variety named after `material`, e.g. amethyst; null for a plain material. */
+    val variety: Variety? = null,
+    /** The colour given with `color`; null if the script gives none. */
+    val color: BodyColor? = null,
 ) {
     val facetCount: Int get() = facets.count { it.kind != FacetKind.RAW }
+
+    /** Colour to show: the one from the script, else that of the variety, else that of the material. */
+    val bodyColor: BodyColor? get() = color ?: variety?.color ?: material?.color
+
+    /** German name of the material, e.g. „Amethyst (Quarz)“; null without material. */
+    val materialLabelDe: String? get() = material?.let { MaterialChoice(it, variety).labelDe }
 
     fun facetCount(kind: FacetKind): Int = facets.count { it.kind == kind }
 }

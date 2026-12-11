@@ -11,4 +11,7 @@
                         serviceImplementation="org.greengemcut.ide.GreenGemCutExternalResourceUrls"
                         overrides="true"/>
   </extensions>
+  <applicationListeners>
+    <listener class="org.greengemcut.ide.GreenGemCutPrivacyDefaults" topic="com.intellij.ide.AppLifecycleListener"/>
+  </applicationListeners>
 </idea-plugin>

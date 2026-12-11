@@ -1,5 +1,6 @@
 plugins {
     id("greengemcut.kotlin-library")
+    id("greengemcut.legal-files")
     application
 }
 
@@ -25,5 +26,14 @@ tasks.processResources {
     from(rootProject.layout.projectDirectory.dir("emulator-web")) {
         include("index.html", "viewer.js")
         into("org/greengemcut/cli/emulator")
+    }
+}
+
+// LICENSE, NOTICE and licenses/ (with the sources of trove4j) at the top of the installed tool and its archives
+distributions {
+    main {
+        contents {
+            from(tasks.named("legalFiles"))
+        }
     }
 }

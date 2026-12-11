@@ -1,0 +1,52 @@
+# Datenschutzhinweise
+
+Stand: 11.12.2026 · gilt für die GreenGemCut-IDE und das Kommandozeilenwerkzeug `greencode`
+
+## Kurz gesagt
+
+GreenGemCut arbeitet auf deinem Rechner. Deine Schliffskripte, Fotos, Rohsteinmodelle und Exporte bleiben dort. GreenGemCut selbst schickt nichts ins Internet und sammelt keine Nutzungsdaten.
+
+Die IDE beruht auf der IntelliJ Platform von JetBrains. Die Plattform fragt von sich aus nur eines im Internet ab: ob es Updates für Plugins gibt. Das lässt sich abschalten (Abschnitt 3).
+
+## 1. Was GreenGemCut verarbeitet
+
+| Daten | Wo sie bleiben |
+|---|---|
+| Greencode-Skripte (`.grcode`) | Nur in den Dateien, die du anlegst |
+| Fotos von Rohsteinen | Werden nur gelesen. In das Rohsteinmodell (`.rough.json`) kommen keine Bilddaten, keine EXIF-Angaben (auch kein Ort), keine Dateipfade. Gespeichert werden nur Messwerte, Name, Anzahl der Fotos und Datum. |
+| Kontrollbilder zum Scan | Neben den Fotos, ohne EXIF-Angaben |
+| Antworten im Schliff-Assistenten (Name des Steins, Material, Maße, Gewicht, Reinheit, Wunschschliff) | Im Projektordner unter `.idea/greengemcut.xml`, damit der Assistent sie beim nächsten Start wieder anbietet |
+| Exporte (HTML, JSON, OBJ, STL, PNG, PDF) | Wo du sie speicherst |
+
+**Die HTML-Exporte laden nichts aus dem Internet.** Der 3D-Viewer steckt vollständig in der Datei. Eine Sicherheitsregel in der Datei verbietet dem Browser, etwas nachzuladen ([ADR 0012](adr/0012-html-export-ohne-fremdabrufe.md)). Du kannst sie also weitergeben oder auf eine Website stellen, ohne dass Dritte von den Besuchern erfahren.
+
+## 2. Fehler melden
+
+- **Fehler in GreenGemCut:** Der Fehlerdialog der IDE bietet „Auf GitHub melden“ an.
+  - Damit öffnet sich im Browser ein vorausgefüllter Fehlerbericht für GitHub. Er enthält die Fehlermeldung, deine Beschreibung und die Versionen von GreenGemCut, IDE, Betriebssystem und Java.
+  - Pfade in deinem Benutzerordner sind zu `~` gekürzt.
+  - Du siehst den Text, bevor er abgeschickt wird. Abschicken musst du ihn selbst. Dafür gelten die Datenschutzbestimmungen von GitHub.
+- **Fehler in der IntelliJ Platform selbst:** Bei diesen Fehlern bietet der Dialog „Report to JetBrains“ an. Der Bericht geht nur auf deinen Klick an JetBrains. Automatisch wird nichts gesendet.
+
+## 3. Verbindungen der IDE-Plattform
+
+**Prüfung auf Plugin-Updates.** Die Plattform fragt beim Start und danach regelmäßig beim JetBrains Marketplace (`plugins.jetbrains.com`, JetBrains s.r.o., Prag) nach neuen Versionen der installierten Plugins.
+
+- **Was dabei übertragen wird:** deine IP-Adresse, die Build-Nummer der IDE, Betriebssystem und Prozessorart sowie die Kennungen der installierten Plugins.
+- **Was GreenGemCut abschaltet:** die Maschinen-ID, die die Plattform sonst mitschicken würde.
+- **So schaltest du die Prüfung ganz ab:** *Settings › Appearance & Behavior › System Settings › Updates*, Haken bei **Check for plugin updates** entfernen.
+
+**Plugins installieren.** Die Seite *Settings › Plugins › Marketplace* lädt die Plugin-Liste von JetBrains, aber nur, wenn du sie öffnest.
+
+**Was nicht stattfindet:**
+
+- **Keine Nutzungsstatistik:** GreenGemCut hat keine Statistik eingerichtet, und die Plattform-Statistik hat weder eine Einwilligung noch einen Zielserver.
+- **Kein Update der IDE selbst:** Neue Versionen gibt es auf der [Release-Seite](https://github.com/Christian-Alexander141/GreenGemCut/releases).
+
+**Was du selbst auslöst:** Links in den Menüs öffnen Seiten im Browser, etwa *Help › Submit a Bug Report* das GitHub-Repository. Verbindungen, die du selbst einrichtest (Git, Terminal), laufen wie in jeder IDE.
+
+Für die Verarbeitung durch JetBrains gelten deren [Datenschutzbestimmungen](https://www.jetbrains.com/company/privacy.html).
+
+## 4. Kontakt
+
+Fragen zum Datenschutz bitte als [Issue](https://github.com/Christian-Alexander141/GreenGemCut/issues) stellen.

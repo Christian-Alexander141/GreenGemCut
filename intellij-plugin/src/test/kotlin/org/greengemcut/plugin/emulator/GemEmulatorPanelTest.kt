@@ -1,14 +1,20 @@
 package org.greengemcut.plugin.emulator
 
+import com.intellij.openapi.actionSystem.ToggleAction
+import com.intellij.openapi.actionSystem.impl.ActionToolbarImpl
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.util.ui.UIUtil
 import org.greengemcut.compiler.GreencodeCompiler
 import org.greengemcut.lang.SourceFile
+import org.greengemcut.materials.Hue
 import org.greengemcut.plugin.GreencodeFileType
 import org.greengemcut.plugin.emulator.TestScripts.ROUND
 import org.greengemcut.plugin.emulator.TestScripts.lineStart
+import java.awt.Color
 
 class GemEmulatorPanelTest : BasePlatformTestCase() {
     fun testGreencodeFilesHaveTheirOwnType() {
@@ -79,6 +85,24 @@ class GemEmulatorPanelTest : BasePlatformTestCase() {
         val result = GreencodeCompiler.compile(SourceFile("rund.grcode", ROUND))
 
         assertEquals(emptyList<Any>(), result.diagnostics)
+    }
+
+    fun testRealisticSwitchSitsBesideTheViewsAndTheColourFollowsTheScript() {
+        myFixture.configureByText("amethyst.grcode", ROUND.replace("material  quartz", "material  amethyst"))
+        val panel = GemEmulatorPanel(project, testRootDisposable)
+        compiled(panel)
+        val toolbar = UIUtil.findComponentsOfType(panel, ActionToolbarImpl::class.java).single()
+        val actions = toolbar.actionGroup.getChildren(null).toList()
+        val texts = actions.map { it.templatePresentation.text }
+
+        assertEquals(listOf("Krone", "Pavillon", "Seite", "Perspektive", "Realistisch"), texts.take(5))
+        val realistic = actions[4] as ToggleAction
+        realistic.setSelected(TestActionEvent.createTestEvent(), true)
+        assertTrue(panel.view.realistic)
+
+        // Without a colour of its own the stone shows the typical colour of its variety.
+        assertNull(panel.view.style.color)
+        assertEquals(Color(Hue.VIOLET.rgb), panel.view.style.bodyColor(panel.view.model))
     }
 
     private fun openRoundCut(): GemEmulatorPanel {

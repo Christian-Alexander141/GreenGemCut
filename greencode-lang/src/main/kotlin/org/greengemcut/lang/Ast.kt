@@ -31,6 +31,21 @@ data class MaterialProperty(
     override val span: Span,
 ) : Property
 
+/**
+ * `color violet dark` or `color "#7C42B8"`: body colour of the stone, for the realistic view.
+ * Either [hue] (with an optional [tone]) or [code] is set; the compiler checks the words.
+ */
+data class ColorProperty(
+    val hue: String?,
+    val tone: String?,
+    val code: String?,
+    /** Span of the hue word or the colour code. */
+    val valueSpan: Span,
+    /** Span of the tone word, if there is one. */
+    val toneSpan: Span?,
+    override val span: Span,
+) : Property
+
 /** `gear 96` */
 data class GearProperty(
     val teeth: Int,

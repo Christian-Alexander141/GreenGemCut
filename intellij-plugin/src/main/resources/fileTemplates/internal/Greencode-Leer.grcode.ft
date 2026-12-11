@@ -1,0 +1,14 @@
+greencode 0.1
+
+stone "${NAME}" {
+    material  quartz
+    gear      96
+    symmetry  8 mirror
+    outline   round 10 mm
+
+    pavilion {
+    }
+
+    crown {
+    }
+}

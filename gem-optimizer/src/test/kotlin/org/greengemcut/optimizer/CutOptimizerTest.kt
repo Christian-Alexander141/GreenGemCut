@@ -64,6 +64,7 @@ class CutOptimizerTest {
             assertNotNull(CutOptimizer.compile(suggestion.script), "script compiles")
             assertTrue(suggestion.script.contains("// Lichtrückgabe"))
             assertTrue(suggestion.script.contains("Markierung am Dop"))
+            assertTrue(suggestion.script.contains("// ${CutOptimizer.DISCLAIMER}"), "the cutter is told to check the suggestion")
             assertTrue(suggestion.yield in 0.05..0.9, "yield ${suggestion.yield}")
             // Every corner of the final stone lies inside the rough with the safety margin.
             val corners = suggestion.gem.facets.flatMap { it.vertices }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+    <!-- Tool window "Schliff-Assistent": a small faceted gem with a spark (start a new design step by step) -->
+    <g fill="none" stroke="#CED0D6" stroke-width="1" stroke-linejoin="round">
+        <polygon points="3.5,6.5 8.5,6.5 11,9 6,14.5 1,9"/>
+        <polyline points="1,9 11,9"/>
+        <polyline points="3.5,6.5 6,14.5 8.5,6.5"/>
+    </g>
+    <path d="M12.5,1 L13.2,2.8 L15,3.5 L13.2,4.2 L12.5,6 L11.8,4.2 L10,3.5 L11.8,2.8 Z" fill="#CED0D6"/>
+</svg>

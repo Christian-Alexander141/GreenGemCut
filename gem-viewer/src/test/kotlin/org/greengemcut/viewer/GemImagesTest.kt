@@ -1,5 +1,8 @@
 package org.greengemcut.viewer
 
+import org.greengemcut.materials.BodyColor
+import org.greengemcut.materials.Hue
+import org.greengemcut.materials.MaterialDatabase
 import java.awt.Color
 import java.awt.image.BufferedImage
 import kotlin.test.Test
@@ -14,11 +17,26 @@ class GemImagesTest {
     ) = Color(image.getRGB(x, y))
 
     @Test
-    fun `the stone is drawn in its colour on a white background`() {
-        val image = GemImages.view(ReferenceCuts.brilliant, Camera.of(StandardView.CROWN), 300, 300)
+    fun `the stone is drawn in the colour chosen in the view on a white background`() {
+        val image = GemImages.view(ReferenceCuts.brilliant, Camera.of(StandardView.CROWN), 300, 300, GemStyle(color = GemColor.EMERALD))
         assertEquals(Color.WHITE, pixel(image, 3, 3))
         val center = pixel(image, 150, 150)
         assertTrue(center.green > center.red && center.green > center.blue, "emerald green expected, got $center")
+    }
+
+    @Test
+    fun `without a chosen colour the stone shows the colour of its script, variety or material`() {
+        val amethyst = ReferenceCuts.brilliant.copy(variety = MaterialDatabase.builtIn.resolve("amethyst")!!.variety)
+        val violet = pixel(GemImages.view(amethyst, Camera.of(StandardView.CROWN), 300, 300), 150, 150)
+        assertTrue(violet.blue > violet.green && violet.red > violet.green, "violet expected, got $violet")
+
+        val blue = ReferenceCuts.brilliant.copy(color = BodyColor.Named(Hue.BLUE))
+        val center = pixel(GemImages.view(blue, Camera.of(StandardView.CROWN), 300, 300), 150, 150)
+        assertTrue(center.blue > center.red && center.blue > center.green, "blue expected, got $center")
+
+        // Plain quartz is colourless: drawn light grey-blue.
+        val quartz = pixel(GemImages.view(ReferenceCuts.brilliant, Camera.of(StandardView.CROWN), 300, 300), 150, 150)
+        assertTrue(quartz.blue >= quartz.red && quartz.red > 100, "light grey-blue expected, got $quartz")
     }
 
     @Test

@@ -20,6 +20,8 @@ import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.floor
 
@@ -37,6 +39,12 @@ data class OptimizerSettings(
     val dopSide: DopSide = DopSide.CROWN,
     /** Name for the generated scripts; defaults to the name of the rough stone. */
     val name: String? = null,
+    /**
+     * Names of the rough's x, y and z axes (e.g. Länge, Breite, Höhe) for a rough in [RoughFrame.FREE] that was
+     * estimated from its measurements: the position of the cut is then described in these words instead of
+     * model coordinates.
+     */
+    val axisNames: List<String>? = null,
 )
 
 /** One proposed cut, ready to be saved as a Greencode script. */
@@ -87,11 +95,22 @@ fun interface OptimizerProgress {
  * of the best one; for every other family its best compromise is listed as an alternative.
  */
 object CutOptimizer {
+    /**
+     * Last header line of every generated script. The cut is computed from a model of the rough stone; a wrong
+     * model or a wrong position on the dop can ruin a valuable stone, so the cutter has to check it.
+     */
+    const val DISCLAIMER =
+        "Vorschlag ohne Gewähr: Maße des Rohsteins, Lage am Dop und Sicherheitsabstand vor dem Schleifen am Stein prüfen."
+
     /** Width of the templates during the search; the final size follows from the fit. */
     internal const val TEMPLATE_WIDTH = 10.0
 
     /** Parameter sets per family (and length ratio) that are fitted into the rough. */
     private const val FIT_CANDIDATES = 6
+
+    /** Smallest tilt (degrees) and shift (mm) worth telling the cutter for a rough estimated from measurements. */
+    private const val ESTIMATE_TILT = 10.0
+    private const val ESTIMATE_SHIFT = 0.5
 
     private val COARSE_LIGHT = LightSettings(raysAcross = 28)
 
@@ -266,7 +285,7 @@ object CutOptimizer {
         val light = LightTracer.evaluate(optical(gem), refractiveIndex)
         val carats = gem.measurements.caratWeight ?: material.caratWeight(gem.measurements.volume)
         val yieldShare = gem.measurements.volume / rough.volume
-        val placement = placementText(rough, finalPose, candidate.shape, settings.dopSide)
+        val placement = placementText(rough, finalPose, candidate.shape, settings.dopSide, settings.axisNames)
         val header =
             header(rough, settings, family, candidate.design.values, candidate.ratio, light, bestLight, carats, yieldShare, placement)
         val script = family.script(name, material.id, width, candidate.ratio, candidate.design.values, header)
@@ -291,6 +310,7 @@ object CutOptimizer {
         pose: Pose,
         shape: StoneShape,
         side: DopSide,
+        axisNames: List<String>?,
     ): List<String> {
         val scale = pose.scale
         if (rough.frame == RoughFrame.ON_DOP) {
@@ -311,6 +331,24 @@ object CutOptimizer {
             )
         }
         val axis = pose.rotation * Vec3.UNIT_Z
+        if (axisNames != null && axisNames.size == 3) {
+            // A model estimated from measurements is only as exact as the caliper and the assumed shape: small
+            // tilts and shifts found in it say nothing about the real stone and are left out.
+            val components = listOf(axis.x, axis.y, axis.z)
+            val main = components.indices.maxBy { abs(components[it]) }
+            val tilt = Math.toDegrees(acos(abs(components[main]).coerceAtMost(1.0)))
+            val centre = rough.grid.occupiedBox()?.let { (low, high) -> (low + high) * 0.5 } ?: Vec3.ZERO
+            val shift = (pose.offset - centre).length
+            return listOf(
+                "Die Steinachse (Tafel bis Kalette) liegt entlang der ${axisNames[main]} des Rohsteins" +
+                    (if (tilt >= ESTIMATE_TILT) ", um ${one(tilt)}° geneigt." else "."),
+                if (shift < ESTIMATE_SHIFT) {
+                    "Die Rondiste liegt etwa mittig im Rohstein."
+                } else {
+                    "Die Mitte der Rondiste liegt ${two(shift)} mm neben der Mitte des Rohsteins."
+                },
+            )
+        }
         return listOf(
             "Steinachse (zur Krone) im Modell des Rohsteins: (${two(axis.x)}; ${two(axis.y)}; ${two(axis.z)}).",
             "Mitte der Rondiste im Modell: (${two(pose.offset.x)}; ${two(pose.offset.y)}; ${two(pose.offset.z)}) mm.",
@@ -347,6 +385,7 @@ object CutOptimizer {
             )
             addAll(placement)
             add("Sicherheitsabstand zum Rohstein ${two(settings.safetyMargin)} mm.")
+            add(DISCLAIMER)
         }.joinToString("\n") { "// $it" }
     }
 

@@ -32,9 +32,13 @@ for patch in "$repo_root"/ide/patches/*.patch; do
   [[ -e "$patch" ]] || continue
   if git -C "$community" apply --reverse --check "$patch" 2>/dev/null; then
     echo "    already applied: $(basename "$patch")"
-  else
+  elif git -C "$community" apply --check "$patch" 2>/dev/null; then
     git -C "$community" apply "$patch"
     echo "    applied: $(basename "$patch")"
+  else
+    echo "Patch $(basename "$patch") does not apply. If an older version of it is applied, reset the files it" >&2
+    echo "changes with 'git -C $community checkout -- <file>' and run this script again." >&2
+    exit 1
   fi
 done
 
@@ -43,10 +47,8 @@ target="$community/greengemcut"
 rm -rf "$target"
 mkdir -p "$target"
 cp -r "$repo_root/ide/product/." "$target/"
-cp "$repo_root/LICENSE" "$target/LICENSE"
-cp "$repo_root/NOTICE" "$target/NOTICE"
-mkdir -p "$target/licenses"
-cp "$repo_root/licenses/"* "$target/licenses/"
+# The license files (LICENSE, NOTICE, licenses/) come with the plugin built by Gradle (task legalFiles);
+# GreenGemCutProperties.copyAdditionalFiles copies them from there into license/ of the IDE.
 
 echo "==> Registering the GreenGemCut modules"
 python3 - "$community/.idea/modules.xml" <<'PY'

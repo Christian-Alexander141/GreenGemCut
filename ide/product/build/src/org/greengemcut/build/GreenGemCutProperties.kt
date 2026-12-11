@@ -20,6 +20,7 @@ import org.jetbrains.intellij.build.productLayout.productModules
 import org.jetbrains.intellij.build.windowsCustomizer
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 
 /**
  * The GreenGemCut IDE: the IntelliJ Platform without Java support, with a small set of general plugins
@@ -81,28 +82,33 @@ class GreenGemCutProperties(private val communityHome: Path) : ProductProperties
    * The GreenGemCut plugin is built with Gradle outside of this source tree; its unpacked distribution
    * directory (with the jar files in `lib`) is passed in with `-Dgreengemcut.plugin.dir=...`.
    */
-  override fun getAdditionalPluginPaths(context: BuildContext): List<Path> {
+  override fun getAdditionalPluginPaths(context: BuildContext): List<Path> = listOf(greenGemCutPluginDir())
+
+  private fun greenGemCutPluginDir(): Path {
     val pluginDir = System.getProperty(PLUGIN_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let(Path::of)
       ?: error("Please pass the unpacked GreenGemCut plugin with -D$PLUGIN_DIR_PROPERTY=<dir> (see ide/scripts/build.sh)")
     check(Files.isDirectory(pluginDir.resolve("lib"))) { "No 'lib' directory in GreenGemCut plugin dir $pluginDir" }
-    return listOf(pluginDir)
+    return pluginDir
   }
 
+  /**
+   * License files in `license/`: those of the platform, and those of GreenGemCut that the Gradle build packs
+   * into the plugin (task `legalFiles`): LICENSE, NOTICE, the LGPL text and the source code of trove4j.
+   */
   override fun copyAdditionalFiles(targetDir: Path, context: BuildContext) {
     val licenseTargetDir = targetDir.resolve("license")
     copyFileToDir(context.paths.communityHomeDir.resolve("LICENSE.txt"), licenseTargetDir)
     copyFileToDir(context.paths.communityHomeDir.resolve("NOTICE.txt"), licenseTargetDir)
-    val greenGemCutLicense = productHome.resolve("LICENSE")
-    if (Files.exists(greenGemCutLicense)) {
-      Files.copy(greenGemCutLicense, licenseTargetDir.resolve("GreenGemCut-LICENSE.txt"))
-    }
-    val greenGemCutNotice = productHome.resolve("NOTICE")
-    if (Files.exists(greenGemCutNotice)) {
-      Files.copy(greenGemCutNotice, licenseTargetDir.resolve("GreenGemCut-NOTICE.txt"))
-    }
-    val lgpl = productHome.resolve("licenses/LGPL-2.1.txt")
-    if (Files.exists(lgpl)) {
-      Files.copy(lgpl, licenseTargetDir.resolve("GreenGemCut-LGPL-2.1.txt"))
+    val pluginDir = greenGemCutPluginDir()
+    val licenses = pluginDir.resolve("licenses")
+    check(Files.isDirectory(licenses)) { "No 'licenses' directory in GreenGemCut plugin dir $pluginDir (Gradle task legalFiles)" }
+    val files = listOf(pluginDir.resolve("LICENSE"), pluginDir.resolve("NOTICE")) +
+      Files.list(licenses).use { stream -> stream.filter(Files::isRegularFile).sorted().toList() }
+    for (file in files) {
+      check(Files.isRegularFile(file)) { "License file $file is missing in the GreenGemCut plugin (Gradle task legalFiles)" }
+      val name = file.fileName.toString()
+      val targetName = "GreenGemCut-" + if ('.' in name) name else "$name.txt"
+      Files.copy(file, licenseTargetDir.resolve(targetName), StandardCopyOption.REPLACE_EXISTING)
     }
   }
 

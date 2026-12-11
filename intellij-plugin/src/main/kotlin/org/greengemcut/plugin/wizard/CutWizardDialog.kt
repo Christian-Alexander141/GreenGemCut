@@ -6,6 +6,7 @@ import com.intellij.ide.wizard.AbstractWizard
 import com.intellij.ide.wizard.CommitStepException
 import com.intellij.ide.wizard.StepAdapter
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptor
 import com.intellij.openapi.progress.EmptyProgressIndicator
@@ -19,7 +20,9 @@ import com.intellij.openapi.util.ThrowableComputable
 import com.intellij.openapi.util.text.HtmlChunk
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.SimpleListCellRenderer
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBRadioButton
@@ -57,18 +60,20 @@ import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.io.IOException
+import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CancellationException
-import javax.imageio.ImageIO
 import javax.swing.AbstractButton
 import javax.swing.BorderFactory
 import javax.swing.BoxLayout
 import javax.swing.ButtonGroup
 import javax.swing.DefaultListModel
+import javax.swing.ImageIcon
 import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JPanel
+import javax.swing.event.DocumentEvent
 import kotlin.io.path.extension
 import kotlin.io.path.name
 
@@ -81,11 +86,12 @@ internal class CutWizardDialog(
     private val project: Project,
     initial: WizardAnswers,
 ) : AbstractWizard<StepAdapter>(message("wizard.title"), project) {
+    private val phoneConnection = PhoneConnection()
     private val captureStep = CaptureStep(initial)
     private val sheetStep = SheetStep(project)
-    private val photosStep = PhotosStep(project, initial)
+    private val photosStep = PhotosStep(project, initial, phoneConnection)
     private val roughStep = RoughStep(project, initial)
-    private val scanStep = ScanStep(project, photosStep) { path -> roughStep.setModel(path) }
+    private val scanStep = ScanStep(project, photosStep) { path, name -> roughStep.setModel(path, name) }
     private val cutStep = CutStep(initial)
     private val resultStep = ResultStep()
     private var plan: CutPlan? = null
@@ -115,6 +121,20 @@ internal class CutWizardDialog(
         return super.getPreviousStep(index)
     }
 
+    /**
+     * The phone receiver only runs while the photo page is shown. Not in [getNextStep]: the platform also calls it
+     * for [isLastStep], before the page is committed, so a failed "Next" would end the receiving.
+     */
+    override fun updateStep() {
+        if (currentStepObject !== photosStep) photosStep.stopReceiver()
+        super.updateStep()
+    }
+
+    override fun dispose() {
+        phoneConnection.dispose()
+        super.dispose()
+    }
+
     override fun getHelpID(): String? = null
 
     override fun doNextAction() {
@@ -138,8 +158,8 @@ internal class CutWizardDialog(
         firstStep: Boolean,
     ) {
         super.updateButtons(lastStep, canGoNext, firstStep)
-        // Die Plattform setzt englische Texte und deren Tastenkürzel (N, F, P);
-        // ein Kürzel, das im deutschen Text fehlt, erscheint sonst als „Weiter(N)“.
+        // The platform sets English texts with their mnemonics (N, F, P); a mnemonic missing from the
+        // German text would show as "Weiter(N)".
         label(nextButton, message(if (lastStep) "wizard.create" else "wizard.next"))
         label(previousButton, message("wizard.back"))
         label(cancelButton, message("wizard.cancel"))
@@ -383,8 +403,12 @@ private class RoughStep(
 
     private val roughFile: String? get() = (roughBox.selectedItem as String).takeIf { it != ESTIMATE }
 
-    /** Selects the model [path] (project-relative, e.g. from the photo scan) and fills the measurements from it. */
-    fun setModel(path: String) {
+    /** Selects the model [path] (project-relative, from the photo scan), fills the measurements from it and takes over the stone's [name]. */
+    fun setModel(
+        path: String,
+        name: String,
+    ) {
+        nameField.text = name
         roughBox.removeAllItems()
         roughBox.addItem(ESTIMATE)
         CutWizard.roughFiles(project).forEach { roughBox.addItem(it) }
@@ -676,35 +700,78 @@ private class SheetStep(
 private class PhotosStep(
     private val project: Project,
     initial: WizardAnswers,
+    private val phoneConnection: PhoneConnection,
 ) : StepAdapter() {
-    private val nameField = JBTextField(initial.stoneName)
+    private val nameField = JBTextField(initial.stoneName.ifBlank { project.name })
     private val folderLabel = JBLabel()
     private val listModel = DefaultListModel<String>()
     private val counterLabel = JBLabel()
     private val needHint = hint()
-    private val checks = HashMap<Path, PhotoCheckResult>()
-    private var loaded = false
+    private val errorLabel = hint()
+
+    /** The checked photos of [folder], in the order of [listModel]; only used on the EDT. */
+    private val checks = LinkedHashMap<Path, PhotoCheckResult>()
+
+    /** Counts the check runs; a background run stops as soon as a newer one has started. */
+    @Volatile
+    private var run = 0
+    private var shown = false
     private val component: JComponent
+
+    // The "From the phone" area (ADR 0016)
+    private val connectButton = JButton(message("wizard.capture.phone.connect"))
+    private val disconnectButton = JButton(message("wizard.capture.phone.disconnect"))
+    private val qrLabel = JBLabel()
+    private val addressLabel = JBLabel()
+    private val addressBox = ComboBox<URI>()
+    private val noNetworkLabel = hint()
 
     val stoneName: String get() = nameField.text.trim().ifEmpty { "stein" }
 
-    /** `rohsteine/<name>/` in the project folder, where the photos go. */
+    /** `rohsteine/<name>/` in the project folder, where the photos go; null without a project folder on disk. */
     val folder: Path?
         get() =
             project
                 .guessProjectDir()
-                ?.toNioPath()
+                ?.let { it.fileSystem.getNioPath(it) }
                 ?.resolve("rohsteine")
                 ?.resolve(RoughFiles.fileName(stoneName))
 
     init {
         val chooseButton = JButton(message("wizard.capture.photos.choose"))
         chooseButton.addActionListener { choosePhotos() }
-        nameField.addActionListener { updateFolderLabel() }
-        // Platz für den Handy-Empfang (kommt mit der Handy-Anbindung auf diese Seite)
+        nameField.document.addDocumentListener(
+            object : DocumentAdapter() {
+                override fun textChanged(event: DocumentEvent) = folderChanged()
+            },
+        )
+        connectButton.addActionListener { connectPhone() }
+        disconnectButton.addActionListener { stopReceiver() }
+        disconnectButton.isVisible = false
+        qrLabel.isVisible = false
+        addressLabel.isVisible = false
+        addressBox.isVisible = false
+        noNetworkLabel.isVisible = false
+        addressBox.addActionListener { showAddress(addressBox.selectedItem as URI?) }
         val phonePanel =
-            JPanel(BorderLayout()).apply {
+            JPanel().apply {
+                layout = BoxLayout(this, BoxLayout.Y_AXIS)
                 border = BorderFactory.createTitledBorder(message("wizard.capture.photos.phone"))
+                add(
+                    JPanel(FlowLayout(FlowLayout.LEFT, 8, 0)).apply {
+                        add(connectButton)
+                        add(disconnectButton)
+                        add(addressBox)
+                    },
+                )
+                add(
+                    JPanel(BorderLayout(JBUI.scale(8), 0)).apply {
+                        add(qrLabel, BorderLayout.WEST)
+                        add(JBLabel(wrapped(message("wizard.capture.phone.hint"))), BorderLayout.CENTER)
+                    },
+                )
+                add(addressLabel)
+                add(noNetworkLabel)
             }
         val form =
             FormBuilder
@@ -712,6 +779,7 @@ private class PhotosStep(
                 .addLabeledComponent(message("wizard.capture.photos.name"), nameField)
                 .addLabeledComponent(message("wizard.capture.photos.folder"), folderLabel)
                 .addComponent(chooseButton)
+                .addComponent(errorLabel)
                 .addComponent(counterLabel)
                 .addComponent(needHint)
                 .addComponent(JBScrollPane(JBList(listModel)))
@@ -720,10 +788,71 @@ private class PhotosStep(
                 .panel
         component = page(message("wizard.capture.photos.title"), form)
         updateFolderLabel()
+        updateCounter()
     }
 
     private fun updateFolderLabel() {
-        folderLabel.text = message("wizard.capture.photos.folder", folder?.toString() ?: "–")
+        folderLabel.text = folder?.toString() ?: "–"
+    }
+
+    /** A new stone name means a new folder: show it and, once the page was shown, check the photos in it. */
+    private fun folderChanged() {
+        updateFolderLabel()
+        if (shown) checkAll()
+    }
+
+    /** Starts the phone receiver and shows the QR code and the address. */
+    private fun connectPhone() {
+        val target = folder ?: return
+        // The receiver calls back on its own threads, which carry no modality: without the wizard's modality the
+        // photos would only show after the wizard is closed.
+        val modality = ModalityState.stateForComponent(component)
+        val receiver =
+            try {
+                phoneConnection.start(target) { photo ->
+                    ApplicationManager.getApplication().invokeLater({ addPhoto(photo.file, photo.check) }, modality)
+                }
+            } catch (error: IOException) {
+                errorLabel.text = message("wizard.capture.phone.failed", error.message ?: "")
+                return
+            }
+        errorLabel.text = ""
+        // The receiver writes into the folder of this name until it stops.
+        nameField.isEnabled = false
+        connectButton.isVisible = false
+        disconnectButton.isVisible = true
+        val addresses = receiver.addresses
+        if (addresses.isEmpty()) {
+            noNetworkLabel.text = message("wizard.capture.phone.noNetwork")
+            noNetworkLabel.isVisible = true
+            return
+        }
+        addressBox.removeAllItems()
+        addresses.forEach { addressBox.addItem(it) }
+        addressBox.isVisible = addresses.size > 1
+        showAddress(addresses.first())
+    }
+
+    private fun showAddress(address: URI?) {
+        val receiver = phoneConnection.current ?: return
+        if (address == null) return
+        qrLabel.icon = ImageIcon(receiver.qrCode(address, 220))
+        qrLabel.isVisible = true
+        addressLabel.text =
+            "<html><body style='font-size: ${JBUI.scale(16)}px'><b>${HtmlChunk.text(address.toString())}</b></body></html>"
+        addressLabel.isVisible = true
+    }
+
+    /** Stops the phone receiver (page left, wizard closed or "Handy trennen"). */
+    fun stopReceiver() {
+        phoneConnection.stop()
+        nameField.isEnabled = true
+        connectButton.isVisible = true
+        disconnectButton.isVisible = false
+        qrLabel.isVisible = false
+        addressLabel.isVisible = false
+        addressBox.isVisible = false
+        noNetworkLabel.isVisible = false
     }
 
     /** Copies the chosen photos into the folder and checks every photo in the folder. */
@@ -735,42 +864,57 @@ private class PhotosStep(
                 .withFileFilter { file -> file.extension?.lowercase() in PHOTO_EXTENSIONS }
         val chosen = FileChooser.chooseFiles(descriptor, project, null)
         if (chosen.isEmpty()) return
-        Files.createDirectories(target)
-        for (file in chosen) {
-            val dest = target.resolve(file.name)
-            if (!Files.exists(dest)) Files.copy(file.toNioPath(), dest)
+        try {
+            Files.createDirectories(target)
+            for (file in chosen) {
+                val dest = target.resolve(file.name)
+                if (!Files.exists(dest)) Files.copy(file.toNioPath(), dest)
+            }
+            errorLabel.text = ""
+        } catch (error: IOException) {
+            errorLabel.text = message("wizard.capture.photos.copyFailed", error.message ?: "")
         }
         LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target)?.refresh(false, true)
         checkAll()
     }
 
-    /** Adopts the photos already in the folder (when the page opens) and checks them in the background. */
+    /** Checks every photo in the folder in the background, the ones already there included. */
     private fun checkAll() {
-        val target = folder ?: return
-        listModel.clear()
+        val current = ++run
         checks.clear()
+        listModel.clear()
         updateCounter()
+        val target = folder ?: return
         val files =
-            Files
-                .list(target)
-                .use { stream -> stream.filter { it.extension.lowercase() in PHOTO_EXTENSIONS }.sorted().toList() }
+            try {
+                Files
+                    .list(target)
+                    .use { stream -> stream.filter { it.extension.lowercase() in PHOTO_EXTENSIONS }.sorted().toList() }
+            } catch (_: IOException) {
+                // No folder yet: a new stone without photos.
+                emptyList()
+            }
         if (files.isEmpty()) return
+        val modality = ModalityState.stateForComponent(component)
         ApplicationManager.getApplication().executeOnPooledThread {
             for (file in files) {
-                val check =
-                    try {
-                        PhotoCheck.check(ImageIO.read(file.toFile()))
-                    } catch (error: Exception) {
-                        PhotoCheckResult(false, 0, error.message ?: "")
-                    }
-                checks[file] = check
-                val mark = if (check.usable) "✓" else "✗"
-                ApplicationManager.getApplication().invokeLater {
-                    listModel.addElement("$mark ${file.fileName} – ${check.message}")
-                    updateCounter()
-                }
+                if (run != current) return@executeOnPooledThread
+                val check = PhotoCheck.check(file)
+                ApplicationManager.getApplication().invokeLater({ if (run == current) addPhoto(file, check) }, modality)
             }
         }
+    }
+
+    /** Adds one checked photo to the list and the counter; on the EDT. A photo of another folder (an older name) is dropped. */
+    private fun addPhoto(
+        file: Path,
+        check: PhotoCheckResult,
+    ) {
+        if (file.parent != folder) return
+        val mark = if (check.usable) "✓" else "✗"
+        val line = "$mark ${file.fileName} – ${check.message}"
+        if (checks.put(file, check) == null) listModel.addElement(line) else listModel.set(checks.keys.indexOf(file), line)
+        updateCounter()
     }
 
     private fun updateCounter() {
@@ -784,13 +928,14 @@ private class PhotosStep(
         if (usable < MIN_USABLE_PHOTOS) throw CommitStepException(message("wizard.capture.photos.need", MIN_USABLE_PHOTOS - usable))
     }
 
-    override fun getComponent(): JComponent {
-        if (!loaded) {
-            loaded = true
-            checkAll()
-        }
-        return component
+    /** The photos are checked when the page is first shown, not when the wizard is built (that also happens without photos). */
+    override fun _init() {
+        if (shown) return
+        shown = true
+        checkAll()
     }
+
+    override fun getComponent(): JComponent = component
 
     override fun getPreferredFocusedComponent(): JComponent = nameField
 
@@ -806,25 +951,19 @@ private class PhotosStep(
 private class ScanStep(
     private val project: Project,
     private val photosStep: PhotosStep,
-    private val onScanned: (String) -> Unit,
+    private val onScanned: (path: String, name: String) -> Unit,
 ) : StepAdapter() {
     private val settingsPanel = ScanSettingsPanel(ScanSheet.CHECK_LINE_LENGTH, null, ScanSettings.DEFAULT_WAX_LIMIT)
     private val calculateButton = JButton(message("wizard.capture.scan.button"))
     private val errorLabel = hint()
     private val resultLabel = JBLabel()
     private val controlsLink =
-        JButton(message("wizard.capture.scan.controls")).apply {
-            isBorderPainted = false
-            isContentAreaFilled = false
-            isFocusPainted = false
-            foreground = Color.BLUE
-        }
+        ActionLink(message("wizard.capture.scan.controls")) { outcome?.let { RevealFileAction.openDirectory(it.controlFolder) } }
     private val component: JComponent
     private var outcome: RoughScanResult? = null
 
     init {
         calculateButton.addActionListener { calculate() }
-        controlsLink.addActionListener { outcome?.let { RevealFileAction.openDirectory(it.controlFolder) } }
         controlsLink.isVisible = false
         val form =
             FormBuilder
@@ -877,11 +1016,12 @@ private class ScanStep(
                 )
             outcome = scanned
             showResult(scanned)
-            val base = project.guessProjectDir()!!
-            val virtual = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(scanned.roughFile)!!
-            onScanned(VfsUtilCore.getRelativePath(virtual, base) ?: virtual.name)
+            val base = project.guessProjectDir()
+            val virtual = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(scanned.roughFile)
+            val relative = if (base != null && virtual != null) VfsUtilCore.getRelativePath(virtual, base) else null
+            onScanned(relative ?: scanned.roughFile.toString(), photosStep.stoneName)
         } catch (_: ProcessCanceledException) {
-            // Abgebrochen: auf der Seite bleiben, zurück zu „Fotos“ ist über „Zurück“ möglich.
+            // Cancelled: stay on the page; "Back" leads to the photos.
         } catch (error: Exception) {
             errorLabel.text = message("wizard.capture.scan.failed", error.message ?: "")
         }
@@ -899,7 +1039,10 @@ private class ScanStep(
     }
 
     override fun _commit(finishChosen: Boolean) {
-        if (outcome == null) throw CommitStepException(message("wizard.capture.scan.needed"))
+        // A model of another stone (the name on the photo page changed since) does not count.
+        val scanned = outcome
+        val current = scanned != null && scanned.roughFile.parent == photosStep.folder
+        if (!current) throw CommitStepException(message("wizard.capture.scan.needed"))
     }
 
     override fun getComponent(): JComponent = component

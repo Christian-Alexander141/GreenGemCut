@@ -96,6 +96,7 @@ Aus 20–40 Handyfotos des Rohsteins auf dem Scanbogen macht GreenGemCut ein 3D-
 - *Tools › Rohstein › Scanbogen drucken …* – Bogen in Originalgröße (100 %) drucken und die 150-mm-Linie nachmessen.
 - *Tools › Rohstein › Rohstein aus Fotos …* – Fotoordner wählen, Name und gemessene Linie angeben, **Berechnen**.
 - *Tools › Rohstein › Schliff für Rohstein vorschlagen …* – Rohstein wählen, Material und Schliffe auswählen, **Suchen**; den empfohlenen Schliff speichern und öffnen.
+- **Direkt vom Handy:** Im Schliff-Assistenten auf der Seite **Fotos** auf **Handy verbinden** klicken – QR-Code mit dem Handy scannen oder die angezeigte Adresse im Handy-Browser eingeben (gleiches WLAN). Die Fotos landen sofort im Stein-Ordner und werden geprüft, ohne USB-Kabel oder Cloud.
 
 **Noch nicht mit echten Steinen geprüft:** Miss Maße und Lage am Dop vor dem Schleifen immer selbst nach.
 

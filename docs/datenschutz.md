@@ -20,6 +20,8 @@ Die IDE beruht auf der IntelliJ Platform von JetBrains. Die Plattform fragt von 
 
 **Die HTML-Exporte laden nichts aus dem Internet.** Der 3D-Viewer steckt vollständig in der Datei. Eine Sicherheitsregel in der Datei verbietet dem Browser, etwas nachzuladen ([ADR 0012](adr/0012-html-export-ohne-fremdabrufe.md)). Du kannst sie also weitergeben oder auf eine Website stellen, ohne dass Dritte von den Besuchern erfahren.
 
+**Empfang von Fotos im Heimnetz (Schliff-Assistent):** Klickst du auf der Seite „Fotos“ im Assistenten auf **Handy verbinden**, öffnet die IDE kurzzeitig einen lokalen Server in deinem WLAN ([ADR 0016](adr/0016-fotos-vom-handy-ueber-das-heimnetz.md)). Darüber werden nur die Fotos vom Handy auf deinen Rechner übertragen – **nichts wird ins Internet gesendet**. Die Seite ist durch eine zufällige Adresse geschützt (ohne sie gibt es nur eine Fehlerseite), es werden nur Bilder (JPEG/PNG, max. 30 MB) angenommen, und der Empfang endet, sobald du die Seite verlässt oder den Assistenten schließt.
+
 ## 2. Fehler melden
 
 - **Fehler in GreenGemCut:** Der Fehlerdialog der IDE bietet „Auf GitHub melden“ an.

@@ -68,7 +68,9 @@ Für jedes Foto gilt:
 - **Nicht zoomen**, immer dieselbe Kamera des Handys verwenden. Kein Porträtmodus, keine Filter.
 - Hoch- und Querformat nicht mischen.
 
-**Fotos übertragen:** Lege für jeden Stein einen eigenen Ordner an, zum Beispiel `rohsteine/turmalin-01/` im Schliffprojekt. Kopiere die Fotos per USB-Kabel oder Cloud-Ordner dorthin. GreenGemCut liest **JPEG und PNG**. iPhones speichern standardmäßig im Format HEIC. Stelle dort vorher *Einstellungen › Kamera › Formate › Maximale Kompatibilität* ein.
+**Fotos übertragen – am einfachsten direkt vom Handy:** Im Schliff-Assistenten auf der Seite **Fotos** auf **Handy verbinden** klicken. Der Assistent zeigt einen **QR-Code** und darunter die **Adresse** an. Scanne den QR-Code mit dem Handy oder tippe die Adresse im Browser des Handys ein. Handy und Rechner müssen im **gleichen WLAN** sein (Windows fragt beim ersten Mal nach der Firewall: „Private Netzwerke“ erlauben). Jedes Foto landet sofort im Stein-Ordner (`rohsteine/<name>/`) und wird geprüft; der Empfang endet, wenn du die Seite verlässt oder den Assistenten schließt. Nichts wird ins Internet übertragen ([Datenschutz](datenschutz.md), [ADR 0016](adr/0016-fotos-vom-handy-ueber-das-heimnetz.md)).
+
+**Alternativ wie bisher:** Lege für jeden Stein einen eigenen Ordner an, zum Beispiel `rohsteine/turmalin-01/` im Schliffprojekt. Kopiere die Fotos per USB-Kabel oder Cloud-Ordner dorthin. GreenGemCut liest **JPEG und PNG**. iPhones speichern standardmäßig im Format HEIC. Stelle dort vorher *Einstellungen › Kamera › Formate › Maximale Kompatibilität* ein.
 
 ## 4. Rohstein berechnen
 

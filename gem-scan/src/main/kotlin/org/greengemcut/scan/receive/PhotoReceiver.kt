@@ -23,7 +23,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.logging.Level
 import java.util.logging.Logger
-import javax.imageio.ImageIO
 
 /** A photo that arrived from the phone and was saved in the folder. */
 data class ReceivedPhoto(
@@ -44,7 +43,8 @@ class PhotoReceiver private constructor(
     private val executor: ExecutorService,
     private val listener: (ReceivedPhoto) -> Unit,
 ) : AutoCloseable {
-    internal val port: Int get() = server.address.port
+    /** The port the server listens on. */
+    val port: Int get() = server.address.port
 
     /** One address per usable network address of this computer, best first, e.g. `http://192.168.1.20:48213/<token>/`. */
     val addresses: List<URI> = localAddresses().map { URI("http://${it.hostAddress}:$port/$token/") }
@@ -167,7 +167,7 @@ class PhotoReceiver private constructor(
                 }
                 folder.resolve(name)
             }
-        val check = check(file)
+        val check = PhotoCheck.check(file)
         try {
             listener(ReceivedPhoto(file, check))
         } catch (e: Exception) {
@@ -180,17 +180,6 @@ class PhotoReceiver private constructor(
         exchange.responseHeaders.add("Content-Type", "application/json; charset=utf-8")
         exchange.sendResponseHeaders(200, bytes.size.toLong())
         exchange.responseBody.use { it.write(bytes) }
-    }
-
-    private fun check(file: Path): PhotoCheckResult {
-        val image =
-            try {
-                ImageIO.read(file.toFile())
-            } catch (e: Exception) {
-                null
-            }
-        if (image == null) return PhotoCheckResult(false, 0, "Bild kann nicht gelesen werden.")
-        return PhotoCheck.check(image)
     }
 
     private fun notFound(exchange: HttpExchange) {

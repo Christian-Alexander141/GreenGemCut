@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  * A scene as in the photo instructions, for tests: the scan sheet on a bright table, a stand in the middle, a dop
  * standing on it, wax at its end and an ellipsoid as rough stone. Rendered by ray casting with a known camera.
  */
-internal class SyntheticScene(
+class SyntheticScene(
     /** Semi-axes of the stone before turning it about z by [stoneTurn] degrees. */
     val semiAxes: Vec3 = Vec3(6.0, 4.5, 4.0),
     val stoneTurn: Double = 20.0,

@@ -27,9 +27,7 @@ internal class ScanPhotosDialog(
             text = folder?.toString() ?: ""
         }
     private val nameField = JBTextField(folder?.fileName?.toString() ?: "")
-    private val lineField = JBTextField(RoughFiles.format(ScanSheet.CHECK_LINE_LENGTH, 1))
-    private val dopField = JBTextField()
-    private val waxField = JBTextField(RoughFiles.format(ScanSettings.DEFAULT_WAX_LIMIT, 1))
+    private val settingsPanel = ScanSettingsPanel(ScanSheet.CHECK_LINE_LENGTH, null, ScanSettings.DEFAULT_WAX_LIMIT)
 
     init {
         title = message("scan.dialog.title")
@@ -43,9 +41,9 @@ internal class ScanPhotosDialog(
         get() =
             ScanSettings(
                 name = nameField.text.trim().ifEmpty { folder.fileName?.toString() ?: "Rohstein" },
-                checkLineLength = RoughFiles.number(lineField.text) ?: ScanSheet.CHECK_LINE_LENGTH,
-                dopDiameter = RoughFiles.number(dopField.text),
-                waxLimit = RoughFiles.number(waxField.text) ?: ScanSettings.DEFAULT_WAX_LIMIT,
+                checkLineLength = settingsPanel.checkLineLength ?: ScanSheet.CHECK_LINE_LENGTH,
+                dopDiameter = settingsPanel.dopDiameter,
+                waxLimit = settingsPanel.waxLimit ?: ScanSettings.DEFAULT_WAX_LIMIT,
             )
 
     override fun createCenterPanel(): JComponent =
@@ -55,12 +53,7 @@ internal class ScanPhotosDialog(
             .addTooltip(message("scan.dialog.folder.hint"))
             .addLabeledComponent(message("scan.dialog.name"), nameField)
             .addSeparator()
-            .addLabeledComponent(message("scan.dialog.line"), lineField)
-            .addTooltip(message("scan.dialog.line.hint"))
-            .addLabeledComponent(message("scan.dialog.dop"), dopField)
-            .addTooltip(message("scan.dialog.dop.hint"))
-            .addLabeledComponent(message("scan.dialog.wax"), waxField)
-            .addTooltip(message("scan.dialog.wax.hint"))
+            .addComponent(settingsPanel.component)
             .addComponent(
                 JBLabel(message("scan.dialog.instructions")).apply {
                     componentStyle = UIUtil.ComponentStyle.SMALL
@@ -78,16 +71,7 @@ internal class ScanPhotosDialog(
         ) {
             problems += ValidationInfo(message("scan.dialog.folder.missing"), folderField)
         }
-        val line = RoughFiles.number(lineField.text)
-        if (line == null || line !in 75.0..225.0) problems += ValidationInfo(message("scan.dialog.line.invalid"), lineField)
-        if (dopField.text.isNotBlank() && (RoughFiles.number(dopField.text) ?: -1.0) !in 0.5..30.0) {
-            problems += ValidationInfo(message("scan.dialog.dop.invalid"), dopField)
-        }
-        if ((RoughFiles.number(waxField.text) ?: -1.0) !in
-            0.0..20.0
-        ) {
-            problems += ValidationInfo(message("scan.dialog.wax.invalid"), waxField)
-        }
+        problems += settingsPanel.problems()
         return problems
     }
 }

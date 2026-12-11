@@ -12,7 +12,6 @@ import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.fileChooser.FileChooserFactory
 import com.intellij.openapi.fileChooser.FileSaverDescriptor
-import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.DumbAwareAction
@@ -26,12 +25,8 @@ import org.greengemcut.optimizer.OptimizerProgress
 import org.greengemcut.optimizer.OptimizerResult
 import org.greengemcut.optimizer.OptimizerSettings
 import org.greengemcut.plugin.GreenGemCutBundle.message
-import org.greengemcut.rough.RoughFile
 import org.greengemcut.rough.RoughStone
-import org.greengemcut.scan.PhotoScan
-import org.greengemcut.scan.PhotoSource
 import org.greengemcut.scan.ScanException
-import org.greengemcut.scan.ScanProgress
 import org.greengemcut.scan.ScanResult
 import org.greengemcut.scan.ScanSettings
 import org.greengemcut.scan.ScanSheet
@@ -42,13 +37,7 @@ import kotlin.io.path.name
 
 private const val NOTIFICATIONS = "GreenGemCut"
 
-/** The core modules stop with [java.util.concurrent.CancellationException]; IntelliJ expects its own exception. */
-private inline fun <T> cancellable(block: () -> T): T =
-    try {
-        block()
-    } catch (_: java.util.concurrent.CancellationException) {
-        throw ProcessCanceledException()
-    }
+private inline fun <T> cancellable(block: () -> T): T = RoughScanning.cancellable(block)
 
 private fun notify(
     project: Project,
@@ -176,35 +165,10 @@ private class ScanTask(
     private var controlFolder: Path? = null
 
     override fun run(indicator: ProgressIndicator) {
-        indicator.isIndeterminate = false
-        val photos = PhotoSource.folder(folder)
-        val scan =
-            cancellable {
-                PhotoScan.scan(
-                    photos,
-                    settings,
-                    ScanProgress { fraction, text ->
-                        indicator.fraction = 0.9 * fraction
-                        indicator.text2 = text
-                    },
-                ) { indicator.isCanceled }
-            }
-        val file = folder.resolve("${RoughFiles.fileName(settings.name)}.${RoughFile.EXTENSION}")
-        Files.writeString(file, RoughFile.write(scan.stone))
-        // Check images: the outlines and the model drawn on the photos
-        val control = folder.resolve("kontrolle")
-        indicator.text2 = message("scan.task.control")
-        photos.forEachIndexed { n, photo ->
-            indicator.checkCanceled()
-            indicator.fraction = 0.9 + 0.1 * n / photos.size
-            scan.controlImage(photo.name, photo.load())?.let { image ->
-                PhotoScan.writePng(image, control.resolve(photo.name.substringBeforeLast('.') + "-kontrolle.png"))
-            }
-        }
-        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(folder)?.refresh(false, true)
-        result = scan
-        roughFile = file
-        controlFolder = control
+        val outcome = RoughScanning.scan(folder, settings, indicator)
+        result = outcome.result
+        roughFile = outcome.roughFile
+        controlFolder = outcome.controlFolder
     }
 
     override fun onSuccess() {

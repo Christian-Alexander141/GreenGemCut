@@ -22,6 +22,7 @@ import java.util.EventListener
 class CutWizardState : SimplePersistentStateComponent<CutWizardState.Data>(Data()) {
     class Data : BaseState() {
         var stoneName by string()
+        var captureMethod by string()
         var material by string()
         var variety by string()
         var colorHue by string()
@@ -59,6 +60,10 @@ class CutWizardState : SimplePersistentStateComponent<CutWizardState.Data>(Data(
         get() =
             WizardAnswers(
                 stoneName = state.stoneName.orEmpty(),
+                captureMethod =
+                    state.captureMethod?.let { name ->
+                        CaptureMethod.entries.firstOrNull { it.name == name }
+                    } ?: CaptureMethod.MEASUREMENTS,
                 materialId = state.material ?: WizardAnswers.DEFAULT_MATERIAL,
                 varietyId = state.variety.orEmpty(),
                 colorHue = state.colorHue.orEmpty(),
@@ -79,6 +84,7 @@ class CutWizardState : SimplePersistentStateComponent<CutWizardState.Data>(Data(
             )
         set(value) {
             state.stoneName = value.stoneName
+            state.captureMethod = value.captureMethod.name
             state.material = value.materialId
             state.variety = value.varietyId
             state.colorHue = value.colorHue

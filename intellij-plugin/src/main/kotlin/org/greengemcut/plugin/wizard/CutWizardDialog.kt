@@ -1,18 +1,29 @@
 package org.greengemcut.plugin.wizard
 
+import com.intellij.ide.BrowserUtil
+import com.intellij.ide.actions.RevealFileAction
 import com.intellij.ide.wizard.AbstractWizard
 import com.intellij.ide.wizard.CommitStepException
 import com.intellij.ide.wizard.StepAdapter
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.fileChooser.FileChooser
+import com.intellij.openapi.fileChooser.FileChooserDescriptor
+import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.ThrowableComputable
 import com.intellij.openapi.util.text.HtmlChunk
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBRadioButton
+import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.ColorIcon
 import com.intellij.util.ui.FormBuilder
@@ -33,18 +44,33 @@ import org.greengemcut.optimizer.CutPlan
 import org.greengemcut.optimizer.OptimizerProgress
 import org.greengemcut.plugin.GreenGemCutBundle.message
 import org.greengemcut.plugin.rough.RoughFiles
+import org.greengemcut.plugin.rough.RoughScanResult
+import org.greengemcut.plugin.rough.RoughScanning
+import org.greengemcut.plugin.rough.ScanSettingsPanel
+import org.greengemcut.scan.PhotoCheck
+import org.greengemcut.scan.PhotoCheckResult
+import org.greengemcut.scan.ScanSettings
+import org.greengemcut.scan.ScanSheet
 import org.greengemcut.viewer.GemView
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.CancellationException
+import javax.imageio.ImageIO
 import javax.swing.AbstractButton
+import javax.swing.BorderFactory
 import javax.swing.BoxLayout
 import javax.swing.ButtonGroup
+import javax.swing.DefaultListModel
+import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JPanel
+import kotlin.io.path.extension
+import kotlin.io.path.name
 
 /**
  * The cut wizard in three pages: the rough stone, the desired cut, and the result of the check. "Next" on the
@@ -55,12 +81,20 @@ internal class CutWizardDialog(
     private val project: Project,
     initial: WizardAnswers,
 ) : AbstractWizard<StepAdapter>(message("wizard.title"), project) {
+    private val captureStep = CaptureStep(initial)
+    private val sheetStep = SheetStep(project)
+    private val photosStep = PhotosStep(project, initial)
     private val roughStep = RoughStep(project, initial)
+    private val scanStep = ScanStep(project, photosStep) { path -> roughStep.setModel(path) }
     private val cutStep = CutStep(initial)
     private val resultStep = ResultStep()
     private var plan: CutPlan? = null
 
     init {
+        addStep(captureStep)
+        addStep(sheetStep)
+        addStep(photosStep)
+        addStep(scanStep)
         addStep(roughStep)
         addStep(cutStep)
         addStep(resultStep)
@@ -68,7 +102,18 @@ internal class CutWizardDialog(
     }
 
     /** The answers on all pages as they are now. */
-    val answers: WizardAnswers get() = cutStep.applyTo(roughStep.answers())
+    val answers: WizardAnswers get() = cutStep.applyTo(roughStep.answers()).copy(captureMethod = captureStep.method)
+
+    /** Without photos the capture pages are skipped. */
+    override fun getNextStep(index: Int): Int {
+        if (mySteps[index] === captureStep && captureStep.method == CaptureMethod.MEASUREMENTS) return mySteps.indexOf(roughStep)
+        return super.getNextStep(index)
+    }
+
+    override fun getPreviousStep(index: Int): Int {
+        if (mySteps[index] === roughStep && captureStep.method == CaptureMethod.MEASUREMENTS) return mySteps.indexOf(captureStep)
+        return super.getPreviousStep(index)
+    }
 
     override fun getHelpID(): String? = null
 
@@ -338,6 +383,14 @@ private class RoughStep(
 
     private val roughFile: String? get() = (roughBox.selectedItem as String).takeIf { it != ESTIMATE }
 
+    /** Selects the model [path] (project-relative, e.g. from the photo scan) and fills the measurements from it. */
+    fun setModel(path: String) {
+        roughBox.removeAllItems()
+        roughBox.addItem(ESTIMATE)
+        CutWizard.roughFiles(project).forEach { roughBox.addItem(it) }
+        roughBox.selectedItem = path
+    }
+
     private fun updateClarityHint() {
         clarityHint.text = (clarityBox.selectedItem as Clarity).hintDe
     }
@@ -358,10 +411,10 @@ private class RoughStep(
                 modelHint.text = error.message ?: ""
                 return
             }
-        stone.grid.occupiedBox()?.let { (low, high) ->
-            lengthField.text = RoughFiles.format(high.x - low.x, 1)
-            widthField.text = RoughFiles.format(high.y - low.y, 1)
-            heightField.text = RoughFiles.format(high.z - low.z, 1)
+        CutWizard.modelMeasurements(stone)?.let { m ->
+            lengthField.text = RoughFiles.format(m.length, 1)
+            widthField.text = RoughFiles.format(m.width, 1)
+            heightField.text = RoughFiles.format(m.height, 1)
         }
         caratsField.text = RoughFiles.format(stone.caratWeight(material), 2)
         modelHint.text = message("wizard.rough.model.file")
@@ -540,4 +593,316 @@ private class ResultStep : StepAdapter() {
     }
 
     override fun getComponent(): JComponent = component
+}
+
+/** Page 0: how the rough stone is captured – with photos on the scan sheet, or only by its measurements. */
+private class CaptureStep(
+    initial: WizardAnswers,
+) : StepAdapter() {
+    private val photos = JBRadioButton(message("wizard.capture.method.photos"))
+    private val measures = JBRadioButton(message("wizard.capture.method.measures"))
+    private val component: JComponent
+
+    val method: CaptureMethod get() = if (photos.isSelected) CaptureMethod.PHOTOS else CaptureMethod.MEASUREMENTS
+
+    init {
+        val group = ButtonGroup()
+        group.add(photos)
+        group.add(measures)
+        if (initial.captureMethod == CaptureMethod.PHOTOS) photos.isSelected = true else measures.isSelected = true
+        val form =
+            FormBuilder
+                .createFormBuilder()
+                .addComponent(photos)
+                .addComponentToRightColumn(hint(message("wizard.capture.method.photos.hint")))
+                .addComponent(measures)
+                .addComponentToRightColumn(hint(message("wizard.capture.method.measures.hint")))
+                .addComponentFillVertically(JPanel(), 0)
+                .panel
+        component = page(message("wizard.capture.title"), form)
+    }
+
+    override fun getComponent(): JComponent = component
+
+    override fun getPreferredFocusedComponent(): JComponent = photos
+}
+
+/** Page 1 (photos): the scan sheet – print it and put the dop on the cross. */
+private class SheetStep(
+    private val project: Project,
+) : StepAdapter() {
+    private val errorLabel = hint()
+    private val component: JComponent
+
+    init {
+        val button = JButton(message("wizard.capture.sheet.save"))
+        button.addActionListener { saveSheet() }
+        val form =
+            FormBuilder
+                .createFormBuilder()
+                .addComponent(JBLabel(wrapped(message("wizard.capture.sheet.text"))))
+                .addComponent(button)
+                .addComponent(errorLabel)
+                .addComponentFillVertically(JPanel(), 0)
+                .panel
+        component = page(message("wizard.capture.sheet.title"), form)
+    }
+
+    /** Writes `rohsteine/scanbogen.pdf` into the project and opens it; write errors show on the page. */
+    private fun saveSheet() {
+        val base = project.guessProjectDir()
+        if (base == null) {
+            errorLabel.text = message("wizard.capture.scan.noFolder")
+            return
+        }
+        val target = base.toNioPath().resolve("rohsteine").resolve("scanbogen.pdf")
+        try {
+            Files.createDirectories(target.parent)
+            Files.write(target, ScanSheet.pdf())
+            val virtual = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target) ?: return
+            BrowserUtil.browse(virtual)
+            errorLabel.text = ""
+        } catch (error: IOException) {
+            errorLabel.text = message("wizard.capture.sheet.failed", error.message ?: "")
+        }
+    }
+
+    override fun getComponent(): JComponent = component
+
+    override fun getPreferredFocusedComponent(): JComponent = component
+}
+
+/** Page 2 (photos): the photos of the stone on the scan sheet, each checked right away with [PhotoCheck]. */
+private class PhotosStep(
+    private val project: Project,
+    initial: WizardAnswers,
+) : StepAdapter() {
+    private val nameField = JBTextField(initial.stoneName)
+    private val folderLabel = JBLabel()
+    private val listModel = DefaultListModel<String>()
+    private val counterLabel = JBLabel()
+    private val needHint = hint()
+    private val checks = HashMap<Path, PhotoCheckResult>()
+    private var loaded = false
+    private val component: JComponent
+
+    val stoneName: String get() = nameField.text.trim().ifEmpty { "stein" }
+
+    /** `rohsteine/<name>/` in the project folder, where the photos go. */
+    val folder: Path?
+        get() =
+            project
+                .guessProjectDir()
+                ?.toNioPath()
+                ?.resolve("rohsteine")
+                ?.resolve(RoughFiles.fileName(stoneName))
+
+    init {
+        val chooseButton = JButton(message("wizard.capture.photos.choose"))
+        chooseButton.addActionListener { choosePhotos() }
+        nameField.addActionListener { updateFolderLabel() }
+        // Platz für den Handy-Empfang (kommt mit der Handy-Anbindung auf diese Seite)
+        val phonePanel =
+            JPanel(BorderLayout()).apply {
+                border = BorderFactory.createTitledBorder(message("wizard.capture.photos.phone"))
+            }
+        val form =
+            FormBuilder
+                .createFormBuilder()
+                .addLabeledComponent(message("wizard.capture.photos.name"), nameField)
+                .addLabeledComponent(message("wizard.capture.photos.folder"), folderLabel)
+                .addComponent(chooseButton)
+                .addComponent(counterLabel)
+                .addComponent(needHint)
+                .addComponent(JBScrollPane(JBList(listModel)))
+                .addComponent(phonePanel)
+                .addComponentFillVertically(JPanel(), 0)
+                .panel
+        component = page(message("wizard.capture.photos.title"), form)
+        updateFolderLabel()
+    }
+
+    private fun updateFolderLabel() {
+        folderLabel.text = message("wizard.capture.photos.folder", folder?.toString() ?: "–")
+    }
+
+    /** Copies the chosen photos into the folder and checks every photo in the folder. */
+    private fun choosePhotos() {
+        val target = folder ?: return
+        val descriptor =
+            FileChooserDescriptor(true, false, false, false, false, true)
+                .withTitle(message("wizard.capture.photos.choose.title"))
+                .withFileFilter { file -> file.extension?.lowercase() in PHOTO_EXTENSIONS }
+        val chosen = FileChooser.chooseFiles(descriptor, project, null)
+        if (chosen.isEmpty()) return
+        Files.createDirectories(target)
+        for (file in chosen) {
+            val dest = target.resolve(file.name)
+            if (!Files.exists(dest)) Files.copy(file.toNioPath(), dest)
+        }
+        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target)?.refresh(false, true)
+        checkAll()
+    }
+
+    /** Adopts the photos already in the folder (when the page opens) and checks them in the background. */
+    private fun checkAll() {
+        val target = folder ?: return
+        listModel.clear()
+        checks.clear()
+        updateCounter()
+        val files =
+            Files
+                .list(target)
+                .use { stream -> stream.filter { it.extension.lowercase() in PHOTO_EXTENSIONS }.sorted().toList() }
+        if (files.isEmpty()) return
+        ApplicationManager.getApplication().executeOnPooledThread {
+            for (file in files) {
+                val check =
+                    try {
+                        PhotoCheck.check(ImageIO.read(file.toFile()))
+                    } catch (error: Exception) {
+                        PhotoCheckResult(false, 0, error.message ?: "")
+                    }
+                checks[file] = check
+                val mark = if (check.usable) "✓" else "✗"
+                ApplicationManager.getApplication().invokeLater {
+                    listModel.addElement("$mark ${file.fileName} – ${check.message}")
+                    updateCounter()
+                }
+            }
+        }
+    }
+
+    private fun updateCounter() {
+        val usable = checks.values.count { it.usable }
+        counterLabel.text = message("wizard.capture.photos.counter", checks.size, usable)
+        needHint.text = if (usable >= MIN_USABLE_PHOTOS) "" else message("wizard.capture.photos.need", MIN_USABLE_PHOTOS - usable)
+    }
+
+    override fun _commit(finishChosen: Boolean) {
+        val usable = checks.values.count { it.usable }
+        if (usable < MIN_USABLE_PHOTOS) throw CommitStepException(message("wizard.capture.photos.need", MIN_USABLE_PHOTOS - usable))
+    }
+
+    override fun getComponent(): JComponent {
+        if (!loaded) {
+            loaded = true
+            checkAll()
+        }
+        return component
+    }
+
+    override fun getPreferredFocusedComponent(): JComponent = nameField
+
+    companion object {
+        /** "Next" is only possible from this many usable photos. */
+        const val MIN_USABLE_PHOTOS = 20
+
+        private val PHOTO_EXTENSIONS = listOf("jpg", "jpeg", "png")
+    }
+}
+
+/** Page 3 (photos): calculate the rough stone model from the photos. */
+private class ScanStep(
+    private val project: Project,
+    private val photosStep: PhotosStep,
+    private val onScanned: (String) -> Unit,
+) : StepAdapter() {
+    private val settingsPanel = ScanSettingsPanel(ScanSheet.CHECK_LINE_LENGTH, null, ScanSettings.DEFAULT_WAX_LIMIT)
+    private val calculateButton = JButton(message("wizard.capture.scan.button"))
+    private val errorLabel = hint()
+    private val resultLabel = JBLabel()
+    private val controlsLink =
+        JButton(message("wizard.capture.scan.controls")).apply {
+            isBorderPainted = false
+            isContentAreaFilled = false
+            isFocusPainted = false
+            foreground = Color.BLUE
+        }
+    private val component: JComponent
+    private var outcome: RoughScanResult? = null
+
+    init {
+        calculateButton.addActionListener { calculate() }
+        controlsLink.addActionListener { outcome?.let { RevealFileAction.openDirectory(it.controlFolder) } }
+        controlsLink.isVisible = false
+        val form =
+            FormBuilder
+                .createFormBuilder()
+                .addComponent(settingsPanel.component)
+                .addComponent(calculateButton)
+                .addComponent(errorLabel)
+                .addComponent(resultLabel)
+                .addComponent(controlsLink)
+                .addComponentFillVertically(JPanel(), 0)
+                .panel
+        component = page(message("wizard.capture.scan.title"), form)
+    }
+
+    /** Runs the scan with a modal progress dialog; on success the result shows on the page and the model goes to the rough page. */
+    private fun calculate() {
+        val folder = photosStep.folder
+        if (folder == null) {
+            errorLabel.text = message("wizard.capture.scan.noFolder")
+            return
+        }
+        val problems = settingsPanel.problems()
+        if (problems.isNotEmpty()) {
+            errorLabel.text = problems.first().message
+            return
+        }
+        errorLabel.text = ""
+        val settings =
+            ScanSettings(
+                name = photosStep.stoneName,
+                checkLineLength = settingsPanel.checkLineLength ?: ScanSheet.CHECK_LINE_LENGTH,
+                dopDiameter = settingsPanel.dopDiameter,
+                waxLimit = settingsPanel.waxLimit ?: ScanSettings.DEFAULT_WAX_LIMIT,
+            )
+        try {
+            val scanned =
+                ProgressManager.getInstance().runProcessWithProgressSynchronously(
+                    ThrowableComputable<RoughScanResult, RuntimeException> {
+                        val indicator = ProgressManager.getInstance().progressIndicator ?: EmptyProgressIndicator()
+                        indicator.isIndeterminate = false
+                        try {
+                            RoughScanning.scan(folder, settings, indicator)
+                        } catch (_: CancellationException) {
+                            throw ProcessCanceledException()
+                        }
+                    },
+                    message("wizard.capture.scan.progress", photosStep.stoneName),
+                    true,
+                    project,
+                )
+            outcome = scanned
+            showResult(scanned)
+            val base = project.guessProjectDir()!!
+            val virtual = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(scanned.roughFile)!!
+            onScanned(VfsUtilCore.getRelativePath(virtual, base) ?: virtual.name)
+        } catch (_: ProcessCanceledException) {
+            // Abgebrochen: auf der Seite bleiben, zurück zu „Fotos“ ist über „Zurück“ möglich.
+        } catch (error: Exception) {
+            errorLabel.text = message("wizard.capture.scan.failed", error.message ?: "")
+        }
+    }
+
+    private fun showResult(outcome: RoughScanResult) {
+        val size =
+            CutWizard.modelMeasurements(outcome.result.stone)?.let { m ->
+                "${RoughFiles.format(m.length, 1)} × ${RoughFiles.format(m.width, 1)} × ${RoughFiles.format(m.height, 1)} mm"
+            } ?: "–"
+        val used = outcome.result.photos.count { it.used }
+        val dop = outcome.result.dopDiameter?.let { RoughFiles.format(it, 1) } ?: "–"
+        resultLabel.text = wrapped(message("wizard.capture.scan.result", size, used, outcome.result.photos.size, dop))
+        controlsLink.isVisible = true
+    }
+
+    override fun _commit(finishChosen: Boolean) {
+        if (outcome == null) throw CommitStepException(message("wizard.capture.scan.needed"))
+    }
+
+    override fun getComponent(): JComponent = component
+
+    override fun getPreferredFocusedComponent(): JComponent = calculateButton
 }

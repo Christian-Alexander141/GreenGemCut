@@ -34,9 +34,14 @@ import org.greengemcut.plugin.rough.RoughFiles
 import org.greengemcut.rough.RoughStone
 import java.io.IOException
 
+/** How the rough stone is captured in the wizard: with photos on the scan sheet, or only by its measurements. */
+enum class CaptureMethod { PHOTOS, MEASUREMENTS }
+
 /** What the cutter entered in the wizard; numbers as typed, with decimal comma or point. */
 data class WizardAnswers(
     val stoneName: String = "",
+    /** How the rough was captured (photos or measurements); remembered for the next start. */
+    val captureMethod: CaptureMethod = CaptureMethod.MEASUREMENTS,
     val materialId: String = DEFAULT_MATERIAL,
     /** Id of a variety of the material, e.g. `amethyst`; empty for none. */
     val varietyId: String = "",
@@ -158,6 +163,13 @@ object CutWizard {
         val width = RoughFiles.number(answers.width) ?: return null
         val height = RoughFiles.number(answers.height) ?: return null
         return RoughMeasurements(length, width, height, RoughFiles.number(answers.carats))
+    }
+
+    /** The measurements of a rough model (from photos or STL): length × width × height of its bounding box, or null if the model is empty. */
+    fun modelMeasurements(stone: RoughStone): RoughMeasurements? {
+        val box = stone.grid.occupiedBox() ?: return null
+        val (low, high) = box
+        return RoughMeasurements(high.x - low.x, high.y - low.y, high.z - low.z, null)
     }
 
     fun request(

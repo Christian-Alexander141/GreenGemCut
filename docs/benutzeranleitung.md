@@ -23,7 +23,7 @@ Hinweis: Die Rohstein-Funktion wurde noch nicht mit echten Steinen geprüft. Mis
 
 1. Neues Projekt anlegen (*File › New Project …*).
 2. *File › Schliff-Assistent …* starten. Der Assistent begrüßt dich in neuen Projekten auch von allein (Werkzeugfenster **Schliff-Assistent** links).
-3. Dem Assistenten folgen: Name des Steins, Material, Varietät, Farbe (freiwillig), Reinheit, gewünschter Schliff. Mit **Weiter** geht es einen Schritt weiter, mit **Greencode anlegen** schreibt der Assistent das Grundgerüst in eine neue `.grcode`-Datei.
+3. Dem Assistenten folgen: Name des Steins, Material, Varietät, Farbe (freiwillig), Reinheit, gewünschter Schliff. Beim Rohstein kannst du wählen: **Mit Fotos auf dem Scanbogen** (genauer, empfohlen) oder **Nur mit Maßen**. Beim Fotoweg druckst du zuerst den Scanbogen (Originalgröße, 100 %), fotografierst Stein und Dop darauf (20–40 Fotos, der Assistent prüft jedes Foto sofort, ob der Bogen erkannt wird), lädst die Fotos im Assistenten – oder empfängst sie direkt vom Handy über QR-Code im selben WLAN – und klickst dann **Berechnen**: Der Assistent rechnet das 3D-Modell des Rohsteins und übernimmt Maße und Modell. Mit **Weiter** geht es einen Schritt weiter, mit **Greencode anlegen** schreibt der Assistent das Grundgerüst in eine neue `.grcode`-Datei. Details: [Anleitung: Rohstein fotografieren](anleitung-rohstein-fotografieren.md).
 4. Die Datei im Editor öffnen: Rechts erscheint das Werkzeugfenster **Edelstein** mit dem 3D-Modell.
 5. Ändere im Editor einen Winkel, z. B. `P1 angle 43.0` auf `P1 angle 45.0`. Das Werkzeugfenster rechnet sofort neu – der Stein ändert seine Form.
 

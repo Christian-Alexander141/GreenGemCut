@@ -22,6 +22,7 @@ dependencies {
     }
 
     testImplementation(libs.junit4)
+    testImplementation(testFixtures(project(":gem-scan")))
 
     intellijPlatform {
         intellijIdea(libs.versions.intellijIdea.get())

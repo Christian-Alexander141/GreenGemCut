@@ -41,7 +41,7 @@ Der Schleifer möchte außerdem angeben, was für ein Stein es ist: nicht nur da
 - **Eindruck vor dem Schleifen:** Der Schleifer sieht, wie hell der Stein wird, wo Fenster entstehen und ob die Farbe zu dunkel wird. Bei Citrin im Kissenschliff sieht man zum Beispiel ein dunkles Fenster in der Mitte.
 - **Grenzen:** Die Ansicht ist ein Eindruck und keine Vorhersage. Nicht berechnet werden:
   - Doppelbrechung (verdoppelte Kanten, z. B. bei Zirkon), Pleochroismus (Iolith, Turmalin) und Farbwechsel (Alexandrit),
-  - Einschlüsse, Farbzonen, Politurqualität und eine matte Rondiste.
+  - Einschlüsse, Farbzonen und Politurqualität. Mattierte Facetten (`frosted`) werden als Näherung dargestellt: diffuses Studiolicht, keine Brechung.
   - Die Farbwerte der Farbtöne sind Annahmen. Die Liste der Varietäten und ihre typischen Farben soll Alex Schmitt prüfen (F3).
 - **Leistung** (8 Kerne, Rundbrillant):
   - Das grobe Bild braucht 40–70 ms, Drehen bleibt damit flüssig.

@@ -55,6 +55,48 @@ class GemImagesTest {
     }
 
     @Test
+    fun `a frosted crown is lighter and less saturated than a polished one`() {
+        val plain = ReferenceCuts.load("01-einfacher-rundschliff.grcode")
+        val frosted =
+            plain.copy(facets = plain.facets.map { if (it.name == "C1" || it.name == "T") it.copy(frosted = true) else it })
+        val polished = pixel(GemImages.view(plain, Camera.of(StandardView.CROWN), 300, 300), 150, 150)
+        val frostedPixel = pixel(GemImages.view(frosted, Camera.of(StandardView.CROWN), 300, 300), 150, 150)
+
+        fun brightness(c: Color) = c.red + c.green + c.blue
+
+        fun saturation(c: Color) =
+            (maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue)).toDouble() / maxOf(c.red, c.green, c.blue)
+
+        assertTrue(brightness(frostedPixel) > brightness(polished), "polished=$polished frosted=$frostedPixel")
+        assertTrue(saturation(frostedPixel) < saturation(polished), "polished=$polished frosted=$frostedPixel")
+    }
+
+    @Test
+    fun `frosted facets get a visible grain`() {
+        val plain = ReferenceCuts.load("01-einfacher-rundschliff.grcode")
+        val frosted = plain.copy(facets = plain.facets.map { if (it.name == "P1") it.copy(frosted = true) else it })
+
+        fun stoneStats(gem: org.greengemcut.compiler.GemModel): Pair<Double, Double> {
+            val image = GemImages.view(gem, Camera.of(StandardView.SIDE), 300, 300)
+            // Only pixels on the stone (not the white background), lower half = pavilion in the side view.
+            val values =
+                (150..299).flatMap { y ->
+                    (0 until 300).mapNotNull { x ->
+                        val c = pixel(image, x, y)
+                        if (c.red > 245 && c.green > 245 && c.blue > 245) null else (c.red + c.green + c.blue) / 3.0
+                    }
+                }
+            val mean = values.average()
+            return mean to kotlin.math.sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
+        }
+
+        val (meanPlain, stdPlain) = stoneStats(plain)
+        val (meanFrosted, stdFrosted) = stoneStats(frosted)
+        assertTrue(stdFrosted > stdPlain, "stddev plain=$stdPlain frosted=$stdFrosted (grain expected)")
+        assertTrue(meanFrosted > meanPlain, "mean plain=$meanPlain frosted=$meanFrosted (brighter expected)")
+    }
+
+    @Test
     fun `the overview has four views`() {
         val image = GemImages.overview(ReferenceCuts.brilliant, tileSize = 200)
         assertEquals(400, image.width)

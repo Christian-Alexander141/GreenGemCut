@@ -114,6 +114,22 @@ class CuttingGuideTest {
     }
 
     @Test
+    fun `frosted lines are marked in the markdown`() {
+        val base = File(directory, "01-einfacher-rundschliff.grcode").readText()
+        val result = compileText(base.replace("center", "center frosted"))
+        val guide = assertNotNull(CuttingGuideBuilder.build(result))
+        val markdown = CuttingGuideMarkdown.write(guide)
+        assertTrue(
+            markdown.contains("| 2 | Pavillon | P1 | 43,00° | 96-12-24-36-48-60-72-84 | bis zur Mitte, mattiert – nicht polieren | 8 |"),
+            markdown,
+        )
+        assertTrue(markdown.contains("Mattierte Facetten nach dem Vorpolieren nicht polieren: P1."), markdown)
+        // Without frosted there is no note.
+        val plain = CuttingGuideMarkdown.write(assertNotNull(CuttingGuideBuilder.build(compileFile("01-einfacher-rundschliff.grcode"))))
+        assertTrue(!plain.contains("mattiert"), plain)
+    }
+
+    @Test
     fun `pipes in the stone name are escaped`() {
         val base = File(directory, "01-einfacher-rundschliff.grcode").readText()
         val result = compileText(base.replace("Einfacher Rundschliff", "Rohr | Test"))

@@ -14,10 +14,13 @@ import kotlin.math.sqrt
 class OpticalStone(
     val planes: List<Plane>,
     vertices: List<Vec3>,
+    /** Per plane: cut but not polished (frosted). Empty means no frosted plane. */
+    frosted: List<Boolean> = emptyList(),
 ) {
     init {
         require(planes.size >= 4) { "A stone needs at least 4 facets" }
         require(vertices.isNotEmpty()) { "A stone needs corners" }
+        require(frosted.isEmpty() || frosted.size == planes.size) { "One frosted flag per plane, or none" }
     }
 
     /** Centre and radius of a sphere around the stone; the rays are spread over its cross-section. */
@@ -28,6 +31,9 @@ class OpticalStone(
     internal val ny = DoubleArray(planes.size) { planes[it].normal.y }
     internal val nz = DoubleArray(planes.size) { planes[it].normal.z }
     internal val offsets = DoubleArray(planes.size) { planes[it].offset }
+
+    /** Frosted flags per plane; all false when no frosted list was given. */
+    internal val frostedPlanes: BooleanArray = BooleanArray(planes.size) { frosted.getOrElse(it) { false } }
 }
 
 /** A viewing direction: the stone tilted by [degrees] towards [azimuthDegrees] (0 = towards +x). */

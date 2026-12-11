@@ -96,7 +96,7 @@ class GemRendererTest {
 
     @Test
     fun `the final settings match the full precision reference`() {
-        // 240 × 240, wie die Referenzmessung: bei kleinerem Bild sind die Kanten anteilig größer.
+        // 240 × 240 like the reference measurement: in a smaller picture the edges take up a larger share.
         val view240 = RenderView(stone.center, Vec3.UNIT_X, Vec3.UNIT_Y, Vec3.UNIT_Z, 24.0, 120.0, 120.0)
 
         data class Measured(
@@ -145,5 +145,88 @@ class GemRendererTest {
                 true
             },
         )
+    }
+
+    // --- Frosted (unpolished) facets ---------------------------------------------------------------------------------
+
+    private val probeGem by lazy {
+        val script =
+            """
+            greencode 0.1
+            stone "Probe" {
+                material  quartz
+                gear      96
+                symmetry  8 mirror
+                outline   round 10 mm
+                pavilion {
+                    G1  angle 90.0  index 96  girdle
+                    P1  angle 43.0  index 96  center
+                }
+                crown {
+                    C1  angle 37.0  index 96  girdle
+                    T   table ratio 55 %
+                }
+            }
+            """.trimIndent()
+        assertNotNull(GreencodeCompiler.compile(SourceFile("probe.grcode", script)).gem)
+    }
+
+    private val probePlanes get() = probeGem.facets.map { Plane(it.normal, it.normal dot it.vertices.first()) }
+    private val probeVertices get() = probeGem.facets.flatMap { it.vertices }
+
+    private fun renderProbe(
+        frosted: List<Boolean>,
+        optics: RenderOptics,
+        size: Int = 60,
+    ): RenderedImage {
+        val s = OpticalStone(probePlanes, probeVertices, frosted)
+        val view = RenderView(s.center, Vec3.UNIT_X, Vec3.UNIT_Y, Vec3.UNIT_Z, 10.0, size / 2.0, size / 2.0)
+        return assertNotNull(GemRenderer.render(s, optics, view, size, size, RenderSettings.PREVIEW))
+    }
+
+    private fun brightnessStdDev(image: RenderedImage): Double {
+        val values = image.argb.filter { alpha(it) == 255 }.map { (red(it) + green(it) + blue(it)) / 3.0 }
+        val mean = values.average()
+        return kotlin.math.sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
+    }
+
+    @Test
+    fun `an explicit all-false frosted list renders bit-identical to no list`() {
+        val optics = RenderOptics.of(1.548, 0.013, null, 10.0)
+        val plain = renderProbe(emptyList(), optics)
+        val explicit = renderProbe(List(probePlanes.size) { false }, optics)
+        assertEquals(plain.argb.toList(), explicit.argb.toList())
+    }
+
+    @Test
+    fun `all facets frosted scatter the light evenly`() {
+        val optics = RenderOptics.of(1.548, 0.013, null, 10.0)
+        val polished = renderProbe(emptyList(), optics)
+        val frosted = renderProbe(List(probePlanes.size) { true }, optics)
+        assertTrue(
+            brightnessStdDev(frosted) < 0.5 * brightnessStdDev(polished),
+            "stddev frosted=${brightnessStdDev(frosted)} polished=${brightnessStdDev(polished)}",
+        )
+    }
+
+    @Test
+    fun `a frosted diamond shows no fire`() {
+        val frosted = renderProbe(List(probePlanes.size) { true }, RenderOptics.of(2.417, 0.044, null, 10.0))
+        for (argb in frosted.argb.filter { alpha(it) == 255 }) {
+            assertTrue(abs(red(argb) - green(argb)) <= 8, "red-green ${abs(red(argb) - green(argb))}")
+            assertTrue(abs(green(argb) - blue(argb)) <= 8, "green-blue ${abs(green(argb) - blue(argb))}")
+        }
+    }
+
+    @Test
+    fun `a frosted violet stone keeps its colour without fire`() {
+        // Colour path like RealisticRendering: 1.6 × stone width.
+        val frosted = renderProbe(List(probePlanes.size) { true }, RenderOptics.of(1.548, 0.013, 0x7C42B8, 16.0))
+        val pixels = frosted.argb.filter { alpha(it) == 255 }
+        val meanRed = pixels.map(::red).average()
+        val meanGreen = pixels.map(::green).average()
+        val meanBlue = pixels.map(::blue).average()
+        assertTrue(meanRed > meanGreen + 10, "red=$meanRed green=$meanGreen")
+        assertTrue(meanBlue > meanGreen + 25, "blue=$meanBlue green=$meanGreen")
     }
 }

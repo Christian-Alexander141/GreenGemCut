@@ -66,14 +66,17 @@ internal object GemInfo {
                 val groupSize = gem.facets.count { it.name == facet.name }
                 append("<b>").append(escape(title)).append("</b>")
                 appendTable(
-                    listOf(
-                        message("emulator.info.facet.tier") to facet.kind.labelDe,
-                        message("emulator.info.facet.angle") to
-                            (facet.angle?.let { "${number(it)}°" } ?: message("emulator.info.facet.tableAngle")),
-                        message("emulator.info.facet.area") to "${number(facet.area, 3)} mm²",
-                        message("emulator.info.facet.corners") to "${facet.vertices.size}",
-                        message("emulator.info.facet.group", facet.name) to message("emulator.info.facet.groupSize", groupSize),
-                    ),
+                    buildList {
+                        add(message("emulator.info.facet.tier") to facet.kind.labelDe)
+                        add(
+                            message("emulator.info.facet.angle") to
+                                (facet.angle?.let { "${number(it)}°" } ?: message("emulator.info.facet.tableAngle")),
+                        )
+                        if (facet.frosted) add(message("emulator.info.facet.finish") to message("emulator.info.facet.frosted"))
+                        add(message("emulator.info.facet.area") to "${number(facet.area, 3)} mm²")
+                        add(message("emulator.info.facet.corners") to "${facet.vertices.size}")
+                        add(message("emulator.info.facet.group", facet.name) to message("emulator.info.facet.groupSize", groupSize))
+                    },
                     secondaryColor,
                 )
             }

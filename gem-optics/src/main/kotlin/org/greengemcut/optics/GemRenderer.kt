@@ -5,10 +5,12 @@ import java.util.stream.IntStream
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -153,6 +155,8 @@ data class RenderSettings(
  * which is fixed to the viewer: turning the stone makes it sparkle like when turning it under a lamp.
  *
  * Not modelled: double refraction, pleochroism, inclusions, polish marks and colour zoning.
+ * Frosted (unpolished) facets are an approximation: they scatter the diffuse studio light and do not refract
+ * (see [Tracer]); stones without frosted facets are rendered exactly as before.
  */
 object GemRenderer {
     /** Studio brightness that maps to about 75 % on screen. */
@@ -278,6 +282,26 @@ private class Tracer(
     private val absorbs = optics.absorption.any { it > 0.0 }
     private val fire = optics.refractiveIndex[2] - optics.refractiveIndex[0] >= settings.minFireSpread
 
+    private val frosted = stone.frostedPlanes
+    private val hasFrosted = frosted.any { it }
+
+    /** Mean studio light over the hemisphere of each plane's outward normal; only computed when there is a frosted plane. */
+    private val planeIrradiance: DoubleArray?
+
+    /** Mean of [planeIrradiance] over all planes (the "glow" a frosted facet transmits). */
+    private val glow: Double
+
+    init {
+        if (hasFrosted) {
+            val e = DoubleArray(planes) { i -> hemisphereIrradiance(nx[i], ny[i], nz[i]) }
+            planeIrradiance = e
+            glow = e.average()
+        } else {
+            planeIrradiance = null
+            glow = 0.0
+        }
+    }
+
     init {
         // Rays start in the plane through the view centre perpendicular to the view, moved towards the viewer.
         val t = view.towardsViewer
@@ -364,6 +388,17 @@ private class Tracer(
         val my = ny[entry]
         val mz = nz[entry]
         val cosI = -(mx * dx + my * dy + mz * dz)
+
+        // A ray hitting a frosted facet from outside: no glare, no refraction, no fire – just diffuse studio light
+        // reflected, plus the average studio light transmitted through the stone.
+        if (hasFrosted && frosted[entry]) {
+            val e = planeIrradiance!![entry]
+            for (c in 0 until 3) {
+                rgb[c] = FROST_REFLECT * e + FROST_GLOW * glow * exp(-optics.absorption[c] * FROST_PATH_RADII * stone.radius)
+            }
+            return true
+        }
+
         val glare = light.radiance(dx + 2.0 * cosI * mx, dy + 2.0 * cosI * my, dz + 2.0 * cosI * mz)
 
         if (!fire) {
@@ -447,6 +482,15 @@ private class Tracer(
                 w1 *= exp(-absorption[1] * tExit)
                 w2 *= exp(-absorption[2] * tExit)
             }
+            // A ray inside hitting a frosted facet: no total reflection, no mirror reflection – it ends here with
+            // the diffuse studio light behind that facet.
+            if (hasFrosted && frosted[exit]) {
+                val e = planeIrradiance!![exit]
+                l0 += w0 * (FROST_TRANSMIT * e + FROST_SCATTER * glow * exp(-absorption[0] * FROST_PATH_RADII * stone.radius))
+                l1 += w1 * (FROST_TRANSMIT * e + FROST_SCATTER * glow * exp(-absorption[1] * FROST_PATH_RADII * stone.radius))
+                l2 += w2 * (FROST_TRANSMIT * e + FROST_SCATTER * glow * exp(-absorption[2] * FROST_PATH_RADII * stone.radius))
+                break
+            }
             val strongest =
                 when {
                     first == last && first == 0 -> w0
@@ -500,6 +544,55 @@ private class Tracer(
         val rs = (n1 * cosI - n2 * cosT) / (n1 * cosI + n2 * cosT)
         val rp = (n1 * cosT - n2 * cosI) / (n1 * cosT + n2 * cosI)
         return 0.5 * (rs * rs + rp * rp)
+    }
+
+    /**
+     * Mean studio light over the hemisphere of the outward normal (nx, ny, nz): E = Σ L(ω)·max(0, n·ω) / Σ max(0, n·ω)
+     * over [FROST_SAMPLES] fixed Fibonacci-sphere directions.
+     */
+    private fun hemisphereIrradiance(
+        nx: Double,
+        ny: Double,
+        nz: Double,
+    ): Double {
+        val n = Vec3(nx, ny, nz)
+        val helper = if (abs(nz) < 0.9) Vec3.UNIT_Z else Vec3.UNIT_X
+        val t = (n cross helper).normalized()
+        val b = n cross t
+        var numerator = 0.0
+        var denominator = 0.0
+        for (k in 0 until FROST_SAMPLES) {
+            val z = 1.0 - 2.0 * (k + 0.5) / FROST_SAMPLES
+            val r = sqrt(1.0 - z * z)
+            val phi = k * 2.399963229728653 // golden angle
+            val wx = t.x * (r * cos(phi)) + b.x * (r * sin(phi)) + nx * z
+            val wy = t.y * (r * cos(phi)) + b.y * (r * sin(phi)) + ny * z
+            val wz = t.z * (r * cos(phi)) + b.z * (r * sin(phi)) + nz * z
+            val weight = max(0.0, z) // n·ω, in the local frame n is the z-axis
+            numerator += light.radiance(wx, wy, wz) * weight
+            denominator += weight
+        }
+        return numerator / denominator
+    }
+
+    private companion object {
+        /** Approximation for the look of a frosted (unpolished) facet: this share of the studio light above it is reflected diffusely. */
+        const val FROST_REFLECT = 0.15
+
+        /** Share of the average studio light (glow) that a frosted facet shows when hit from outside. */
+        const val FROST_GLOW = 0.75
+
+        /** Share of the studio light behind a frosted facet that passes through it when hit from inside. */
+        const val FROST_TRANSMIT = 0.35
+
+        /** Share of the glow that a frosted facet scatters back into the stone (this light travels on and gets the body colour). */
+        const val FROST_SCATTER = 0.6
+
+        /** Path length of the scattered light as a multiple of the stone radius – about the distance the body colour is calibrated for. */
+        const val FROST_PATH_RADII = 3.0
+
+        /** Fixed directions on the hemisphere for the frosted-light average. */
+        const val FROST_SAMPLES = 1024
     }
 }
 

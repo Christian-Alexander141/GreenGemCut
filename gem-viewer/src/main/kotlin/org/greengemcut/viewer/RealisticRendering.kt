@@ -49,6 +49,7 @@ object RealisticRendering {
             OpticalStone(
                 model.facets.map { Plane(it.normal, it.normal dot it.vertices.first()) },
                 model.facets.flatMap { it.vertices },
+                model.facets.map { it.frosted },
             )
         val settings = if (samples <= 1) RenderSettings.PREVIEW else RenderSettings.FINAL.copy(samples = samples)
         val rendered = GemRenderer.render(stone, optics(model, style), view, width, height, settings, cancelled) ?: return null

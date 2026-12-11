@@ -14,15 +14,27 @@ import org.greengemcut.lang.TableCut
 import org.greengemcut.lang.TierKind
 import java.util.Locale
 
-/** One line of the cutting guide = one facet line of the script, in script order. */
+/**
+ * One line of the cutting guide = one facet line of the script, in script order.
+ *
+ * @property number 1, 2, 3 … in script order
+ * @property tierLabel "Pavillon", "Rondiste", "Krone" or "Tafel", from the finished stone (see [CuttingGuideBuilder])
+ * @property name facet name from the script, e.g. "P1"
+ * @property angle null for the table
+ * @property indexes all index positions after symmetry; empty for the table
+ * @property cut German text of the cut spec
+ * @property facetCount number of facets with this name in the finished stone ([GemModel])
+ * @property frosted from `frosted` in the script: cut but not polished
+ */
 data class CuttingStep(
-    val number: Int, // 1, 2, 3 … in script order
-    val tierLabel: String, // "Pavillon", "Rondiste", "Krone" or "Tafel" (see below)
-    val name: String, // facet name from the script, e.g. "P1"
-    val angle: Double?, // null for the table
-    val indexes: List<Int>, // all index positions after symmetry; empty for the table
-    val cut: String, // German text of the cut spec (see table below)
-    val facetCount: Int, // number of facets with this name in the finished stone (GemModel)
+    val number: Int,
+    val tierLabel: String,
+    val name: String,
+    val angle: Double?,
+    val indexes: List<Int>,
+    val cut: String,
+    val facetCount: Int,
+    val frosted: Boolean = false,
 )
 
 data class CuttingGuide(
@@ -53,6 +65,7 @@ object CuttingGuideBuilder {
                         indexes = indexes,
                         cut = cutText(decl, tierBlock.kind),
                         facetCount = gem.facets.count { it.name == decl.name },
+                        frosted = decl.frosted,
                     )
             }
         }
@@ -123,9 +136,16 @@ object CuttingGuideMarkdown {
                     .append(if (step.indexes.isEmpty()) "–" else step.indexes.joinToString("-"))
                     .append(" | ")
                     .append(step.cut)
+                    .append(if (step.frosted) ", mattiert – nicht polieren" else "")
                     .append(" | ")
                     .append(step.facetCount)
                     .append(" |\n")
+            }
+            val frostedNames = guide.steps.filter { it.frosted }.map { it.name }
+            if (frostedNames.isNotEmpty()) {
+                append("\nMattierte Facetten nach dem Vorpolieren nicht polieren: ")
+                    .append(frostedNames.joinToString(", "))
+                    .append(".\n")
             }
             append("\n## Maße\n\n```text\n")
             append(Summary.write(gem))

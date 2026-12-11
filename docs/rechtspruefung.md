@@ -429,6 +429,33 @@ Ein GitHub-Repository eines privaten, nicht kommerziellen Projekts braucht kein 
 5. **Support (5.4):** Vor dem ersten Supportvertrag einen der drei Wege wählen (Selbstkosten, gemeinnützige Organisation, Gewinn mit Herstellerpflichten) und anwaltlich prüfen lassen.
 6. **Schleifmaschine (4, 5.5):** Vor dem Bau eine Patentrecherche. Vor der ersten Inbetriebnahme das Konformitätsverfahren nach der Maschinenverordnung, am besten mit einer Fachkraft für Maschinensicherheit.
 
+## 9. Nachtrag: Prüfung vor dem ersten Push (11.12.2026)
+
+**Geprüft:** Branch `lizenz-apache-2.0` bis Commit `a413f81`, die gesamte Historie ab dem ersten Commit. Anlass: Bis auf den ersten Commit wird alles mit dem Push erstmals öffentlich.
+
+**Neu gefunden und behoben:**
+
+- **Apache 2.0, Abschnitt 4(c):** `ide/product/build/src/org/greengemcut/build/GreenGemCutProperties.kt` und `ide/product/build/src/GreenGemCutInstallersBuildTarget.kt` sind nach Vorlagen aus intellij-community geschrieben. Übernommen sind je 12–16 Zeilen, im Wesentlichen Aufrufe der Build-API. Der Copyright-Hinweis der Vorlagen fehlte; er steht jetzt im Kopf beider Dateien. `ide/product/installers.cmd`: Die Vorlage hat keinen Copyright-Hinweis, der Änderungsvermerk ist vorhanden.
+
+**Geprüft und in Ordnung:**
+
+- **Zugangsdaten:** In keinem Commit stehen Tokens, Passwörter oder Schlüssel (Suche nach den üblichen Mustern über die ganze Historie).
+- **Autoren und E-Mail-Adressen:**
+  - Alle Commits tragen die anonyme GitHub-Adresse (`…@users.noreply.github.com`) desselben Kontos.
+  - In Commits und Dateien steht keine private E-Mail-Adresse.
+  - Der Lizenzwechsel von AGPL auf Apache 2.0 (Abschnitt 1.1) bleibt gültig, denn fremde Beiträge gibt es nicht.
+- **Neue Dateien seit `77de08b`:** Schleifanleitung, mattierte Facetten, Dokumentation, Symbole des Schliff-Assistenten, Dateivorlagen und das Bild im README sind eigene Werke. Das README-Bild zeigt die eigene IDE mit einem eigenen Schliff.
+- **Marken:** IntelliJ IDEA, GemCAD und Gem Cut Studio werden nur beschreibend genannt. Der Markenhinweis zu JetBrains steht in `NOTICE`.
+- **IntelliJ IDEA als Build-Abhängigkeit:**
+  - Das Plugin-Modul lädt IntelliJ IDEA nur zum Entwickeln herunter, über das IntelliJ Platform Gradle Plugin.
+  - Nichts davon liegt im Repository oder in der eigenen IDE.
+  - Die eigene IDE wird aus intellij-community (Apache 2.0) gebaut.
+- **Interne Notizen:** Die Aufgabenliste der Zusammenarbeit liegt nicht in der Versionsverwaltung und wird nicht veröffentlicht.
+
+**Ergebnis:** Gegen das Veröffentlichen des Quellcodes spricht nach dieser Prüfung nichts. Offen bleiben die Punkte aus Abschnitt 8. Sie betreffen Release, Support und Schleifmaschine, nicht den Push.
+
+**Empfehlung:** Die Markenrecherche (Abschnitt 3.2) schon vor dem Push machen. Sie dauert etwa eine Viertelstunde, und vor der Veröffentlichung ist ein Namenswechsel am einfachsten.
+
 ## Quellen
 
 - LGPL 2.1, Abschnitte 4 und 6: [`licenses/LGPL-2.1.txt`](../licenses/LGPL-2.1.txt)

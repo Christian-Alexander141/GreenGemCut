@@ -1,5 +1,7 @@
 // GreenGemCut – product definition of the GreenGemCut IDE for the IntelliJ Platform build scripts.
 // Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository.
+// Adapted from build/src/org/jetbrains/intellij/build/IdeaCommunityProperties.kt of intellij-community:
+// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.greengemcut.build
 
 import kotlinx.collections.immutable.persistentMapOf

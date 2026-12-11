@@ -1,5 +1,7 @@
 // GreenGemCut – entry point that builds the installers of the GreenGemCut IDE.
 // Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository.
+// Adapted from build/src/OpenSourceCommunityInstallersBuildTarget.kt of intellij-community:
+// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 
 import kotlinx.collections.immutable.persistentListOf
 import org.greengemcut.build.GreenGemCutProperties

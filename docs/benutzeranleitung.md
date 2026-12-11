@@ -101,13 +101,16 @@ Aus 20–40 Handyfotos des Rohsteins auf dem Scanbogen macht GreenGemCut ein 3D-
 
 ## 8. Schleifanleitung drucken
 
-Auf der Kommandozeile:
+**In der IDE:** Rechtsklick auf die `.grcode`-Datei (im Editor oder in der Projektansicht) bzw. Menü *Tools › Schleifanleitung drucken …*. GreenGemCut speichert das Skript, schreibt `mein-stein.anleitung.html` neben die Datei und öffnet sie im Browser. Dort mit **Strg+P** auf A4 drucken und ausgedruckt an die Maschine mitnehmen.
+
+**Auf der Kommandozeile:**
 
 ```bash
-greencode build mein-stein.grcode --export anleitung
+greencode build mein-stein.grcode --export anleitung      # druckbare HTML-Seite
+greencode build mein-stein.grcode --export anleitung-md   # als Markdown
 ```
 
-Es entsteht `mein-stein.anleitung.md` – eine Markdown-Tabelle, die du z. B. als PDF drucken kannst. Jede Zeile ist eine Facettenzeile des Skripts in **Schleifreihenfolge**: Nr., Etage, Facette, Winkel, alle Indexpositionen, Schnittvorgabe und Anzahl der Facetten. Eine mattierte Facette steht als „mattiert – nicht polieren“, und unter der Tabelle steht der Hinweis, welche Facetten du nach dem Vorpolieren nicht polieren darfst. Darunter stehen die Maße des Steins.
+Es entsteht `mein-stein.anleitung.html` – eine eigenständige Seite, die nichts aus dem Internet lädt: oben das Bild der vier Ansichten (Krone, Seite, Pavillon, Perspektive), darunter eine Tabelle, die du direkt als PDF drucken kannst. Jede Zeile ist eine Facettenzeile des Skripts in **Schleifreihenfolge**: Nr., Etage, Facette, Winkel, alle Indexpositionen, Schnittvorgabe und Anzahl der Facetten. Eine mattierte Facette steht als „mattiert – nicht polieren“, und unter der Tabelle steht der Hinweis, welche Facetten du nach dem Vorpolieren nicht polieren darfst. Darunter stehen die Maße des Steins. Mit `anleitung-md` entsteht statt der HTML-Seite `mein-stein.anleitung.md` – dieselbe Tabelle als Markdown.
 
 So liest du die Tabelle an der Maschine: Winkel und Index stellst du an der Maschine ein, die Schnittvorgabe sagt, wie tief du schleifst (`bis zur Mitte`, `bis zur Rondiste`, `Abstand … mm zur Steinmitte`, `… mm unter/über der Rondiste`, `Treffpunkt …`, `Tafel … % der Breite`).
 
@@ -121,7 +124,7 @@ Aufruf: greencode <befehl> [optionen]
 Befehle:
   check <datei>                 Greencode-Skript prüfen
   build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
-    --export, -e <formate>      html, json, obj, stl, png, anleitung (kommagetrennt; Standard: html)
+    --export, -e <formate>      html, json, obj, stl, png, anleitung, anleitung-md (kommagetrennt; Standard: html)
     --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
 
 Vom Rohstein zum Schliff:
@@ -147,9 +150,15 @@ Vom Rohstein zum Schliff:
 Optionen:
   --help, -h                    Diese Hilfe anzeigen
   --version                     Version anzeigen
+
+Greencode-Dateien haben die Endung .grcode.
+Die HTML-Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen;
+das PNG-Bild zeigt Krone, Seite, Pavillon und Perspektive.
+Schleifanleitung: „anleitung“ schreibt eine druckbare HTML-Seite (A4, im Browser mit Strg+P)
+mit Bild der vier Ansichten, „anleitung-md“ dieselbe Tabelle als Markdown.
 ```
 
-Die Formate von `build`: `html` (3D-Ansicht im Browser, eigenständig, ohne Internet), `json` (Maschinendaten), `obj`/`stl` (3D-Modelle für CAD und 3D-Druck), `png` (Bild mit Krone, Seite, Pavillon und Perspektive), `anleitung` (Schleifanleitung als Markdown, siehe Abschnitt 8).
+Die Formate von `build`: `html` (3D-Ansicht im Browser, eigenständig, ohne Internet), `json` (Maschinendaten), `obj`/`stl` (3D-Modelle für CAD und 3D-Druck), `png` (Bild mit Krone, Seite, Pavillon und Perspektive), `anleitung` (druckbare HTML-Seite mit Bild, siehe Abschnitt 8), `anleitung-md` (Schleifanleitung als Markdown).
 
 ## 10. Häufige Meldungen und was zu tun ist
 

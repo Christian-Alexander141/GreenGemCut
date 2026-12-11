@@ -1,6 +1,7 @@
 package org.greengemcut.cli
 
 import org.greengemcut.compiler.GemModel
+import org.greengemcut.compiler.export.HTML_PAGE_CSP
 import org.greengemcut.compiler.export.JsonExport
 
 /**
@@ -15,9 +16,8 @@ object HtmlExport {
     private const val SCRIPT_TAG = """<script src="viewer.js"></script>"""
     private const val CHARSET_TAG = """<meta charset="utf-8">"""
 
-    /** Only the inline script and styles of the page itself; no requests to any server. */
-    const val CONTENT_SECURITY_POLICY =
-        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"
+    /** Only the inline script and styles of the page itself; no requests to any server. Shared with the printable cutting guide (ADR 0012). */
+    const val CONTENT_SECURITY_POLICY = HTML_PAGE_CSP
 
     fun write(gem: GemModel): String {
         val page = resource("index.html")

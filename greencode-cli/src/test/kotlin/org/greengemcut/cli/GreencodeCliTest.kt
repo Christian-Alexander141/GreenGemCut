@@ -175,12 +175,28 @@ class GreencodeCliTest {
 
     @Test
     fun `build exports a cutting guide as markdown`() {
-        val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "anleitung"))
+        val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "anleitung-md"))
 
         assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
         val guide = directory.resolve("probe.anleitung.md").readText()
         assertTrue(guide.contains("# Schleifanleitung: CLI-Probe"), guide.take(200))
         assertTrue(guide.contains("| 2 | Pavillon | P1 | 43,00° | 96-12-24-36-48-60-72-84 | bis zur Mitte | 8 |"), guide)
+        assertFalse(directory.resolve("probe.anleitung.html").exists())
+    }
+
+    @Test
+    fun `build exports a printable cutting guide as html`() {
+        val exitCode = cli.run(arrayOf("build", script().toString(), "--export", "anleitung"))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        val html = directory.resolve("probe.anleitung.html").readText()
+        assertTrue(html.contains("<meta charset=\"utf-8\">"), html.take(200))
+        assertTrue(html.contains("<table"), html.take(500))
+        assertTrue(html.contains("data:image/png;base64,"), "overview image embedded as data URI")
+        assertTrue(html.contains("43,00°") && html.contains("96-12-24-36-48-60-72-84") && html.contains("bis zur Mitte"), html)
+        assertFalse(html.contains("<script"), "no JavaScript on the printable page")
+        assertFalse(html.contains("http://") || html.contains("https://"), "nothing is fetched from the network")
+        assertFalse(directory.resolve("probe.anleitung.md").exists())
     }
 
     @Test

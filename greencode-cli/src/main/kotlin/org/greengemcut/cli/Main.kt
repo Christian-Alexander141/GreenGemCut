@@ -13,6 +13,7 @@ import org.greengemcut.lang.Severity
 import org.greengemcut.lang.SourceFile
 import org.greengemcut.lang.format
 import org.greengemcut.viewer.GemImages
+import org.greengemcut.viewer.PrintableGuide
 import java.io.IOException
 import java.io.PrintStream
 import java.nio.file.Files
@@ -127,7 +128,7 @@ class GreencodeCli(
             null
         ) {
             return usageError(
-                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,json,obj,stl,png,anleitung] [--out <verzeichnis>]",
+                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,json,obj,stl,png,anleitung,anleitung-md] [--out <verzeichnis>]",
             )
         }
         if (formats.isEmpty()) formats += ExportFormat.HTML
@@ -150,7 +151,16 @@ class GreencodeCli(
                     ExportFormat.OBJ -> target.writeText(ObjExport.write(gem))
                     ExportFormat.STL -> target.writeText(StlExport.write(gem))
                     ExportFormat.PNG -> ImageIO.write(GemImages.overview(gem), "png", target.toFile())
-                    ExportFormat.GUIDE -> {
+                    ExportFormat.GUIDE ->
+                        when (val outcome = PrintableGuide.render(result)) {
+                            is PrintableGuide.Outcome.Page -> target.writeText(outcome.html)
+                            is PrintableGuide.Outcome.Failed -> {
+                                err.println("Schleifanleitung nicht möglich: ${outcome.message}")
+                                return EXIT_ERRORS
+                            }
+                        }
+
+                    ExportFormat.GUIDE_MD -> {
                         val guide =
                             CuttingGuideBuilder.build(result)
                                 ?: run {
@@ -206,7 +216,7 @@ class GreencodeCli(
         Befehle:
           check <datei>                 Greencode-Skript prüfen
           build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
-            --export, -e <formate>      html, json, obj, stl, png, anleitung (kommagetrennt; Standard: html)
+            --export, -e <formate>      html, json, obj, stl, png, anleitung, anleitung-md (kommagetrennt; Standard: html)
             --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
 
         Vom Rohstein zum Schliff:
@@ -236,6 +246,8 @@ class GreencodeCli(
         Greencode-Dateien haben die Endung .${GreencodeLanguage.FILE_EXTENSION}.
         Die HTML-Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen;
         das PNG-Bild zeigt Krone, Seite, Pavillon und Perspektive.
+        Schleifanleitung: „anleitung“ schreibt eine druckbare HTML-Seite (A4, im Browser mit Strg+P)
+        mit Bild der vier Ansichten, „anleitung-md“ dieselbe Tabelle als Markdown.
         """.trimIndent()
 
     companion object {
@@ -258,8 +270,11 @@ enum class ExportFormat(
     /** Picture with the four standard views (crown, side, pavilion, perspective). */
     PNG("png"),
 
+    /** Printable cutting guide: a self-contained HTML page (A4) with the four views embedded as PNG. */
+    GUIDE("anleitung", "anleitung.html"),
+
     /** Cutting guide as Markdown: one row per facet line of the script, in cutting order. */
-    GUIDE("anleitung", "anleitung.md"),
+    GUIDE_MD("anleitung-md", "anleitung.md"),
     ;
 
     companion object {

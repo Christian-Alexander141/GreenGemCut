@@ -108,19 +108,55 @@ object CuttingGuideBuilder {
     private fun germanNumber(value: Double): String = String.format(Locale.GERMANY, "%.6f", value).trimEnd('0').trimEnd(',')
 }
 
+/**
+ * Text fragments of the cutting guide that the Markdown and the printable HTML output share,
+ * so both show the same columns and wording.
+ */
+internal object CuttingGuideText {
+    /** "Material: … · Teilscheibe: … · Symmetrie: …" (material omitted if the stone has none). */
+    fun metaLine(gem: GemModel): String {
+        val material = gem.materialLabelDe
+        return buildString {
+            if (material != null) append("Material: ").append(material).append(" · ")
+            append("Teilscheibe: ")
+                .append(gem.gear)
+                .append(" · Symmetrie: ")
+                .append(gem.symmetry)
+        }
+    }
+
+    /** Angle with German decimal comma and degree sign; "–" for the table. */
+    fun angleText(step: CuttingStep): String = step.angle?.let { String.format(Locale.GERMANY, "%.2f", it) + "°" } ?: "–"
+
+    /** Index positions joined with "-"; "–" for the table. */
+    fun indexText(step: CuttingStep): String = if (step.indexes.isEmpty()) "–" else step.indexes.joinToString("-")
+
+    /** Cut spec text, with the frosted suffix if the facet is frosted. */
+    fun cutText(step: CuttingStep): String = if (step.frosted) step.cut + ", mattiert – nicht polieren" else step.cut
+
+    /** Note about the frosted facets, or null if there are none. */
+    fun frostedNote(steps: List<CuttingStep>): String? {
+        val frostedNames = steps.filter { it.frosted }.map { it.name }
+        if (frostedNames.isEmpty()) return null
+        return "Mattierte Facetten nach dem Vorpolieren nicht polieren: " + frostedNames.joinToString(", ") + "."
+    }
+
+    /** Escapes &, <, > and " for use in HTML text and attribute values. */
+    fun htmlEscape(text: String): String =
+        text
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+}
+
 /** The cutting guide as a Markdown document: a facet table in cutting order plus the measurements of the stone. */
 object CuttingGuideMarkdown {
     fun write(guide: CuttingGuide): String {
         val gem = guide.gem
         return buildString {
             append("# Schleifanleitung: ").append(escape(gem.name)).append("\n\n")
-            val material = gem.materialLabelDe
-            if (material != null) append("Material: ").append(material).append(" · ")
-            append("Teilscheibe: ")
-                .append(gem.gear)
-                .append(" · Symmetrie: ")
-                .append(gem.symmetry)
-                .append("\n\n")
+            append(CuttingGuideText.metaLine(gem)).append("\n\n")
             append("| Nr. | Etage | Facette | Winkel | Index | Schnittvorgabe | Anzahl |\n")
             append("|---:|---|---|---:|---|---|---:|\n")
             for (step in guide.steps) {
@@ -131,22 +167,16 @@ object CuttingGuideMarkdown {
                     .append(" | ")
                     .append(escape(step.name))
                     .append(" | ")
-                    .append(step.angle?.let { String.format(Locale.GERMANY, "%.2f", it) + "°" } ?: "–")
+                    .append(CuttingGuideText.angleText(step))
                     .append(" | ")
-                    .append(if (step.indexes.isEmpty()) "–" else step.indexes.joinToString("-"))
+                    .append(CuttingGuideText.indexText(step))
                     .append(" | ")
-                    .append(step.cut)
-                    .append(if (step.frosted) ", mattiert – nicht polieren" else "")
+                    .append(CuttingGuideText.cutText(step))
                     .append(" | ")
                     .append(step.facetCount)
                     .append(" |\n")
             }
-            val frostedNames = guide.steps.filter { it.frosted }.map { it.name }
-            if (frostedNames.isNotEmpty()) {
-                append("\nMattierte Facetten nach dem Vorpolieren nicht polieren: ")
-                    .append(frostedNames.joinToString(", "))
-                    .append(".\n")
-            }
+            CuttingGuideText.frostedNote(guide.steps)?.let { append("\n").append(it).append("\n") }
             append("\n## Maße\n\n```text\n")
             append(Summary.write(gem))
             append("```\n")

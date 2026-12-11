@@ -372,7 +372,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 
 ### M6 – Erprobung & Release 0.1 (3–4 Wochen)
 
-- Schleifanleitung exportieren: Facettentabelle mit Reihenfolge, Index-Positionen, Winkeln und Schnittvorgaben, druckbar (HTML/PDF)
+- Schleifanleitung exportieren: Facettentabelle mit Reihenfolge, Index-Positionen, Winkeln und Schnittvorgaben, druckbar (HTML/PDF). **Stand 11.12.2026:** Schleifanleitung als druckbare Seite (HTML mit Bild der vier Ansichten, A4) und Markdown, aus der IDE (Rechtsklick › *Schleifanleitung drucken …*) und der Kommandozeile (`--export anleitung` bzw. `anleitung-md`).
 - Referenzschliffe gegen bekannte Werte prüfen (Maße, Winkel, Facettenzahl)
 - F4 Praxistest: Alex Schmitt schleift einen Stein nach Greencode-Schleifanleitung
 - Meldungstexte und Bedienung anhand der Rückmeldungen überarbeiten

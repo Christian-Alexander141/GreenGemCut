@@ -19,7 +19,7 @@ Alle Module stehen in [`settings.gradle.kts`](../settings.gradle.kts). `intellij
 | `greencode-lang` | Lexer, Parser, AST, Diagnose-Meldungen, Editor-Hilfen (Vervollständigung, Doku, Hervorhebung) | `org/greengemcut/lang/Parser.kt`, `Ast.kt`, `Lexer.kt`, `Diagnostic.kt`, `CompletionAnalyzer.kt`, `KeywordDocs.kt`, `HighlightingLexer.kt` | – |
 | `gem-geometry` | Vektoren, konvexe Polyeder, Facettier-Maschine (Ebenenschnitte) | `org/greengemcut/geometry/Vec3.kt`, `ConvexPolyhedron.kt`, `faceting/FacetingEngine.kt`, `faceting/Faceting.kt` | – |
 | `gem-materials` | Materialdatenbank (Brechungsindex, Dichte, kritische Winkel, Farben, Varietäten) aus `materials.json` | `org/greengemcut/materials/MaterialDatabase.kt`, `Material.kt`, `BodyColor.kt`, `Json.kt` | – |
-| `greencode-compiler` | Semantik-Prüfungen (GC-…-Meldungen), Symmetrie, Aufbau des `GemModel`, Exporte | `org/greengemcut/compiler/GreencodeCompiler.kt`, `GemModel.kt`, `Symmetry.kt`, `export/Exports.kt`, `export/CuttingGuide.kt` | `greencode-lang`, `gem-geometry`, `gem-materials` |
+| `greencode-compiler` | Semantik-Prüfungen (GC-…-Meldungen), Symmetrie, Aufbau des `GemModel`, Exporte | `org/greengemcut/compiler/GreencodeCompiler.kt`, `GemModel.kt`, `Symmetry.kt`, `export/Exports.kt`, `export/CuttingGuide.kt`, `export/CuttingGuideHtml.kt` | `greencode-lang`, `gem-geometry`, `gem-materials` |
 | `gem-optics` | Raytracer für die realistische Ansicht und Strahlverfolger der Schliffsuche | `org/greengemcut/optics/GemRenderer.kt`, `LightTracer.kt` | `gem-geometry` |
 | `gem-viewer` | Java2D-Zeichnung des Steins (auch PNG-Export), realistische Ansicht im Swing-Fenster | `org/greengemcut/viewer/GemView.kt`, `GemPainter.kt`, `GemProjection.kt` (enthält auch `ViewFrame`), `GemStyle.kt`, `Camera.kt`, `GemImages.kt`, `RealisticRendering.kt`, `RealisticPictureScheduler.kt` | `greencode-compiler`, `gem-optics` |
 | `gem-rough` | Modell des Rohsteins (Voxelgitter, Mesh-Import, `.rough.json`) | `org/greengemcut/rough/RoughStone.kt`, `VoxelGrid.kt`, `MeshImport.kt`, `RoughFile.kt` | `gem-geometry`, `gem-materials` |
@@ -85,7 +85,7 @@ flowchart LR
     E --> F[Prüfungen: GC-E…/GC-W…-Meldungen, Symmetrie, kritische Winkel]
     F --> G[FacetingEngine: Ebenenschnitte im ConvexPolyhedron]
     G --> H[GemModel: Facetten, Maße, Material, Farbe]
-    H --> I[Exporte: JsonExport, ObjExport, StlExport, HtmlExport, Summary, CuttingGuideMarkdown]
+    H --> I[Exporte: JsonExport, ObjExport, StlExport, HtmlExport, Summary, CuttingGuideMarkdown, CuttingGuideHtml]
     H --> J[GemView: GemPainter oder RealisticRendering + GemRenderer]
 ```
 
@@ -126,6 +126,7 @@ Registriert in [`intellij-plugin/src/main/resources/META-INF/plugin.xml`](../int
 | Schliff-Assistent (Werkzeugfenster links, startet in neuem Projekt) | `wizard/CutWizardToolWindowFactory`, `wizard/CutWizardStartup`, Aktion `GreenGemCut.CutWizard` |
 | Neue Greencode-Datei | Aktion `GreenGemCut.NewGreencodeFileAction` |
 | Rohstein-Aktionen (Menü *Tools › Rohstein* bzw. Popup) | `rough/PrintScanSheetAction`, `rough/ScanPhotosAction`, `rough/SuggestCutAction` |
+| Schleifanleitung drucken (Editor-/Projekt-Popup, *Tools*-Menü) | Aktion `GreenGemCut.PrintCuttingGuide` (`guide/PrintCuttingGuideAction`); die Seite baut `PrintableGuide` in `gem-viewer`, dieselbe Funktion wie CLI `--export anleitung` |
 | Fehlerbericht | `GreenGemCutErrorReporter` |
 
 Der Editor basiert auf dem Kern-Parser, nicht auf einer eigenen PSI-Grammatik (ADR 0013): `lang/` baut eine leichte PSI um `GreencodeParser` auf. Texte für Menüs und Dialoge stehen in `intellij-plugin/src/main/resources/messages/GreenGemCutBundle.properties`.

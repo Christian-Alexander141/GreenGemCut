@@ -77,7 +77,7 @@ Die Zeilen in `pavilion { … }` und `crown { … }` sind die **Schleifreihenfol
 - **Sprung zur Facette:** *Strg+Klick* auf einen Namen in `meet` springt zur Facettenzeile.
 - **Strukturansicht:** zeigt die Facetten des Steins als Baum.
 - **Kommentare:** *Strg+/* fügt `//` ein oder entfernt es.
-- **Fehler und Warnungen** erscheinen rot bzw. gelb direkt im Text und in der Statuszeile; der Code `GC-…` steht dabei – siehe Abschnitt 10 für die häufigsten Meldungen. Mit Klick auf die Meldung springst du zur Stelle im Skript.
+- **Fehler und Warnungen** erscheinen rot bzw. gelb direkt im Text und in der Statuszeile; der Code `GC-…` steht dabei – siehe Abschnitt 11 für die häufigsten Meldungen. Mit Klick auf die Meldung springst du zur Stelle im Skript.
 
 ## 6. Das Werkzeugfenster „Edelstein“
 
@@ -115,7 +115,15 @@ Es entsteht `mein-stein.anleitung.html` – eine eigenständige Seite, die nicht
 
 So liest du die Tabelle an der Maschine: Winkel und Index stellst du an der Maschine ein, die Schnittvorgabe sagt, wie tief du schleifst (`bis zur Mitte`, `bis zur Rondiste`, `Abstand … mm zur Steinmitte`, `… mm unter/über der Rondiste`, `Treffpunkt …`, `Tafel … % der Breite`).
 
-## 9. Kommandozeile
+## 9. Schliffe mit Git/GitHub teilen
+
+Steht das Projekt unter Git-Versionsverwaltung, legt GreenGemCut neben jeder gespeicherten `.grcode`-Datei automatisch ein Bild des fertigen Steins: `mein-stein.png` – realistische Perspektive, 800 × 800, weißer Hintergrund. Im PNG-Metadatenfeld `GreenGemCut-Skript-SHA256` steht der Hash des Skripts; daran erkennt GreenGemCut, ob das Bild erneuert werden muss. Eine neue PNG-Datei wird automatisch in die Versionsverwaltung aufgenommen (ohne Rückfrage).
+
+Beim Commit gibt es im Dialog das Häkchen **„Bilder der Schliffe aktualisieren“** (Standard: an, pro Projekt gespeichert). Ist es gesetzt, wird das Bild jeder committeten `.grcode`-Datei vor dem Commit neu gerendert; liegt das geänderte Bild nicht im Commit, erscheint der Hinweis, es mit auszuwählen – du kannst aber trotzdem committen.
+
+**Ablauf mit Git:** Projekt unter Versionsverwaltung stellen (*VCS › Enable Version Control Integration …* oder `git init` im Terminal), `.grcode`-Datei speichern – nach zwei Sekunden Ruhepause entsteht das Bild – Commit ausführen und das PNG mit auswählen, dann Push. GitHub folgt später.
+
+## 10. Kommandozeile
 
 Aus dem Terminal (Ausgabe von `greencode --help`):
 
@@ -161,7 +169,7 @@ mit Bild der vier Ansichten, „anleitung-md“ dieselbe Tabelle als Markdown.
 
 Die Formate von `build`: `html` (3D-Ansicht im Browser, eigenständig, ohne Internet), `json` (Maschinendaten), `obj`/`stl` (3D-Modelle für CAD und 3D-Druck), `png` (Bild mit Krone, Seite, Pavillon und Perspektive), `anleitung` (druckbare HTML-Seite mit Bild, siehe Abschnitt 8), `anleitung-md` (Schleifanleitung als Markdown).
 
-## 10. Häufige Meldungen und was zu tun ist
+## 11. Häufige Meldungen und was zu tun ist
 
 Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der [Spezifikation, Abschnitt 12](spec/greencode-0.1.md#12-meldungen).
 
@@ -179,6 +187,6 @@ Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der
 | GC-W020 | Pavillonwinkel unter dem kritischen Winkel | Winkel erhöhen, sonst wird der Stein an der Stelle dunkel (Fenster) |
 | GC-W001 | Kein Material angegeben | `material` ergänzen, sonst fehlen Gewicht und Materialprüfungen |
 
-## 11. Grenzen und Haftung
+## 12. Grenzen und Haftung
 
 GreenGemCut berechnet Schliffvorschläge aus einem Modell des Rohsteins bzw. des Skripts. Es ersetzt nicht das fachliche Urteil: **Miss Maße und Lage am Dop vor dem Schleifen am Stein nach.** Die Rohstein-Funktion aus Fotos wurde noch nicht mit echten Steinen geprüft. Für Schäden an Steinen übernimmt das Projekt keine Haftung (Abschnitte 7 und 8 der [Lizenz](../LICENSE)). Details zu Lizenzen, Datenschutz und Marken stehen im [README](../README.md).

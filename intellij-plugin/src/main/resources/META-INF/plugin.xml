@@ -12,6 +12,8 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
+    <!-- Commit dialog options and the checkin handler need the VCS plugin -->
+    <depends>com.intellij.platform.vcs</depends>
 
     <resource-bundle>messages.GreenGemCutBundle</resource-bundle>
 
@@ -62,6 +64,10 @@
 
         <!-- Errors in GreenGemCut: pre-filled GitHub issue in the browser, nothing is sent by the IDE -->
         <errorHandler implementation="org.greengemcut.plugin.GreenGemCutErrorReporter"/>
+
+        <!-- Picture of the cut next to each versioned .grcode file: updated on save, checked at commit -->
+        <projectService serviceImplementation="org.greengemcut.plugin.picture.GemPictureUpdater"/>
+        <checkinHandlerFactory implementation="org.greengemcut.plugin.picture.GemPictureCheckinHandlerFactory"/>
     </extensions>
 
     <!-- From rough stone to cut: scan sheet, photo scan, cut search -->
@@ -96,5 +102,7 @@
     <projectListeners>
         <listener class="org.greengemcut.plugin.emulator.OpenEmulatorOnGreencodeFile"
                   topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+        <listener class="org.greengemcut.plugin.picture.GemPictureSaveListener"
+                  topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
     </projectListeners>
 </idea-plugin>

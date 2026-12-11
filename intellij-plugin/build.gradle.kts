@@ -26,6 +26,10 @@ dependencies {
 
     intellijPlatform {
         intellijIdea(libs.versions.intellijIdea.get())
+        // Commit dialog options and checkin handler (plugin.xml: <depends>com.intellij.platform.vcs</depends>)
+        bundledPlugin("com.intellij.platform.vcs")
+        // VcsException and CommitContext live in this platform module of the VCS plugin
+        bundledModule("intellij.platform.vcs.core")
         testFramework(TestFrameworkType.Platform)
     }
 }

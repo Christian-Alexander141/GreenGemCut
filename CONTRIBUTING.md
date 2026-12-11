@@ -42,6 +42,10 @@ Der Aufbau des Projekts ist im [Projektplan](docs/projektplan.md#6-architektur) 
 4. Pull Request gegen `main` öffnen; die CI muss grün sein.
 5. Mindestens ein Review vor dem Zusammenführen.
 
+## Sicherheitslücken
+
+Sicherheitslücken bitte nicht als Issue melden, sondern privat, wie in [SECURITY.md](SECURITY.md) beschrieben.
+
 ## Lizenz deiner Beiträge
 
 Mit einem Beitrag stimmst du zu, dass er unter der Lizenz des jeweiligen Teils veröffentlicht wird:

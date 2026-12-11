@@ -51,7 +51,7 @@ Für die tägliche Arbeit am Plugin wird die IDE nicht gebraucht. Dafür genügt
 
 ```bash
 # Arbeitsordner auf einer Platte mit genug Platz (Standard: build/ide-work im Repository)
-export GREENGEMCUT_IDE_WORK=/mnt/xilinx/greengemcut-ide
+export GREENGEMCUT_IDE_WORK=/pfad/zur/grossen/platte/greengemcut-ide
 
 ide/scripts/setup.sh    # einmalig und nach Änderungen in ide/product
 ide/scripts/build.sh    # Linux + Windows; nur Linux: ide/scripts/build.sh -Dintellij.build.target.os=linux

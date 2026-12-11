@@ -431,7 +431,7 @@ Ein GitHub-Repository eines privaten, nicht kommerziellen Projekts braucht kein 
 
 ## 9. Nachtrag: Prüfung vor dem ersten Push (11.12.2026)
 
-**Geprüft:** Branch `lizenz-apache-2.0` bis Commit `a413f81`, die gesamte Historie ab dem ersten Commit. Anlass: Bis auf den ersten Commit wird alles mit dem Push erstmals öffentlich.
+**Geprüft:** Branch `lizenz-apache-2.0` bis Commit `5ea5555`, die gesamte Historie ab dem ersten Commit. Anlass: Bis auf den ersten Commit wird alles mit dem Push erstmals öffentlich. Öffentlich war bisher nur dieser erste Commit mit `LICENSE` (AGPL-Text) und `README.md`, kein Code; der Wechsel zu Apache 2.0 berührt also keine schon veröffentlichte Fassung.
 
 **Neu gefunden und behoben:**
 
@@ -452,7 +452,7 @@ Ein GitHub-Repository eines privaten, nicht kommerziellen Projekts braucht kein 
   - Die eigene IDE wird aus intellij-community (Apache 2.0) gebaut.
 - **Interne Notizen:** Die Aufgabenliste der Zusammenarbeit liegt nicht in der Versionsverwaltung und wird nicht veröffentlicht.
 
-**Ergebnis:** Gegen das Veröffentlichen des Quellcodes spricht nach dieser Prüfung nichts. Offen bleiben die Punkte aus Abschnitt 8. Sie betreffen Release, Support und Schleifmaschine, nicht den Push.
+**Ergebnis:** Gegen das Veröffentlichen des Quellcodes spricht nach dieser Prüfung nichts. Eine zweite, unabhängige Prüfung kam zum selben Ergebnis; sie hat zusätzlich die Versionen in `NOTICE` mit den aufgelösten Abhängigkeiten abgeglichen. Offen bleiben die Punkte aus Abschnitt 8. Sie betreffen Release, Support und Schleifmaschine, nicht den Push.
 
 **Empfehlung:** Die Markenrecherche (Abschnitt 3.2) schon vor dem Push machen. Sie dauert etwa eine Viertelstunde, und vor der Veröffentlichung ist ein Namenswechsel am einfachsten.
 

@@ -1,0 +1,29 @@
+greencode 0.1
+
+// Referenzschliff 7: Tropfen (Pear), Quarz.
+// Zeigt den Umriss `pear` mit 1-zähliger Spiegelsymmetrie: rundes Ende bei -x, Spitze bei Index 0 (+x).
+// Die Spiegellinie liegt auf der Längsachse durch Index 0.
+// Alle Facetten berühren mit `girdle` den Umriss. Am runden Ende haben die Pavillonfacetten denselben
+// Winkel und treffen sich unter dem Mittelpunkt des Halbkreises; von dort läuft ein Kiel zur Spitze.
+
+stone "Tropfen" {
+    material  quartz
+    gear      96
+    symmetry  1 mirror
+    outline   pear 12 x 8 mm
+    girdle    0.2 mm
+
+    pavilion {
+        G1  angle 90.0  index 10, 12, 14, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 42, 45, 48  girdle  // 31 Rondistenfacetten
+        P1  angle 43.0  index 24, 30, 36, 42, 48  girdle   // Flanken und rundes Ende
+        P2  angle 41.0  index 10  girdle                   // zur Spitze
+        P3  angle 42.0  index 16  girdle
+    }
+
+    crown {
+        C1  angle 34.0  index 10  girdle
+        C2  angle 35.0  index 16  girdle
+        C3  angle 36.0  index 24, 30, 36, 42, 48  girdle
+        T   table ratio 55 %
+    }
+}

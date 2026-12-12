@@ -1,0 +1,33 @@
+greencode 0.1
+
+// Referenzschliff 6: Navette (Marquise), Quarz.
+// Zeigt den Umriss `marquise` mit 2-zähliger Spiegelsymmetrie, Spitzen entlang Index 0.
+// Alle Facetten berühren mit `girdle` den Umriss. Die Pavillonfacetten an den Flanken bilden einen Kiel
+// (Kalette als Linie entlang der Länge): Mit einer Kalette als Punkt würde der Pavillon
+// bei 14 mm Länge fast so tief wie der Stein breit ist.
+// Bis etwa 37° neben den Spitzen berührt jede Ebene nur die Spitze selbst; die erste Rondistenfacette
+// liegt deshalb bei Index 10 (37,5°).
+
+stone "Navette" {
+    material  quartz
+    gear      96
+    symmetry  2 mirror
+    outline   marquise 14 x 7 mm
+    girdle    0.2 mm
+
+    pavilion {
+        G1  angle 90.0  index 10, 12, 14, 16, 18, 20, 22, 24  girdle   // 30 Rondistenfacetten
+        P1  angle 43.0  index 24  girdle                              // Flanken: bilden den Kiel
+        P2  angle 41.5  index 10  girdle                              // an den Spitzen
+        P3  angle 42.0  index 14  girdle
+        P4  angle 42.5  index 18  girdle
+    }
+
+    crown {
+        C1  angle 34.5  index 10  girdle
+        C2  angle 35.0  index 14  girdle
+        C3  angle 35.5  index 18  girdle
+        C4  angle 36.0  index 24  girdle
+        T   table ratio 50 %
+    }
+}

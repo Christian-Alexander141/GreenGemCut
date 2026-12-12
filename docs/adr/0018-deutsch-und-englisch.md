@@ -50,6 +50,8 @@ Datum: 2026-12-12
 | Kronenhöhe / Pavillontiefe / Gesamthöhe | crown height / pavilion depth / total height |
 | Rondistendicke | girdle thickness |
 | Umriss | outline |
+| Tropfen | pear |
+| Navette | marquise |
 | Teilscheibe / Index | index gear / index |
 | Schnittvorgabe | cut rule |
 | Treffpunkt | meetpoint |

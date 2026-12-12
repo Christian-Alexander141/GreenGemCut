@@ -371,3 +371,49 @@ class PreformDiagnosticsTest {
         assertTrue(result.diagnostics.any { it.code == "GC-W005" }, result.diagnostics.joinToString("\n") { it.code })
     }
 }
+
+/** New outline shapes pear/marquise: symmetry limits (GC-E038) and length > width (GC-E058). */
+class OutlineShapeDiagnosticsTest {
+    private fun compile(text: String) = GreencodeCompiler.compile(SourceFile("probe.grcode", text))
+
+    private fun stone(
+        outline: String,
+        symmetry: String? = null,
+    ) = """
+        greencode 0.1
+        stone "Probe" {
+            material quartz
+            gear 96
+            ${if (symmetry != null) "symmetry $symmetry" else ""}
+            outline $outline
+            pavilion {
+                G1 angle 90.0 index 96 girdle
+                P1 angle 43.0 index 96 center
+            }
+            crown {
+                C1 angle 37.0 index 96 girdle
+                T  table ratio 55 %
+            }
+        }
+        """.trimIndent()
+
+    private fun codes(text: String) = compile(text).diagnostics.map { it.code }
+
+    @Test
+    fun `marquise allows at most 2-fold symmetry, pear only 1-fold`() {
+        assertFalse(codes(stone("marquise 14 x 7 mm", "2 mirror")).contains("GC-E038"))
+        assertTrue(codes(stone("marquise 14 x 7 mm", "4")).contains("GC-E038"))
+        assertFalse(codes(stone("pear 12 x 8 mm", "1 mirror")).contains("GC-E038"))
+        assertTrue(codes(stone("pear 12 x 8 mm", "2")).contains("GC-E038"))
+    }
+
+    @Test
+    fun `pear and marquise need length greater than width`() {
+        assertEquals(listOf("GC-E058"), codes(stone("pear 8 x 8 mm")))
+        assertEquals(listOf("GC-E058"), codes(stone("marquise 7 x 14 mm")))
+        assertFalse(codes(stone("pear 12 x 8 mm")).contains("GC-E058"))
+        assertFalse(codes(stone("marquise 14 x 7 mm")).contains("GC-E058"))
+        // Round and oval are unaffected by the length check.
+        assertFalse(codes(stone("oval 9 x 12 mm")).contains("GC-E058"))
+    }
+}

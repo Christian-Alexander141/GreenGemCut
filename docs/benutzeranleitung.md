@@ -63,7 +63,7 @@ Die Angaben im Überblick:
 | `color` | Farbe, freiwillig: Farbton mit Ton oder Farbcode | `color violet dark`, `color "#7C42B8"` |
 | `gear` | Teilscheibe: Anzahl der Teilungen | `gear 96` |
 | `symmetry` | Symmetrie, optional mit `mirror` | `symmetry 8 mirror` |
-| `outline` | Umriss und Maß in mm | `outline round 10 mm`, `outline oval 14 x 10 mm` |
+| `outline` | Umriss und Maß in mm: `round`, `oval`, `rectangle`, `square`, `marquise` (Navette), `pear` (Tropfen, Spitze zeigt zu Index 0) | `outline round 10 mm`, `outline marquise 14 x 7 mm`, `outline pear 12 x 8 mm` |
 | `girdle` | Rondistendicke in mm oder % der Breite (Standard 2 %) | `girdle 0.2 mm` |
 | `designer` | Wer den Schliff entworfen hat (höchstens einmal) | `designer "Alex Schmitt"` |
 | `date` | Datum des Entwurfs als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` | `date "2026-12-12"` |
@@ -203,6 +203,7 @@ Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der
 | GC-E029 | Zeichenkette fehlt nach `designer`, `date` oder `notes` | Text in Anführungszeichen ergänzen, z. B. `designer "Name"` |
 | GC-E031 | Steinangabe doppelt (außer `notes`) | Nur die erste Angabe gilt; die doppelte Zeile entfernen |
 | GC-E056 | Datum nicht als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` bzw. unmöglicher Tag | Datum korrigieren, z. B. `date "2026-12-12"` |
+| GC-E058 | Bei `pear`/`marquise` Länge nicht größer als Breite | Maße tauschen, z. B. `outline pear 12 x 8 mm` |
 | GC-E057 | `preform` in einer Tafelzeile | `preform` aus der Tafelzeile entfernen |
 | GC-W005 | `preform` und `frosted` zusammen | `frosted` von der Vorform-Zeile entfernen (wirkungslos) |
 | GC-W013 | Vorform im fertigen Stein noch sichtbar | Spätere Facette so anpassen, dass die Vorform ganz weggeschliffen wird |

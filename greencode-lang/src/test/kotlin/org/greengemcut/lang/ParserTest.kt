@@ -332,3 +332,21 @@ class PreformTest {
         assertEquals(listOf("GC-E057"), result.diagnostics.map { it.code })
     }
 }
+
+class OutlineShapeTest {
+    private fun outline(line: String) =
+        GreencodeParser
+            .parse("greencode 0.1\nstone \"A\" {\n    gear 96\n    $line\n}")
+            .file.stone!!
+            .properties
+            .filterIsInstance<OutlineProperty>()
+            .single()
+
+    @Test
+    fun `pear and marquise take two dimensions`() {
+        assertEquals(OutlineShape.PEAR, outline("outline pear 12 x 8 mm").shape)
+        assertEquals(listOf(12.0, 8.0), outline("outline pear 12 x 8 mm").dimensions)
+        assertEquals(OutlineShape.MARQUISE, outline("outline marquise 14 x 7 mm").shape)
+        assertEquals(listOf(14.0, 7.0), outline("outline marquise 14 x 7 mm").dimensions)
+    }
+}

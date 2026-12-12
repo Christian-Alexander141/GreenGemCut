@@ -68,6 +68,56 @@ sealed interface Outline {
     ) : Outline {
         override fun support(azimuth: Double) = length / 2.0 * abs(cos(azimuth)) + width / 2.0 * abs(sin(azimuth))
     }
+
+    /**
+     * Marquise (navette): the lens of two circular arcs with tips at (±length/2, 0).
+     * Arc radius R = (a² + b²) / (2b) with a = length/2, b = width/2; arc centres at (0, ±(R − b)).
+     */
+    data class Marquise(
+        override val length: Double,
+        override val width: Double,
+    ) : Outline {
+        private val a = length / 2.0
+        private val b = width / 2.0
+        private val r = (a * a + b * b) / (2.0 * b)
+
+        override fun support(azimuth: Double): Double {
+            val c = abs(cos(azimuth))
+            val s = abs(sin(azimuth))
+            // Touch point on the arc (r·|cos θ| ≤ a): distance of the arc; otherwise the tip.
+            return if (r * c <= a) r - (r - b) * s else a * c
+        }
+    }
+
+    /**
+     * Pear: round end at −x (semicircle of radius width/2 centred at x_c = −length/2 + width/2),
+     * pointed end at +x (half marquise from x_c to the tip at length/2). Both parts meet at (x_c, ±b)
+     * with a horizontal tangent, so the outline is smooth and convex. Requires length > width.
+     */
+    data class Pear(
+        override val length: Double,
+        override val width: Double,
+    ) : Outline {
+        private val b = width / 2.0
+        private val xc = -length / 2.0 + b
+        private val a = length / 2.0 - xc
+        private val r = (a * a + b * b) / (2.0 * b)
+
+        override fun support(azimuth: Double): Double {
+            val c = cos(azimuth)
+            val s = abs(sin(azimuth))
+            // Round end (left half-disk): semicircle for c ≤ 0, flat edge at x = xc otherwise.
+            val round = xc * c + if (c <= 0.0) b else b * s
+            // Tip (right half-lens): arcs for c ≥ 0, flat edge at x = xc otherwise.
+            val tip =
+                when {
+                    c < 0.0 -> xc * c + b * s
+                    r * c <= a -> xc * c + r - (r - b) * s
+                    else -> length / 2.0 * c
+                }
+            return maxOf(round, tip)
+        }
+    }
 }
 
 /**

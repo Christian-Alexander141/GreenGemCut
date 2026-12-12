@@ -67,6 +67,8 @@ enum class OutlineShape(
     OVAL("oval", 2),
     RECTANGLE("rectangle", 2),
     SQUARE("square", 1),
+    PEAR("pear", 2),
+    MARQUISE("marquise", 2),
 }
 
 /** `outline round 10 mm`, `outline oval 14 x 10 mm` – dimensions in millimetres. */

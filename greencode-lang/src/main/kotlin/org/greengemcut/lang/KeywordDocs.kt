@@ -33,6 +33,8 @@ object KeywordDocs {
             "oval" to "5",
             "rectangle" to "5",
             "square" to "5",
+            "pear" to "5",
+            "marquise" to "5",
             "girdle" to "5, 8.2",
             "designer" to "5.2",
             "date" to "5.2",

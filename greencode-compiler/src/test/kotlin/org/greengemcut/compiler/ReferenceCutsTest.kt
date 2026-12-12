@@ -22,6 +22,8 @@ class ReferenceCutsTest {
             "03-treppenschliff.grcode" to 49,
             "04-ovalschliff.grcode" to 49,
             "05-kissenschliff.grcode" to 49,
+            "06-navette.grcode" to 59,
+            "07-tropfen.grcode" to 58,
         )
 
     private fun compile(file: File) = GreencodeCompiler.compile(SourceFile(file.name, file.readText()))

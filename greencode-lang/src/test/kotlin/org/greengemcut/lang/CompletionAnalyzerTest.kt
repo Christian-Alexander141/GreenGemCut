@@ -62,7 +62,7 @@ class CompletionAnalyzerTest {
     fun `property values`() {
         assertEquals(CompletionSlot.MATERIAL, at("$head    material |").slot)
         assertEquals(CompletionSlot.MATERIAL, at("$head    material qu|").slot)
-        assertEquals(listOf("round", "oval", "rectangle", "square"), at("$head    outline |").keywords)
+        assertEquals(listOf("round", "oval", "rectangle", "square", "pear", "marquise"), at("$head    outline |").keywords)
         assertEquals(listOf("mirror"), at("$head    symmetry 8 |").keywords)
         assertEquals(listOf("mm"), at("$head    outline round 10 |").keywords)
         assertEquals(CompletionSlot.NONE, at("$head    outline oval 10 |").slot)
@@ -124,5 +124,21 @@ class CompletionAnalyzerTest {
         assertEquals(emptyList(), at("$tier        P1 angle 43 index 96 center preform frosted |").keywords)
         // Not after `angle 43` (no cut spec yet).
         assertEquals(listOf("index"), at("$tier        P1 angle 43 |").keywords)
+    }
+}
+
+class OutlineCompletionTest {
+    private val head = "greencode 0.1\nstone \"A\" {\n    gear 96\n"
+
+    @Test
+    fun `after outline all six shapes are offered`() {
+        val shapes =
+            org.greengemcut.lang.CompletionAnalyzer.analyze("$head    outline |\n}", 0).let { a ->
+                val caret = "$head    outline |\n}".indexOf('|')
+                org.greengemcut.lang.CompletionAnalyzer
+                    .analyze("$head    outline |\n}".replace("|", ""), caret)
+                    .keywords
+            }
+        assertEquals(listOf("round", "oval", "rectangle", "square", "pear", "marquise"), shapes)
     }
 }

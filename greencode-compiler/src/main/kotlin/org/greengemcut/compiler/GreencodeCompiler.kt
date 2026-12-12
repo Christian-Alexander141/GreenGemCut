@@ -299,7 +299,9 @@ private class Analyzer(
             when (property.shape) {
                 OutlineShape.ROUND -> Int.MAX_VALUE
                 OutlineShape.SQUARE -> 4
-                OutlineShape.OVAL, OutlineShape.RECTANGLE -> 2
+                OutlineShape.OVAL, OutlineShape.RECTANGLE, OutlineShape.MARQUISE -> 2
+                // The pear is only symmetric about the x axis (the mirror line through index 0).
+                OutlineShape.PEAR -> 1
             }
         if (symmetry.fold > maxFold || (maxFold == 4 && symmetry.fold == 3)) {
             error(
@@ -309,11 +311,16 @@ private class Analyzer(
             )
         }
         val (a, b) = property.dimensions.first() to property.dimensions.last()
+        if ((property.shape == OutlineShape.PEAR || property.shape == OutlineShape.MARQUISE) && a <= b) {
+            error("GC-E058", CompilerTexts.get("GC-E058", property.shape.keyword), property.span)
+        }
         return when (property.shape) {
             OutlineShape.ROUND -> Outline.Round(a)
             OutlineShape.OVAL -> Outline.Oval(a, b)
             OutlineShape.RECTANGLE -> Outline.Rectangle(a, b)
             OutlineShape.SQUARE -> Outline.Rectangle(a, a)
+            OutlineShape.PEAR -> Outline.Pear(a, b)
+            OutlineShape.MARQUISE -> Outline.Marquise(a, b)
         }
     }
 

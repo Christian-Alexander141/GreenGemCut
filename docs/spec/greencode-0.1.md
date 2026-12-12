@@ -118,6 +118,10 @@ Steinangaben stehen direkt im `stone`-Block, vor oder zwischen den Ebenenblöcke
 | `outline oval 12 x 9 mm` | Ellipse, 12 mm lang (x), 9 mm breit (y) | höchstens 2-zählig |
 | `outline rectangle 11 x 8 mm` | Rechteck, 11 mm lang, 8 mm breit | höchstens 2-zählig |
 | `outline square 8 mm` | Quadrat, Kantenlänge 8 mm | 1-, 2- oder 4-zählig |
+| `outline marquise 14 x 7 mm` | Navette: zwei Kreisbögen, Spitzen bei ±x (entlang Index 0), 14 mm lang, 7 mm breit | höchstens 2-zählig |
+| `outline pear 12 x 8 mm` | Tropfen: rundes Ende bei −x, Spitze bei +x (Richtung Index 0), 12 mm lang, 8 mm breit | nur 1-zählig; mit `mirror` liegt die Spiegellinie auf der Längsachse durch Index 0 |
+
+Bei `marquise` und `pear` muss die Länge (x) größer sein als die Breite (y), sonst GC-E058. Länge läuft entlang Index 0 (x), Breite entlang y; der Ursprung (Steinachse) liegt in der Mitte von Länge und Breite.
 
 Das Malzeichen darf als `x` oder `×` geschrieben werden, mit oder ohne Leerzeichen (`12 x 9`, `12x9`, `12 × 9`).
 
@@ -353,7 +357,7 @@ color       = "color" , ( STRING | IDENTIFIER , [ IDENTIFIER ] ) ;   (* Farbe un
 gear        = "gear" , INTEGER ;
 symmetry    = "symmetry" , INTEGER , [ "mirror" ] ;
 outline     = "outline" , ( ( "round" | "square" ) , NUMBER
-                          | ( "oval" | "rectangle" ) , NUMBER , TIMES , NUMBER ) , "mm" ;
+                          | ( "oval" | "rectangle" | "pear" | "marquise" ) , NUMBER , TIMES , NUMBER ) , "mm" ;
 girdle      = "girdle" , NUMBER , ( "mm" | "%" ) ;
 designer    = "designer" , STRING ;
 date        = "date" , STRING ;
@@ -382,7 +386,7 @@ cut         = "center"
 | `TIMES` | `x` direkt nach einer Zahl (gefolgt von Ziffer, Leerzeichen oder Dateiende) oder `×` |
 | Kommentar | `//` bis zum Zeilenende |
 
-**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `designer`, `date`, `notes`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `frosted`, `preform`, `mm`.
+**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `designer`, `date`, `notes`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `frosted`, `preform`, `pear`, `marquise`, `mm`.
 
 ---
 
@@ -472,7 +476,7 @@ datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) d
 
 Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit alle Syntaxfehler auf einmal gemeldet werden.
 
-### 12.2 Bedeutung (GC-E030 bis GC-E056, GC-W001 bis GC-W005)
+### 12.2 Bedeutung (GC-E030 bis GC-E056, GC-E058, GC-W001 bis GC-W005)
 
 | Code | Bedeutung |
 |---|---|
@@ -503,6 +507,7 @@ Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit al
 | GC-E054 | Unbekannter Ton (erlaubt: `light`, `medium`, `dark`) |
 | GC-E055 | Farbcode nicht im Format `#RRGGBB` |
 | GC-E056 | Datum nicht als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` bzw. unmöglicher Tag |
+| GC-E058 | Bei `pear`/`marquise` Länge nicht größer als Breite |
 | GC-W001 | Kein Material angegeben |
 | GC-W002 | Index durch die Symmetrie schon enthalten |
 | GC-W003 | Facette im Treffpunkt doppelt genannt |
@@ -550,6 +555,8 @@ Weitere Material- und Optikprüfungen folgen in Meilenstein M3. Grenzwerte und A
 | [03-treppenschliff.grcode](referenzschliffe/03-treppenschliff.grcode) | Treppenschliff, Beryll | Stufen mit `level`, abgeschrägte Ecken mit `depth` |
 | [04-ovalschliff.grcode](referenzschliffe/04-ovalschliff.grcode) | Ovalschliff, Korund | 2-zählige Symmetrie, verschiedene Winkel je Richtung |
 | [05-kissenschliff.grcode](referenzschliffe/05-kissenschliff.grcode) | Kissenschliff, Spinell | 4-zählige Symmetrie, Rondiste aus Seiten, Ecken und Zwischenfacetten |
+| [06-navette.grcode](referenzschliffe/06-navette.grcode) | Navette, Quarz | Umriss `marquise`, 2-zählige Spiegelsymmetrie, Kiel statt Kalettenpunkt, alle Facetten mit `girdle` |
+| [07-tropfen.grcode](referenzschliffe/07-tropfen.grcode) | Tropfen, Quarz | Umriss `pear`, 1-zählige Spiegelsymmetrie (Spiegel auf der Längsachse), Kalette unter dem runden Ende mit Kiel zur Spitze |
 
 Die Winkel sind fachlich plausibel gewählt, aber noch **nicht von einem Schleifer geprüft** (F2).
 

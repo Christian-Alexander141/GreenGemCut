@@ -63,7 +63,7 @@ The properties at a glance:
 | `color` | Color, optional: hue with tone or color code | `color violet dark`, `color "#7C42B8"` |
 | `gear` | Index gear: number of divisions | `gear 96` |
 | `symmetry` | Symmetry, optionally with `mirror` | `symmetry 8 mirror` |
-| `outline` | Outline and size in mm | `outline round 10 mm`, `outline oval 14 x 10 mm` |
+| `outline` | Outline and size in mm: `round`, `oval`, `rectangle`, `square`, `marquise` (navette), `pear` (tip points to index 0) | `outline round 10 mm`, `outline marquise 14 x 7 mm`, `outline pear 12 x 8 mm` |
 | `girdle` | Girdle thickness in mm or % of the width (default 2 %) | `girdle 0.2 mm` |
 | `designer` | Who designed the cut (at most once) | `designer "Alex Schmitt"` |
 | `date` | Date of the design as `YYYY`, `YYYY-MM` or `YYYY-MM-DD` | `date "2026-12-12"` |
@@ -203,6 +203,7 @@ The messages have a code `GC-…`; the complete lists are in the [specification,
 | GC-E029 | String missing after `designer`, `date` or `notes` | add the text in quotes, e.g. `designer "Name"` |
 | GC-E031 | Stone property duplicated (except `notes`) | only the first one counts; remove the duplicate line |
 | GC-E056 | Date not `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, or an impossible day | correct the date, e.g. `date "2026-12-12"` |
+| GC-E058 | For `pear`/`marquise` length not greater than width | swap the dimensions, e.g. `outline pear 12 x 8 mm` |
 | GC-E057 | `preform` on a table line | remove `preform` from the table line |
 | GC-W005 | `preform` and `frosted` together | remove `frosted` from the preform line (no effect) |
 | GC-W013 | Preform still visible in the finished stone | adjust a later facet so the preform is cut away completely |

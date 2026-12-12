@@ -25,6 +25,8 @@ class CuttingGuideTest {
             "03-treppenschliff.grcode",
             "04-ovalschliff.grcode",
             "05-kissenschliff.grcode",
+            "06-navette.grcode",
+            "07-tropfen.grcode",
         )
 
     private fun compileFile(name: String) = GreencodeCompiler.compile(SourceFile(name, File(directory, name).readText()))

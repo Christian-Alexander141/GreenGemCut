@@ -83,7 +83,7 @@ Die Zeilen in `pavilion { … }` und `crown { … }` sind die **Schleifreihenfol
 - **Sprung zur Facette:** *Strg+Klick* auf einen Namen in `meet` springt zur Facettenzeile.
 - **Strukturansicht:** zeigt die Facetten des Steins als Baum.
 - **Kommentare:** *Strg+/* fügt `//` ein oder entfernt es.
-- **Fehler und Warnungen** erscheinen rot bzw. gelb direkt im Text und in der Statuszeile; der Code `GC-…` steht dabei – siehe Abschnitt 11 für die häufigsten Meldungen. Mit Klick auf die Meldung springst du zur Stelle im Skript.
+- **Fehler und Warnungen** erscheinen rot bzw. gelb direkt im Text und in der Statuszeile; der Code `GC-…` steht dabei – siehe Abschnitt 12 für die häufigsten Meldungen. Mit Klick auf die Meldung springst du zur Stelle im Skript.
 
 ## 6. Das Werkzeugfenster „Edelstein“
 
@@ -106,7 +106,22 @@ Aus 20–40 Handyfotos des Rohsteins auf dem Scanbogen macht GreenGemCut ein 3D-
 
 **Noch nicht mit echten Steinen geprüft:** Miss Maße und Lage am Dop vor dem Schleifen immer selbst nach.
 
-## 8. Schleifanleitung drucken
+## 8. GemCad-Entwürfe übernehmen
+
+Liegt ein Schliffentwurf aus der Software **GemCad** als `.asc`-Datei vor, wandelt GreenGemCut ihn in Greencode um:
+
+- **In der IDE:** *Datei › GemCad-Entwurf (.asc) übernehmen …* oder Rechtsklick auf die `.asc`-Datei in der Projektansicht. Nach der Datei fragt ein kleiner Dialog die **Zielbreite** (Voreinstellung 10 mm). GreenGemCut schreibt `name.grcode` neben die `.asc`-Datei – existiert sie schon, fragt es vor dem Überschreiben – und öffnet die neue Datei im Editor. Der Bericht der Umwandlung erscheint als Benachrichtigung, Fehler als Fehlermeldung.
+- **Auf der Kommandozeile:** `greencode import entwurf.asc [--out <verzeichnis>] [--width <mm>] [--force]`. Ohne `--force` wird eine vorhandene `.grcode`-Datei nicht überschrieben.
+
+**Übernommen werden:** die Facettenebenen mit Winkel und Indexpositionen (bei Symmetrie eine Indexposition je Umlauf), die Symmetrie (`y`), wenn jede Ebene aus ganzen Umläufen besteht, die Zähnezahl (`g`), der Steinname (erste `H`-Zeile; weitere `H`- und `F`-Zeilen als `notes`), das Material aus der Brechzahl (`I`), wenn genau ein Material passt (sonst ein Kommentar mit den Kandidaten), `G`-Anweisungen als Kommentar an der Facette und Vorformen: Ebenen, die später ganz weggeschliffen werden, bekommen `preform`.
+
+**Warum die Facetten als `depth` stehen:** GemCad beschreibt jede Ebene durch ihren Abstand vom Mittelpunkt, nicht durch einen Treffpunkt. Die Umwandlung rechnet diese Abstände auf die Zielbreite um, bezieht sie auf die Unterkante der Rondiste (dort liegt in Greencode die Höhe 0) und schreibt sie als `depth`. Der Stein wird so genauso geschnitten wie in GemCad; die Treffpunkte ergeben sich daraus. Zur Kontrolle übersetzt GreenGemCut das Ergebnis und vergleicht Volumen und Facettenzahlen mit dem GemCad-Entwurf; weicht etwas ab, steht es im Bericht.
+
+**Was entfällt:** die Kalette (0° im Pavillon) – Greencode 0.1 kennt außer der Tafel keine 0°-Facetten. Der Bezugswinkel der Teilscheibe in der `g`-Zeile wird nicht übernommen; in Greencode liegt Index 0 immer in Längsrichtung (x). Ebenen mit einer Bruchzahl als Index entfallen ebenfalls. Zu allem steht ein Hinweis im Bericht.
+
+**Formatquelle:** Das `.asc`-Format ist öffentlich dokumentiert (GemCad-Handbuch 2002, S. 21). GreenGemCut importiert nur über offen dokumentierte Formate – siehe [Projektplan Abschnitt 1.2](projektplan.md).
+
+## 9. Schleifanleitung drucken
 
 **In der IDE:** Rechtsklick auf die `.grcode`-Datei (im Editor oder in der Projektansicht) bzw. Menü *Tools › Schleifanleitung drucken …*. GreenGemCut speichert das Skript, schreibt `mein-stein.anleitung.html` neben die Datei und öffnet sie im Browser. Dort mit **Strg+P** auf A4 drucken und ausgedruckt an die Maschine mitnehmen.
 
@@ -123,7 +138,7 @@ Es entsteht `mein-stein.anleitung.html` – eine eigenständige Seite, die nicht
 
 So liest du die Tabelle an der Maschine: Winkel und Index stellst du an der Maschine ein, die Schnittvorgabe sagt, wie tief du schleifst (`bis zur Mitte`, `bis zur Rondiste`, `Abstand … mm zur Steinmitte`, `… mm unter/über der Rondiste`, `Treffpunkt …`, `Tafel … % der Breite`).
 
-## 9. Schliffe mit Git/GitHub teilen
+## 10. Schliffe mit Git/GitHub teilen
 
 Steht das Projekt unter Git-Versionsverwaltung, legt GreenGemCut neben jeder gespeicherten `.grcode`-Datei automatisch ein Bild des fertigen Steins: `mein-stein.png` – realistische Perspektive, 800 × 800, weißer Hintergrund. Im PNG-Metadatenfeld `GreenGemCut-Skript-SHA256` steht der Hash des Skripts; daran erkennt GreenGemCut, ob das Bild erneuert werden muss. Eine neue PNG-Datei wird automatisch in die Versionsverwaltung aufgenommen (ohne Rückfrage).
 
@@ -141,7 +156,7 @@ Den Token wie ein Passwort behandeln: nie in Dateien des Projekts speichern, nic
 
 **Fotos von Rohsteinen bleiben standardmäßig lokal:** Im Steinordner (`rohsteine/<name>/`) legt GreenGemCut eine `.gitignore` an, die Fotos und Kontrollbilder vom Commit ausschließt – geteilt wird nur das Rohsteinmodell (`*.rough.json`). Beim Empfang vom Handy und beim Kopieren im Assistenten werden die Fotos außerdem ohne EXIF/XMP gespeichert, also ohne Aufnahmeort. Wer die Fotos doch teilen will, löscht die `.gitignore` im Steinordner.
 
-## 10. Kommandozeile
+## 11. Kommandozeile
 
 Aus dem Terminal (Ausgabe von `greencode --help`):
 
@@ -153,6 +168,10 @@ Befehle:
   build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
     --export, -e <formate>      html, json, obj, stl, png, anleitung, anleitung-md (kommagetrennt; Standard: html)
     --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
+  import <datei.asc> [optionen] GemCad-.asc-Datei in Greencode umwandeln
+    --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
+    --width <mm>                Zielbreite des Steins in mm (Standard: 10)
+    --force                     Vorhandene .grcode-Datei überschreiben
 
 Vom Rohstein zum Schliff:
   scanbogen [--out <datei.pdf>] Scanbogen zum Ausdrucken schreiben (Standard: scanbogen.pdf)
@@ -186,11 +205,11 @@ Schleifanleitung: „anleitung“ schreibt eine druckbare HTML-Seite (A4, im Bro
 mit Bild der vier Ansichten, „anleitung-md“ dieselbe Tabelle als Markdown.
 ```
 
-Die Formate von `build`: `html` (3D-Ansicht im Browser, eigenständig, ohne Internet), `json` (Maschinendaten), `obj`/`stl` (3D-Modelle für CAD und 3D-Druck), `png` (Bild mit Krone, Seite, Pavillon und Perspektive), `anleitung` (druckbare HTML-Seite mit Bild, siehe Abschnitt 8), `anleitung-md` (Schleifanleitung als Markdown).
+Die Formate von `build`: `html` (3D-Ansicht im Browser, eigenständig, ohne Internet), `json` (Maschinendaten), `obj`/`stl` (3D-Modelle für CAD und 3D-Druck), `png` (Bild mit Krone, Seite, Pavillon und Perspektive), `anleitung` (druckbare HTML-Seite mit Bild, siehe Abschnitt 9), `anleitung-md` (Schleifanleitung als Markdown).
 
 **Sprache:** Mit `--lang de|en` (an beliebiger Stelle im Aufruf) stellt die Kommandozeile die Sprache um, z. B. `greencode --lang en --help`. Ohne `--lang` gilt die Systemsprache. Alle Befehle und Optionen gibt es auch auf Englisch – die deutschen Namen bleiben gültig: `scanbogen` = `scan-sheet`, `--linie` = `--line`, `--kitt` = `--wax`, `--kontrolle` = `--check-images`, `--familien` = `--families`, `--toleranz` = `--tolerance`, `--abstand` = `--margin`, `--dop-seite` = `--dop-side` (`krone`/`pavillon` = `crown`/`pavilion`), `--alle` = `--all`, `--export anleitung`/`anleitung-md` = `guide`/`guide-md`. Die Schliff-Familien heißen auf Englisch `round`, `brilliant`, `oval`, `cushion`, `step`. Dateinamen folgen dem Namen, mit dem das Format gewählt wurde (`guide` → `.guide.html`, voreingestellte Scanbogen-Datei auf Englisch `scan-sheet.pdf`); die HTML-Ansicht bekommt `<html lang="en">` und englische Texte.
 
-## 11. Häufige Meldungen und was zu tun ist
+## 12. Häufige Meldungen und was zu tun ist
 
 Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der [Spezifikation, Abschnitt 12](spec/greencode-0.1.md#12-meldungen).
 
@@ -216,14 +235,14 @@ Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der
 | GC-W020 | Pavillonwinkel unter dem kritischen Winkel | Winkel erhöhen, sonst wird der Stein an der Stelle dunkel (Fenster) |
 | GC-W001 | Kein Material angegeben | `material` ergänzen, sonst fehlen Gewicht und Materialprüfungen |
 
-## 12. Grenzen und Haftung
+## 13. Grenzen und Haftung
 
 GreenGemCut berechnet Schliffvorschläge aus einem Modell des Rohsteins bzw. des Skripts. Es ersetzt nicht das fachliche Urteil: **Miss Maße und Lage am Dop vor dem Schleifen am Stein nach.** Die Rohstein-Funktion aus Fotos wurde noch nicht mit echten Steinen geprüft. Für Schäden an Steinen übernimmt das Projekt keine Haftung (Abschnitte 7 und 8 der [Lizenz](../LICENSE)). Details zu Lizenzen, Datenschutz und Marken stehen im [README](../README.md).
 
-## 13. Sprache umstellen
+## 14. Sprache umstellen
 
 GreenGemCut gibt es auf Deutsch und auf Englisch. Die Sprache stellst du wie bei IntelliJ IDEA um: *Settings › Appearance & Behavior › System Settings › Language and Region* – dort steht neben Englisch **Deutsch** zur Wahl. Nach einem Neustart der IDE sind alle Texte von GreenGemCut deutsch; die Menüs der Plattform selbst (*File*, *Edit*, …) bleiben englisch, solange dort Englisch eingestellt ist. In *Settings › Plugins › Installed* steht dafür das eigene Plugin **„GreenGemCut Deutsch“**; schaltest du es ab, läuft GreenGemCut auf Englisch.
 
 Läuft die IDE auf einem Rechner mit deutscher Systemsprache zum ersten Mal auf Englisch, zeigt GreenGemCut einmalig eine Benachrichtigung: „GreenGemCut gibt es auch auf Deutsch.“ mit den Knöpfen **Auf Deutsch umstellen …** (öffnet die Seite *Language and Region*; dort „Deutsch“ wählen, die IDE bietet dann den Neustart an) und **Englisch behalten**.
 
-Die Kommandozeile hat eine eigene Spracheinstellung (`--lang de` bzw. `--lang en`), siehe Abschnitt 10.
+Die Kommandozeile hat eine eigene Spracheinstellung (`--lang de` bzw. `--lang en`), siehe Abschnitt 11.

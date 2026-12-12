@@ -83,7 +83,7 @@ The lines in `pavilion { … }` and `crown { … }` are the **cutting order**. D
 - **Jump to facet:** *Ctrl+Click* on a name in `meet` jumps to the tier.
 - **Structure view:** shows the stone's facets as a tree.
 - **Comments:** *Ctrl+/* inserts `//` or removes it.
-- **Errors and warnings** appear red or yellow directly in the text and in the status bar; the code `GC-…` is shown – see section 11 for the most common messages. Clicking a message jumps to the place in the script.
+- **Errors and warnings** appear red or yellow directly in the text and in the status bar; the code `GC-…` is shown – see section 12 for the most common messages. Clicking a message jumps to the place in the script.
 
 ## 6. The "Gem" tool window
 
@@ -106,7 +106,22 @@ From 20–40 phone photos of the rough stone on the scan sheet, GreenGemCut make
 
 **Not yet tested with real stones:** always measure dimensions and position on the dop yourself before cutting.
 
-## 8. Printing the cutting instructions
+## 8. Importing GemCad designs
+
+If a cut design from the **GemCad** software is available as an `.asc` file, GreenGemCut converts it to Greencode:
+
+- **In the IDE:** *File › Import GemCad design (.asc) …* or right-click the `.asc` file in the project view. After choosing the file, a small dialog asks for the **target width** (default 10 mm). GreenGemCut writes `name.grcode` next to the `.asc` file – if it already exists, it asks before overwriting – and opens the new file in the editor. The conversion report appears as a notification, errors as an error message.
+- **On the command line:** `greencode import design.asc [--out <directory>] [--width <mm>] [--force]`. Without `--force`, an existing `.grcode` file is not overwritten.
+
+**What is imported:** the facet planes with angle and index positions (with symmetry, one index per orbit), the symmetry (`y`) if every plane consists of whole orbits, the number of teeth (`g`), the stone name (first `H` line; further `H` and `F` lines as `notes`), the material from the refractive index (`I`) if exactly one material matches (otherwise a comment with the candidates), `G` instructions as a comment on the facet, and preforms: planes that are cut away completely later get `preform`.
+
+**Why the facets are `depth`:** GemCad describes each plane by its distance from the center, not by a meetpoint. The conversion scales these distances to the target width, measures them from the bottom edge of the girdle (height 0 in Greencode) and writes them as `depth`. The stone is cut exactly as in GemCad; the meetpoints follow from that. As a check, GreenGemCut compiles the result and compares volume and facet counts with the GemCad design; any difference is listed in the report.
+
+**What is dropped:** the culet (0° in the pavilion) – Greencode 0.1 has no 0° facets other than the table. The reference angle of the index gear in the `g` line is not imported; in Greencode index 0 always points along the length (x). Planes with a fractional index are dropped as well. Each of these gets a note in the report.
+
+**Format source:** the `.asc` format is publicly documented (GemCad manual 2002, p. 21). GreenGemCut imports only via openly documented formats – see the [project plan, section 1.2](../projektplan.md) (German).
+
+## 9. Printing the cutting instructions
 
 **In the IDE:** right-click the `.grcode` file (in the editor or in the project view) or menu *Tools › Print cutting guide …*. GreenGemCut saves the script, writes `my-stone.guide.html` next to the file and opens it in the browser. There print on A4 with **Ctrl+P** and take the printout to the machine.
 
@@ -123,7 +138,7 @@ This creates `my-stone.guide.html` – a standalone page that loads nothing from
 
 Reading the table at the machine: you set angle and index on the machine, the cut rule says how deep to cut (`to the middle`, `to the girdle`, `distance … mm to the stone center`, `… mm below/above the girdle`, `meetpoint …`, `table … % of the width`).
 
-## 9. Sharing cuts with Git/GitHub
+## 10. Sharing cuts with Git/GitHub
 
 If the project is under Git version control, GreenGemCut automatically creates an image of the finished stone next to every saved `.grcode` file: `my-stone.png` – realistic perspective, 800 × 800, white background. In the PNG metadata field `GreenGemCut-Skript-SHA256` is the hash of the script; GreenGemCut uses it to tell whether the image needs to be regenerated. A new PNG file is automatically added to version control (without asking).
 
@@ -141,7 +156,7 @@ Treat the token like a password: never store it in project files, never pass it 
 
 **Photos of rough stones stay local by default:** in the stone folder (`rohsteine/<name>/`) GreenGemCut creates a `.gitignore` that excludes photos and check images from the commit – only the rough stone model (`*.rough.json`) is shared. When receiving from the phone and when copying in the wizard, photos are also saved **without EXIF/XMP**, so without the recording location. If you want to share the photos after all, delete the `.gitignore` in the stone folder.
 
-## 10. Command line
+## 11. Command line
 
 From the terminal (output of `greencode --help`):
 
@@ -153,6 +168,10 @@ Commands:
   build <file> [options]        Check the script, compute the stone and export
     --export, -e <formats>      html, json, obj, stl, png, guide, guide-md (comma-separated; default: html)
     --out, -o <directory>       Target directory (default: next to the file)
+  import <file.asc> [options]   Convert a GemCad .asc file to Greencode
+    --out, -o <directory>       Target directory (default: next to the file)
+    --width <mm>                Target width of the stone in mm (default: 10)
+    --force                     Overwrite an existing .grcode file
 
 From rough stone to cut:
   scan-sheet [--out <file.pdf>] Write the scan sheet for printing (default: scan-sheet.pdf)
@@ -186,11 +205,11 @@ Cutting guide: "guide" writes a printable HTML page (A4, in the browser with Ctr
 with an image of the four views, "guide-md" the same table as Markdown.
 ```
 
-The `build` formats: `html` (3D view in the browser, standalone, no internet), `json` (machine data), `obj`/`stl` (3D models for CAD and 3D printing), `png` (image with crown, side, pavilion and perspective views), `guide` (printable HTML page with image, see section 8), `guide-md` (cutting instructions as Markdown).
+The `build` formats: `html` (3D view in the browser, standalone, no internet), `json` (machine data), `obj`/`stl` (3D models for CAD and 3D printing), `png` (image with crown, side, pavilion and perspective views), `guide` (printable HTML page with image, see section 9), `guide-md` (cutting instructions as Markdown).
 
 **Language:** with `--lang de|en` (anywhere in the command) the command line switches language, e.g. `greencode --lang en --help`. Without `--lang` the system language applies. All commands and options also exist in German – the English names remain valid: `scan-sheet` = `scanbogen`, `--line` = `--linie`, `--wax` = `--kitt`, `--check-images` = `--kontrolle`, `--families` = `--familien`, `--tolerance` = `--toleranz`, `--margin` = `--abstand`, `--dop-side` = `--dop-seite` (`crown`/`pavilion` = `krone`/`pavillon`), `--all` = `--alle`, `--export guide`/`guide-md` = `anleitung`/`anleitung-md`. The cut families are called `round`, `brilliant`, `oval`, `cushion`, `step` in German. File names follow the name the format was chosen with (`guide` → `.guide.html`; the default scan sheet file in German is `scanbogen.pdf`); the HTML view gets `<html lang="de">` and German texts.
 
-## 11. Common messages and what to do
+## 12. Common messages and what to do
 
 The messages have a code `GC-…`; the complete lists are in the [specification, section 12](../spec/greencode-0.1.md) (German).
 
@@ -216,14 +235,14 @@ The messages have a code `GC-…`; the complete lists are in the [specification,
 | GC-W020 | Pavilion angle below the critical angle | increase the angle, otherwise the stone looks dark there (window) |
 | GC-W001 | No material given | add `material`, otherwise weight and material checks are omitted |
 
-## 12. Limits and liability
+## 13. Limits and liability
 
 GreenGemCut computes cut suggestions from a model of the rough stone or of the script. It does not replace expert judgment: **measure dimensions and position on the dop on the stone before cutting.** The photo-based rough stone function has not been tested with real stones yet. The project accepts no liability for damage to stones (sections 7 and 8 of the [license](../../LICENSE)). Details on licenses, privacy and trademarks are in the [README](../../README.en.md) (this file) and [README.md](../../README.md) (German).
 
-## 13. Switching the language
+## 14. Switching the language
 
 GreenGemCut is available in English and German. You switch the language as you would in IntelliJ IDEA: *Settings › Appearance & Behavior › System Settings › Language and Region* – next to English, **Deutsch** is available there. After restarting the IDE, all GreenGemCut texts are German; the platform's own menus (*File*, *Edit*, …) stay English as long as English is set there. In *Settings › Plugins › Installed* this is the separate plugin **“GreenGemCut Deutsch”**; if you disable it, GreenGemCut runs in English.
 
 If the IDE runs for the first time in English on a computer with German system language, GreenGemCut shows a one-time notification: "GreenGemCut gibt es auch auf Deutsch." with the buttons **Auf Deutsch umstellen …** (opens the *Language and Region* page; choose "Deutsch" there and the IDE offers the restart) and **Englisch behalten**.
 
-The command line has its own language setting (`--lang de` or `--lang en`), see section 10.
+The command line has its own language setting (`--lang de` or `--lang en`), see section 11.

@@ -86,7 +86,7 @@ Die Pakete werden in dieser Reihenfolge umgesetzt. Größe: S = eine Aufgabe, M 
 | Angaben zum Entwurf: Designer, Datum, Notizen; sie stehen auch auf der Schleifanleitung | S | |
 | Umrisse Tropfen und Navette | M | Dreieck und Sechseck gehen schon über `round` mit 3 bzw. 6 Rondistenfacetten. Das Herz geht nicht, weil die Kerbe den Stein konkav macht (Abschnitt 4). |
 | Vorformen (`preform`): Facetten, die nur Treffpunkte liefern und später ganz weggeschliffen werden dürfen | S | GemCad-Entwürfe nutzen sie oft. |
-| GemCad-Dateien (`.asc`) öffnen und in Greencode umwandeln | M | Vorher belegen, dass das Format öffentlich beschrieben ist (Abschnitt 1.2). |
+| GemCad-Dateien (`.asc`) öffnen und in Greencode umwandeln | M | Format belegt: GemCad-Handbuch 2002, S. 21 (Abschnitt 1.2); Import gebaut in Paket 2 (Aufgaben 35/36) |
 
 **Paket 3 – Ausgabe und Licht**
 
@@ -552,7 +552,7 @@ Kriterien 1–6 sind aus Abschnitt 9 des Antrags abgeleitet, 7–11 kamen mit de
 |---|---|---|
 | Zeitplan in Kalenderwochen | Nach Paket 1 und F2 schätzen: Die Technik ist schneller fertig als geplant, der Engpass sind die Termine mit Alex Schmitt | nach Paket 1 und F2 |
 | Treffpunkte bei zweizähligen Steinen (Oval, Rechteck) | Treffpunkte an einzelnen Facetten (z. B. „P1 bei Index 12“) ermöglichen, falls F2 das bestätigt | F2 |
-| GemCad-Format `.asc` | Belegen, dass das Format öffentlich beschrieben ist, bevor der Import gebaut wird (Abschnitt 1.2) | vor Paket 2 |
+| GemCad-Format `.asc` | erledigt 2026-12-12: öffentlich beschrieben im GemCad-Handbuch 2002, S. 21 (Abschnitt 1.2); Import gebaut in Paket 2 (Aufgaben 35/36) | – |
 | macOS testen | Einen Mac zum Testen finden; bis dahin erscheint die macOS-Version als „ungetestet“ | vor Release 0.1 |
 
 ---

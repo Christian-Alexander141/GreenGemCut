@@ -119,7 +119,11 @@ If a cut design from the **GemCad** software is available as an `.asc` file, Gre
 
 **What is dropped:** the culet (0° in the pavilion) – Greencode 0.1 has no 0° facets other than the table. The reference angle of the index gear in the `g` line is not imported; in Greencode index 0 always points along the length (x). Planes with a fractional index are dropped as well. Each of these gets a note in the report.
 
-**Format source:** the `.asc` format is publicly documented (GemCad manual 2002, p. 21). GreenGemCut imports only via openly documented formats – see the [project plan, section 1.2](../projektplan.md) (German).
+**Format source:** the `.asc` format is publicly documented (GemCad manual 2002, p. 21). GreenGemCut imports only via openly documented formats – see the [project plan, section 1.2](../projektplan.md) (German). GemCad is a separate program by another maker; GreenGemCut is not affiliated with it and uses the name only to identify the file format.
+
+**Rights in other people's designs:** GreenGemCut only reads the file format and ships no third-party designs. Cut designs by other designers may be protected by copyright, registered as designs or patented. Cutting for private, non-commercial purposes is generally outside these rights. If you cut a third-party design commercially or pass on the converted file, follow the designer's terms. That is why the header and footer lines of the `.asc` file, which often name the designer and the copyright, are kept as `notes` and appear on the cutting instructions. You can also name the designer with `designer`.
+
+**Files from elsewhere:** the conversion only accepts index gears with 2 to 1000 teeth and at most 2000 facets. Real designs stay far below that; the limit protects the IDE from crafted files that would otherwise fill the memory.
 
 ## 9. Printing the cutting instructions
 

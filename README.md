@@ -134,4 +134,4 @@ Siehe [ADR 0011](docs/adr/0011-apache-lizenz.md) und [ADR 0003](docs/adr/0003-li
 
 GreenGemCut berechnet Schliffvorschläge aus einem Modell des Rohsteins. Prüfe Maße und Lage am Dop vor dem Schleifen am Stein; für Schäden an Steinen übernimmt das Projekt keine Haftung (Abschnitte 7 und 8 der [Lizenz](LICENSE)).
 
-GreenGemCut beruht auf der IntelliJ Platform. „IntelliJ“ und „JetBrains“ sind Marken der JetBrains s.r.o.; GreenGemCut ist kein Produkt von JetBrains.
+GreenGemCut beruht auf der IntelliJ Platform. „IntelliJ“ und „JetBrains“ sind Marken der JetBrains s.r.o.; GreenGemCut ist kein Produkt von JetBrains. GemCad und Gem Cut Studio sind Programme anderer Hersteller; GreenGemCut ist mit ihnen nicht verbunden.

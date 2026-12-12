@@ -44,6 +44,12 @@ data class ImportResult(
 object GemCadImport {
     private val NAME_PATTERN = Regex("^[A-Za-z_][A-Za-z0-9_-]*$")
 
+    /**
+     * Upper limit for facets (one per plane and index). Real designs have a few hundred; a crafted file with
+     * hundreds of thousands would otherwise exhaust the memory while the body is built.
+     */
+    internal const val MAX_FACETS = 2000
+
     fun convert(
         text: String,
         fileName: String,
@@ -75,6 +81,8 @@ object GemCadImport {
         val tables = asc.planes.filter { it.angle == 0.0 && it.distance >= 0.0 }
         if (tables.size > 1) return error(GemCadTexts.get("error.multipleTables"))
         val planes = asc.planes.filter { it !in culet }
+        val facetCount = planes.sumOf { it.indexes.size }
+        if (facetCount > MAX_FACETS) return error(GemCadTexts.get("error.tooManyFacets", facetCount, MAX_FACETS))
 
         // --- Build the body in GemCad units -------------------------------------------------------------------------
         // Each facet instance gets its own tag so faces can be traced back to the plane.

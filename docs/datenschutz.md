@@ -1,6 +1,6 @@
 # Datenschutzhinweise
 
-Stand: 11.12.2026 · gilt für die GreenGemCut-IDE und das Kommandozeilenwerkzeug `greencode`
+Stand: 12.12.2026 · gilt für die GreenGemCut-IDE und das Kommandozeilenwerkzeug `greencode`
 
 ## Kurz gesagt
 
@@ -15,12 +15,13 @@ Die IDE beruht auf der IntelliJ Platform von JetBrains. Die Plattform fragt von 
 | Greencode-Skripte (`.grcode`) | Nur in den Dateien, die du anlegst |
 | Fotos von Rohsteinen | Werden nur gelesen. In das Rohsteinmodell (`.rough.json`) kommen keine Bilddaten, keine EXIF-Angaben (auch kein Ort), keine Dateipfade. Gespeichert werden nur Messwerte, Name, Anzahl der Fotos und Datum. Vom Handy empfangene und im Assistenten kopierte Fotos werden **ohne EXIF/XMP/IPTC gespeichert** (also ohne Aufnahmeort); die Originale auf Handy und Platte bleiben unberührt. Fotos in einem selbst gewählten Ordner („Rohstein scannen“) werden nur gelesen und behalten ihre Angaben. Fotos und Kontrollbilder liegen standardmäßig in einer `.gitignore` im Steinordner und werden nicht mit eingecheckt. |
 | Kontrollbilder zum Scan | Neben den Fotos, ohne EXIF-Angaben |
+| Angaben zum Entwurf (`designer`, `date`, `notes`) | In der `.grcode`-Datei. Sie erscheinen auch auf der Schleifanleitung und im JSON-Export. Beim GemCad-Import kommen die Kopf- und Fußzeilen der `.asc`-Datei als `notes` dazu. Wer Datei, Anleitung oder Export weitergibt, gibt diese Angaben mit. |
 | Antworten im Schliff-Assistenten (Name des Steins, Material, Maße, Gewicht, Reinheit, Wunschschliff) | Im Projektordner unter `.idea/greengemcut.xml`, damit der Assistent sie beim nächsten Start wieder anbietet |
 | Exporte (HTML, JSON, OBJ, STL, PNG, PDF) | Wo du sie speicherst |
 
 **Die HTML-Exporte laden nichts aus dem Internet.** Der 3D-Viewer steckt vollständig in der Datei. Eine Sicherheitsregel in der Datei verbietet dem Browser, etwas nachzuladen ([ADR 0012](adr/0012-html-export-ohne-fremdabrufe.md)). Du kannst sie also weitergeben oder auf eine Website stellen, ohne dass Dritte von den Besuchern erfahren.
 
-**Empfang von Fotos im Heimnetz (Schliff-Assistent):** Klickst du auf der Seite „Fotos“ im Assistenten auf **Handy verbinden**, öffnet die IDE kurzzeitig einen lokalen Server in deinem WLAN ([ADR 0016](adr/0016-fotos-vom-handy-ueber-das-heimnetz.md)). Darüber werden nur die Fotos vom Handy auf deinen Rechner übertragen – **nichts wird ins Internet gesendet**. Die Seite ist durch eine zufällige Adresse geschützt (ohne sie gibt es nur eine Fehlerseite), es werden nur Bilder (JPEG/PNG, max. 30 MB, höchstens 100 pro Stein) angenommen, nur Anfragen von Loopback- oder privaten Adressen (10/8, 172.16/12, 192.168/16) werden bedient, und der Empfang endet, sobald du die Seite verlässt oder den Assistenten schließt. Empfangene Fotos werden **ohne EXIF/XMP/IPTC** gespeichert – der Aufnahmeort verlässt das Handy nicht.
+**Empfang von Fotos im Heimnetz (Schliff-Assistent):** Klickst du auf der Seite „Fotos“ im Assistenten auf **Handy verbinden**, öffnet die IDE kurzzeitig einen lokalen Server in deinem WLAN ([ADR 0016](adr/0016-fotos-vom-handy-ueber-das-heimnetz.md)). Darüber werden nur die Fotos vom Handy auf deinen Rechner übertragen – **nichts wird ins Internet gesendet**. Die Seite ist durch eine zufällige Adresse geschützt (ohne sie gibt es nur eine Fehlerseite), es werden nur Bilder (JPEG/PNG, max. 30 MB, höchstens 100 pro Stein) angenommen, nur Anfragen von Loopback- oder privaten Adressen (10/8, 172.16/12, 192.168/16) werden bedient, und der Empfang endet, sobald du die Seite verlässt oder den Assistenten schließt. Empfangene Fotos werden **ohne EXIF/XMP/IPTC** gespeichert, also ohne Aufnahmeort. Übertragen werden sie noch mit diesen Angaben; der Rechner entfernt sie erst beim Speichern. Die Übertragung im WLAN ist nicht verschlüsselt (HTTP). Im eigenen Heimnetz ist das unbedenklich. In einem fremden WLAN (Hotel, Messe) könnten andere Teilnehmer mitlesen; dort die Fotos besser per USB-Kabel kopieren und im Assistenten auswählen.
 
 ## 2. Fehler melden
 

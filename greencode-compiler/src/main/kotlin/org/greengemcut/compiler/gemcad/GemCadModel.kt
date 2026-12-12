@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
+import kotlin.math.abs
 
 /** One index position of an `a` line, with the optional `n <name>` that follows it. */
 data class AscIndex(
@@ -108,7 +109,9 @@ object AscParser {
                 "GemCad" -> version = tokens.getOrNull(1)
                 "g" -> {
                     val teeth = tokens.getOrNull(1)?.toIntOrNull()
-                    if (teeth == null) {
+                    // The sign is GemCad's counting direction; Greencode allows 2 to 1000 teeth (GC-E033).
+                    // Also rejects 0 (division by zero later) and Int.MIN_VALUE, whose abs() stays negative.
+                    if (teeth == null || abs(teeth) !in 2..1000) {
                         errors += GemCadTexts.get("error.badGear", tokens.getOrNull(1) ?: "")
                     } else {
                         gear = teeth

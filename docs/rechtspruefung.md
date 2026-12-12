@@ -1,12 +1,14 @@
 # Rechtsprüfung GreenGemCut
 
-Stand: 11.12.2026 · geprüft: Branch `lizenz-apache-2.0` (Commit 77de08b), das daraus gebaute `.deb` und die Quellen der IntelliJ Platform 2026.3.1 · am selben Tag ergänzt um das Geschäftsmodell und die geplante Schleifmaschine (Abschnitte 5.4 und 5.5)
+Stand: 12.12.2026 · zweite Prüfung: Pakete 1 und 2 von Release 0.1 bis Commit `ee025ed`, vor allem der GemCad-Import (Abschnitt 10) · erste Prüfung: 11.12.2026, Branch `lizenz-apache-2.0` (Commit 77de08b), das daraus gebaute `.deb` und die Quellen der IntelliJ Platform 2026.3.1, am selben Tag ergänzt um das Geschäftsmodell und die geplante Schleifmaschine (Abschnitte 5.4 und 5.5)
 
 > **Hinweis:** Diese Prüfung ist keine Rechtsberatung. Sie zeigt, wo das Projekt Pflichten aus Lizenzen und Gesetzen hat und wie es sie erfüllt. Vor bezahltem Support, vor dem Bau der Schleifmaschine und vor einer Markenanmeldung sollte eine Anwältin oder ein Anwalt draufschauen (Abschnitt 8).
 
 ## Ergebnis in Kürze
 
 **Gesamtbild:** Ernste Verstöße gibt es keine. Bisher ist außer dem ersten Commit nichts veröffentlicht, und es gibt kein Release. Die Lücken unten hätten sich erst mit dem ersten Release ausgewirkt. Behoben sind sie jetzt; offen sind nur Entscheidungen, die beim Projektinhaber liegen.
+
+**Zweite Prüfung (12.12.2026, Abschnitt 10):** Seit dem 11.12.2026 ist der Stand bis `8d92dbe` auf GitHub öffentlich; ein Release gibt es weiter nicht. Auch die Pakete 1 und 2 bringen keine ernsten Befunde. Im GemCad-Import waren zwei Sicherheitsfehler; sie sind behoben. Dazu kommen Hinweise zu fremden Entwürfen und zur Marke GemCad sowie ein berichtigter Datenschutztext (Zeilen 16 bis 19).
 
 | # | Bereich | Befund | Gewicht | Stand |
 |---|---|---|---|---|
@@ -19,12 +21,16 @@ Stand: 11.12.2026 · geprüft: Branch `lizenz-apache-2.0` (Commit 77de08b), das 
 | 7 | Lizenz Apache 2.0 | Geänderte Plattform-Datei ohne Änderungsvermerk | niedrig | behoben |
 | 8 | Haftung | Schliffvorschläge ohne Hinweis, dass der Schleifer sie prüfen muss | mittel | Hinweis in jeder erzeugten Datei |
 | 9 | Persönlichkeitsrecht | Der Fachexperte wird in öffentlichen Dokumenten mit Namen genannt und beschrieben | mittel | erledigt: Einwilligung liegt vor |
-| 10 | Marken | Namen „GreenGemCut“ und „Greencode“ nicht recherchiert | mittel | **offen: Recherche vor Release 0.1** |
+| 10 | Marken | Namen „GreenGemCut“ und „Greencode“ nicht recherchiert | mittel | **offen:** Vorrecherche im Web ohne Konflikt (Abschnitt 10.3), Registerrecherche vor Release 0.1 |
 | 11 | Plugin-Marktplatz | Nutzung des JetBrains Marketplace durch eine fremde IDE nicht ausdrücklich geregelt | niedrig | **offen: entscheiden** |
 | 12 | Verhaltenskodex | Bearbeitung des Contributor Covenant ohne Lizenzangabe (CC BY 4.0) | niedrig | behoben |
 | 13 | Geschäftsmodell | Bezahlter Support kann GreenGemCut zum Produkt im Sinne von Cyber Resilience Act und Produkthaftung machen | hoch, sobald Support verkauft wird | **offen: vor dem ersten Supportvertrag entscheiden** (Abschnitt 5.4) |
 | 14 | Schleifmaschine | Auch eine selbst gebaute, nur intern genutzte Maschine muss vor der ersten Inbetriebnahme die Maschinenverordnung erfüllen (CE-Kennzeichnung) | hoch | Anforderungen an die Software in Plan A5 übernommen (Abschnitt 5.5) |
 | 15 | Patente | Nutzung im eigenen Betrieb ist nicht privat; die Ausnahme für private Nutzung hilft dann nicht | mittel | **offen: Patentrecherche vor dem Bau der Maschine** (Abschnitt 4) |
+| 16 | Sicherheit (GemCad-Import) | Präparierte `.asc`-Datei: Absturz bei `g 0`, Speicher voll bei sehr vielen Facetten | mittel | behoben (Abschnitt 10.1) |
+| 17 | Urheber- und Designrecht (GemCad-Import) | Fremde Schliffentwürfe können geschützt sein; ein Hinweis fehlte | mittel | Hinweis in der Benutzeranleitung; Designer- und Copyright-Zeilen bleiben erhalten |
+| 18 | Marken (GemCad) | Name einer fremden Software in Menü und Doku | niedrig | zulässig; Hinweis „nicht verbunden“ ergänzt |
+| 19 | Datenschutz | Text sagte, der Aufnahmeort verlasse das Handy nicht; tatsächlich entfernt ihn erst der Rechner, und das WLAN ist unverschlüsselt | niedrig | Text berichtigt (Abschnitt 10.2) |
 
 **In Ordnung, ohne Änderung:**
 
@@ -284,7 +290,7 @@ Der Programmcode von GreenGemCut baut keine einzige Netzwerkverbindung auf; einz
 
 - **Inhalt:** Sie macht Software zum Produkt. Sie gilt für Produkte, die ab dem 9.12.2026 in Verkehr gebracht werden, und erfasst auch Sachschäden, also auch einen beschädigten Stein.
 - **Ausnahme:** Freie und quelloffene Software, die außerhalb einer Geschäftstätigkeit entwickelt oder bereitgestellt wird.
-- **Deutsches Gesetz:** Der Bundestag hat das Gesetz zur Modernisierung des Produkthaftungsrechts am 8.10.2026 beschlossen. Nach dem Regierungsentwurf (Drucksache 21/4297) tritt es am 9.12.2026 in Kraft. Die Verkündung im Bundesgesetzblatt ist in dieser Prüfung nicht nachgesehen worden.
+- **Deutsches Gesetz:** Der Bundestag hat das Gesetz zur Modernisierung des Produkthaftungsrechts am 8.10.2026 beschlossen. Verkündet wurde es laut IHK Nordwestfalen am 27.10.2026, laut der Datenbank des NWB-Verlags in BGBl. 2026 I Nr. 321; es gilt seit dem 9.12.2026. Das Bundesgesetzblatt selbst ist nicht eingesehen. Die Zitate unten stammen aus dem Regierungsentwurf (Drucksache 21/4297).
   - **Open-Source-Ausnahme:** Produkte sind „Software mit Ausnahme von freier und Open-Source-Software, die außerhalb einer Geschäftstätigkeit entwickelt oder bereitgestellt wird“ (§ 2 Abs. 1 Nr. 3 ProdHaftG-E).
   - **Geschäftstätigkeit laut Begründung:** Sie liegt vor, wenn Software „gegen einen Preis oder gegen personenbezogene Daten bereitgestellt“ wird. Non-Profit-Organisationen stellen „grundsätzlich nicht im Rahmen einer Geschäftstätigkeit“ bereit.
   - **Welche Schäden:** Personenschäden immer. Sachschäden nur an Sachen, die nicht „ausschließlich für berufliche Zwecke verwendet“ werden (§ 1 Abs. 1 Nr. 2 ProdHaftG-E). Der Stein eines Hobbyschleifers ist also erfasst, der Stein im Bestand einer gewerblichen Schleiferei nicht.
@@ -419,6 +425,9 @@ Ein GitHub-Repository eines privaten, nicht kommerziellen Projekts braucht kein 
 - [ ] Netzwerkmitschnitt beim ersten Start der IDE zeigt nur die in [`docs/datenschutz.md`](datenschutz.md) beschriebenen Verbindungen.
 - [ ] Keine personenbezogenen Daten Dritter ohne Einwilligung in Dokumenten und Commits.
 - [ ] Wird Support gegen Entgelt angeboten oder werden Spenden über die Kosten hinaus angenommen? Dann vor dem Release Abschnitt 5.4 abarbeiten.
+- [ ] Importe fremder Dateien: Grenzen für Größe und Anzahl (beim GemCad-Import Zähne und Facetten) und Tests mit präparierten Dateien (Abschnitt 10.1).
+- [ ] Designer- und Copyright-Angaben aus importierten Dateien bleiben erhalten (beim GemCad-Import als Steinname und `notes`).
+- [ ] Keine fremden Schliffentwürfe im Repository; Testdateien sind selbst geschrieben oder aus eigenen Schliffen erzeugt.
 
 ## 8. Offene Entscheidungen für den Projektinhaber
 
@@ -428,6 +437,8 @@ Ein GitHub-Repository eines privaten, nicht kommerziellen Projekts braucht kein 
 4. **Plugin-Marktplatz (3.4):** Weiter nutzen (Empfehlung) oder abschalten.
 5. **Support (5.4):** Vor dem ersten Supportvertrag einen der drei Wege wählen (Selbstkosten, gemeinnützige Organisation, Gewinn mit Herstellerpflichten) und anwaltlich prüfen lassen.
 6. **Schleifmaschine (4, 5.5):** Vor dem Bau eine Patentrecherche. Vor der ersten Inbetriebnahme das Konformitätsverfahren nach der Maschinenverordnung, am besten mit einer Fachkraft für Maschinensicherheit.
+7. **Hinweis in importierten Dateien (10.1):** Eine Zeile „ohne Gewähr, vor dem Schleifen mit dem Original vergleichen“ im Kopf jeder umgewandelten GemCad-Datei, wie bei den Schliffvorschlägen (Empfehlung: ja, als Aufgabe für Vibe).
+8. **Ortsdaten schon auf dem Handy entfernen (10.2):** Die Empfangsseite könnte die Angaben im Browser entfernen, bevor das Foto gesendet wird (Empfehlung: nach Release 0.1).
 
 ## 9. Nachtrag: Prüfung vor dem ersten Push (11.12.2026)
 
@@ -456,6 +467,121 @@ Ein GitHub-Repository eines privaten, nicht kommerziellen Projekts braucht kein 
 
 **Empfehlung:** Die Markenrecherche (Abschnitt 3.2) schon vor dem Push machen. Sie dauert etwa eine Viertelstunde, und vor der Veröffentlichung ist ein Namenswechsel am einfachsten.
 
+## 10. Zweite Prüfung: Pakete 1 und 2 (12.12.2026)
+
+**Anlass:** Abnahmekriterium 11 des Projektplans: Die Rechts- und Sicherheitsprüfung wird für die neuen Teile wiederholt, vor allem für den GemCad-Import.
+
+**Geprüft:** Branch `lizenz-apache-2.0` von `5ea5555` bis `ee025ed`, 20 Commits mit rund 185 geänderten Dateien:
+
+- Deutsch und Englisch (Paket 1),
+- Angaben zum Entwurf, Vorformen, Umrisse Tropfen und Navette, GemCad-Import (Paket 2),
+- Anmeldung bei GitHub mit Token, Härtung des Foto-Empfängers.
+
+Öffentlich ist davon nur der Stand bis `8d92dbe` (`origin/main`); alles danach ist noch nicht veröffentlicht.
+
+### 10.1 GemCad-Import
+
+**Dateiformat – in Ordnung:**
+
+- **Format ist frei:** Ein Dateiformat ist als solches nicht urheberrechtlich geschützt. Der EuGH hat das für Datenformate und Funktionen von Programmen entschieden (Urteil vom 2.5.2012, C-406/10, SAS Institute). Auch nach § 69a Abs. 2 Satz 2 UrhG sind die Ideen und Grundsätze hinter einer Schnittstelle frei.
+- **Quelle:** GreenGemCut nutzt nur die Beschreibung des Formats im GemCad-Handbuch (2002, S. 21). Es übernimmt weder Text noch Beispieldatei daraus. GemCad selbst wurde weder untersucht noch dekompiliert.
+- **Testdateien:** Sie sind eigene. `handwritten.asc` und die kurzen Beispiele im Test sind von Hand geschrieben. Für die Rundreise-Tests erzeugt der Test `.asc`-Dateien aus den eigenen Referenzschliffen.
+
+**Name „GemCad“ – zulässig, Hinweis ergänzt:**
+
+- **Beschreibende Nennung:** Menü, README und Anleitung nennen GemCad, um zu sagen, welche Dateien GreenGemCut liest. Das ist als Angabe der Bestimmung erlaubt, solange es den anständigen Gepflogenheiten entspricht (§ 23 Abs. 1 Nr. 3 MarkenG, Art. 14 Abs. 1 Buchst. c Unionsmarkenverordnung). Logos von GemCad werden nicht verwendet.
+- **Eintragung:** Eine eingetragene Marke „GemCad“ hat eine Websuche nicht gefunden. Für die beschreibende Nennung kommt es darauf nicht an.
+- **Ergänzt:** README und Benutzeranleitung (beide Sprachen) sagen jetzt, dass GemCad und Gem Cut Studio Programme anderer Hersteller sind und GreenGemCut mit ihnen nicht verbunden ist.
+
+**Rechte an fremden Entwürfen – Hinweis ergänzt:**
+
+- **Befund:** Mit dem Import lassen sich Entwürfe anderer Designer übernehmen. Solche Entwürfe können geschützt sein:
+  - das Schliffdiagramm als Darstellung technischer Art (§ 2 Abs. 1 Nr. 7 UrhG),
+  - der geschliffene Stein als Werk der angewandten Kunst, wenn seine Form nicht nur durch Technik und Optik bestimmt ist (§ 2 Abs. 1 Nr. 4 UrhG; EuGH, Urteil vom 11.6.2020, C-833/18, Brompton),
+  - die Form als eingetragenes Design,
+  - vor allem bei Diamantschliffen auch durch Patente.
+- **Private Nutzung:** Schleifen zu privaten, nicht gewerblichen Zwecken ist vom Design- und Patentschutz ausgenommen (§ 40 Nr. 1 DesignG, § 11 Nr. 1 PatG). Vervielfältigungen zum privaten Gebrauch erlaubt § 53 Abs. 1 UrhG.
+- **Nutzung im eigenen Betrieb:** Wer nach fremden Entwürfen schleift und die Steine verkauft, braucht die Erlaubnis des Rechteinhabers, soweit ein solches Recht besteht. Viele Designer erlauben das Schleifen ihrer veröffentlichten Entwürfe, nicht aber die Weitergabe der Diagramme. Maßgeblich sind die Bedingungen des einzelnen Entwurfs.
+- **GreenGemCut selbst:** Es ist ein neutrales Werkzeug und liefert keine fremden Entwürfe mit. `CONTRIBUTING.md` verbietet, solche ins Repository zu übernehmen.
+- **Angaben zu Designer und Copyright bleiben erhalten:**
+  - Die Kopf- und Fußzeilen der `.asc`-Datei (`H`, `F`) werden zum Steinnamen und zu `notes` und stehen damit auf der Schleifanleitung. Dort nennen Designer oft sich selbst und das Copyright.
+  - Wer solche Angaben wissentlich entfernt und damit eine Rechtsverletzung erleichtert, handelt verboten (§ 95c UrhG). Künftige Änderungen am Import dürfen diese Zeilen deshalb nicht verwerfen (Prüfliste, Abschnitt 7).
+- **Ergänzt:** Die Benutzeranleitung (Abschnitt 8, beide Sprachen) erklärt das in einem Absatz „Rechte an fremden Entwürfen“.
+
+**Sicherheit – zwei Fehler behoben:**
+
+- **Geprüft und in Ordnung:**
+  - **HTML-Schleifanleitung:** Texte aus der fremden Datei (Steinname, `notes`) werden maskiert. Die Seite trägt dieselbe Content Security Policy wie die anderen Exporte.
+  - **Benachrichtigungen der IDE:** Auch hier werden die Meldungen maskiert. Ein präparierter Name kann also kein HTML einschleusen.
+  - **Erzeugtes Greencode:** Namen sind auf zulässige Bezeichner beschränkt, Texte stehen maskiert in Anführungszeichen. Greencode kann ohnehin keinen Code ausführen.
+  - **Dateityp:** Für `.asc` wird keiner angemeldet; die Endung nutzen auch andere Programme.
+  - **Überschreiben:** Eine vorhandene `.grcode`-Datei wird nur nach Rückfrage (IDE) oder mit `--force` (Kommandozeile) überschrieben.
+- **Gefunden und behoben** (mit Tests aus präparierten Dateien):
+  - **Teilscheibe ohne Zähne:** `g 0` ließ die Umwandlung mit einer Division durch null abstürzen; in der IDE wäre das als interner Fehler erschienen. Jetzt nimmt der Parser nur 2 bis 1000 Zähne an, wie Greencode selbst (GC-E033). Das fängt auch `-2147483648` ab, dessen Betrag in Java negativ bleibt.
+  - **Zu viele Facetten:** Eine präparierte Datei von 0,9 MB mit 288 000 Facetten brauchte 14 Sekunden und 1 GB Speicher. Eine etwas größere hätte den Speicher der IDE gefüllt. Jetzt bricht die Umwandlung bei mehr als 2000 Facetten ab, bevor sie den Körper baut. Echte Entwürfe haben einige hundert.
+- **Bleibt (niedrig):** Die Datei wird vor diesen Prüfungen ganz eingelesen. Das Einlesen selbst ist billig, teuer war erst der Körperbau. Eine Größengrenze für die Datei fehlt noch.
+
+**Haftung – Empfehlung:**
+
+- **Selbstprüfung:** Die Umwandlung vergleicht Volumen und Facettenzahlen mit dem Entwurf und meldet Abweichungen.
+- **Was fehlt:** Anders als bei Schliffvorschlägen (Abschnitt 5.1) steht im Kopf der erzeugten Datei kein Hinweis, das Ergebnis vor dem Schleifen mit dem Original zu vergleichen.
+- **Empfehlung:** eine Kommentarzeile wie „Umgewandelt ohne Gewähr: Winkel und Maße vor dem Schleifen mit dem GemCad-Entwurf vergleichen.“ Rechtlich nötig ist sie nicht, denn bei kostenloser Software wird nur für Vorsatz und grobe Fahrlässigkeit gehaftet (Abschnitt 5.1). Sie macht die Dateien aber einheitlich (Abschnitt 8, Punkt 7).
+
+### 10.2 Weitere neue Teile
+
+- **Abhängigkeiten – in Ordnung:** Es gibt keine neue Fremdbibliothek. Das neue Modul `gem-texts` ist eigener Code, `NOTICE` bleibt richtig.
+- **Sprachpaket „GreenGemCut Deutsch“ – in Ordnung:** Es meldet nur die deutsche Sprache an. Die Übersetzungen der GreenGemCut-Texte sind eigene. Texte der Plattform und Sprachpakete von JetBrains sind nicht übernommen; die Plattform selbst bleibt englisch.
+- **Englische Dokumente – in Ordnung:** Es sind Übersetzungen eigener Texte. Sie nennen den Fachexperten wie die deutschen. Die Einwilligung vom 11.12.2026 (Abschnitt 2.4) gilt für die öffentlichen Dokumente. Falls sie nur für die deutschen erteilt wurde, bitte kurz nachfragen.
+- **Anmeldung bei GitHub mit Token – in Ordnung:**
+  - **Änderungsvermerke:** Die Patches `0002` und `0003` ändern Dateien des GitHub-Plugins aus intellij-community (Apache 2.0). Jede geänderte Stelle trägt den Vermerk „Changed for GreenGemCut“ (Abschnitt 4b der Lizenz).
+  - **Verbindungen:** Es gibt erst nach der Anmeldung welche, und nur zu GitHub. Der Token liegt im Passwort-Speicher der IDE. `datenschutz.md` beschreibt das.
+- **Fotos vom Handy – in Ordnung, ein Text berichtigt:**
+  - **Metadaten:** Empfangene und kopierte Fotos werden ohne EXIF, XMP und IPTC gespeichert, also ohne Aufnahmeort.
+  - **Commits:** Eine `.gitignore` im Steinordner hält die Fotos heraus, damit sie nicht versehentlich veröffentlicht werden.
+  - **Empfänger:** Er nimmt nur Anfragen aus privaten Netzen an, vergleicht den zufälligen Token zeitkonstant und begrenzt Größe und Zahl der Fotos.
+  - **Berichtigt:** `datenschutz.md` und die Anleitung zum Fotografieren (beide Sprachen) sagten, der Aufnahmeort verlasse das Handy nicht bzw. bleibe dort. Tatsächlich entfernt erst der Rechner die Angaben beim Speichern, und die Übertragung im WLAN läuft unverschlüsselt (HTTP). Im eigenen Heimnetz ist das unbedenklich, in einem fremden WLAN könnten andere mitlesen. Die Texte sagen das jetzt und raten dort zum USB-Kabel. Besser wäre, die Angaben schon auf dem Handy zu entfernen (Abschnitt 8, Punkt 8).
+- **Angaben zum Entwurf – dokumentiert:**
+  - `designer` enthält meist einen Namen, also ein personenbezogenes Datum. GreenGemCut füllt das Feld nie selbst aus; die Dateivorlage setzt nur das Datum.
+  - Die Angaben erscheinen auf der Schleifanleitung und im JSON-Export. `datenschutz.md` sagt das jetzt.
+- **Fehlermelder – unverändert:** Nur die Texte sind jetzt zweisprachig. Gesendet wird weiter erst, wenn der Nutzer es selbst tut.
+- **Neue Referenzschliffe – in Ordnung:** Navette und Tropfen sind eigene Entwürfe.
+
+### 10.3 Recherchen
+
+- **Produkthaftungsgesetz:** Laut IHK Nordwestfalen wurde es am 27.10.2026 verkündet, laut NWB in BGBl. 2026 I Nr. 321; es gilt seit dem 9.12.2026. Beide Angaben stammen aus zweiter Hand. Abschnitt 5.2 ist angepasst.
+- **Namen (Abschnitt 3.2), Vorrecherche im Web:**
+  - **„GreenGemCut“:** keine Treffer.
+  - **„Greencode“:** In den USA gibt es keine aktive Marke für Software; frühere Anmeldungen „GREEN CODE“ sind gelöscht oder aufgegeben. In Europa nutzt ein Forschungsprojekt (ITEA 4) den Namen „GreenCode“ für Energieoptimierung von Software; eine Markenanmeldung dazu wurde nicht gefunden.
+  - **Grenze:** Die Vorrecherche ersetzt nicht die Suche in DPMAregister und TMview. Sie bleibt vor Release 0.1 offen.
+
+### 10.4 Was geändert wurde
+
+| Datei | Änderung |
+|---|---|
+| `greencode-compiler/…/gemcad/GemCadModel.kt` | Zähnezahl nur 2 bis 1000 |
+| `greencode-compiler/…/gemcad/GemCadImport.kt` | höchstens 2000 Facetten, Prüfung vor dem Körperbau |
+| `greencode-compiler/…/gemcad/texts.properties`, `texts_de.properties` | Meldungen dazu |
+| `greencode-compiler/…/gemcad/GemCadImportTest.kt` | Tests mit präparierten Dateien |
+| `README.md`, `README.en.md` | GemCad und Gem Cut Studio: Programme anderer Hersteller, nicht verbunden |
+| `docs/benutzeranleitung.md`, `docs/en/user-guide.md` | Abschnitt 8: Hinweis zur Marke, Rechte an fremden Entwürfen, Grenzen für fremde Dateien |
+| `docs/datenschutz.md` | Angaben zum Entwurf; Ortsdaten und unverschlüsseltes WLAN richtig beschrieben |
+| `docs/anleitung-rohstein-fotografieren.md`, `docs/en/photographing-rough-stones.md` | Ortsdaten und unverschlüsseltes WLAN richtig beschrieben |
+| `docs/softwaredoku.md` | Grenzen des Imports; `depth` richtig beschrieben |
+
+### 10.5 Ergebnis
+
+Gegen die Pakete 1 und 2 spricht rechtlich nichts. Die Befunde sind behoben oder als Empfehlung in Abschnitt 8 aufgenommen (Punkte 7 und 8). Die übrigen offenen Punkte aus Abschnitt 8 bleiben, wie sie waren.
+
+### 10.6 Noch zu prüfen vor Release 0.1
+
+Kriterium 11 gilt für alle neuen Teile. Für die Pakete 3 bis 6 ist die Prüfung zu wiederholen, wenn sie umgesetzt sind. Schon jetzt absehbar:
+
+- **Schleif- und Polierfolge (Paket 3):** Richtwerte aus der Fachliteratur sind Fakten und frei. Tabellen und Texte aus Büchern dürfen aber nicht abgeschrieben werden. Die Werte in eigener Form darstellen und die Quellen nennen.
+- **Kippdiagramm (Paket 3):** Die Verfahren (ISO- und Kosinus-Beleuchtung) sind frei. Texte und Abbildungen aus der Dokumentation anderer Programme nicht übernehmen.
+- **GIF-Animation (Paket 3):** Die alten LZW-Patente sind abgelaufen. Java bringt einen GIF-Schreiber mit; braucht es doch eine Bibliothek, deren Lizenz prüfen (Abschnitt 7).
+- **macOS (Paket 6):** Die JetBrains Runtime für macOS steht unter derselben Lizenz; `NOTICE` deckt sie ab. „macOS“ und „Apple Silicon“ nur beschreibend nennen.
+- **Installationstest:** Der Netzwerkmitschnitt beim ersten Start (Abschnitt 2.3) steht noch aus.
+
 ## Quellen
 
 - LGPL 2.1, Abschnitte 4 und 6: [`licenses/LGPL-2.1.txt`](../licenses/LGPL-2.1.txt)
@@ -465,5 +591,9 @@ Ein GitHub-Repository eines privaten, nicht kommerziellen Projekts braucht kein 
 - Gesetzentwurf der Bundesregierung zur Modernisierung des Produkthaftungsrechts, [Drucksache 21/4297](https://dserver.bundestag.de/btd/21/042/2104297.pdf), §§ 1, 2 und Begründung zu § 2; [Beschluss des Bundestages vom 8.10.2026](https://www.bundestag.de/dokumente/textarchiv/2026/kw41-de-produkthaftungsrecht-1222456)
 - Verordnung (EU) 2024/2847 (Cyber Resilience Act), Erwägungsgründe 15, 18–20, Art. 13, 14, 24, 71, Anhänge III und IV (deutsche Fassung über das [Amt für Veröffentlichungen](https://publications.europa.eu/resource/celex/32024R2847))
 - Verordnung (EU) 2023/1230 über Maschinen, Erwägungsgründe 35, 54, 55, Art. 3 Nr. 18, Art. 18, Anhang I Teil A, Anhang III Abschnitte 1.1.9 und 1.2.1 (deutsche Fassung über das [Amt für Veröffentlichungen](https://publications.europa.eu/resource/celex/32023R1230.DEU)); Geltungsbeginn laut [BAuA](https://www.baua.de/DE/Themen/Arbeitsgestaltung/Maschinen-und-Betriebssicherheit/Maschinen/Ueberarbeitung-Maschinenrichtlinie)
+- Verkündung des Produkthaftungsgesetzes: [IHK Nordwestfalen, „Neue Regelungen zur Produkthaftung 2026“](https://www.ihk.de/nordwestfalen/recht/aktuelles/neue-regelungen-zur-produkthaftung-2026-7236026)
+- EuGH, Urteil vom 2.5.2012, C-406/10 (SAS Institute): Datenformate und Funktionen von Programmen sind nicht urheberrechtlich geschützt
+- EuGH, Urteil vom 11.6.2020, C-833/18 (Brompton): Schutz von Formen, die technisch bedingt sind
+- UrhG §§ 2, 53, 69a, 95c; MarkenG § 23; Verordnung (EU) 2017/1001 (Unionsmarke), Art. 14; DesignG § 40; PatG § 11
 - JetBrains Marketplace: [Nutzungsbedingungen](https://www.jetbrains.com/legal/docs/plugins_site/terms-of-use/), [Approval Guidelines](https://www.jetbrains.com/legal/docs/plugins_site/approval-guidelines/)
 - Quellen der IntelliJ Platform 2026.3.1: `ApplicationInfoImpl.java` (Plugin-Verzeichnis), `MarketplaceRequests.kt` und `DefaultUpdateRequestParametersProvider.java` (übertragene Daten), `ITNReporter.kt` und `ExceptionAutoReportUtil.kt` (Fehlerberichte)

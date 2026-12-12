@@ -119,7 +119,11 @@ Liegt ein Schliffentwurf aus der Software **GemCad** als `.asc`-Datei vor, wande
 
 **Was entfällt:** die Kalette (0° im Pavillon) – Greencode 0.1 kennt außer der Tafel keine 0°-Facetten. Der Bezugswinkel der Teilscheibe in der `g`-Zeile wird nicht übernommen; in Greencode liegt Index 0 immer in Längsrichtung (x). Ebenen mit einer Bruchzahl als Index entfallen ebenfalls. Zu allem steht ein Hinweis im Bericht.
 
-**Formatquelle:** Das `.asc`-Format ist öffentlich dokumentiert (GemCad-Handbuch 2002, S. 21). GreenGemCut importiert nur über offen dokumentierte Formate – siehe [Projektplan Abschnitt 1.2](projektplan.md).
+**Formatquelle:** Das `.asc`-Format ist öffentlich dokumentiert (GemCad-Handbuch 2002, S. 21). GreenGemCut importiert nur über offen dokumentierte Formate – siehe [Projektplan Abschnitt 1.2](projektplan.md). GemCad ist ein eigenständiges Programm eines anderen Herstellers; GreenGemCut ist mit ihm nicht verbunden und nennt den Namen nur, um das Dateiformat zu bezeichnen.
+
+**Rechte an fremden Entwürfen:** GreenGemCut liest nur das Dateiformat und liefert selbst keine fremden Entwürfe mit. Schliffentwürfe anderer Designer können urheberrechtlich geschützt sein, als Design eingetragen oder patentiert. Beim Schleifen zu privaten, nicht gewerblichen Zwecken greifen diese Rechte in der Regel nicht. Wer nach einem fremden Entwurf gewerblich schleift oder die umgewandelte Datei weitergibt, hält sich an die Bedingungen des Designers. Kopf- und Fußzeilen der `.asc`-Datei, in denen oft Designer und Copyright stehen, bleiben deshalb als `notes` erhalten und erscheinen auf der Schleifanleitung. Den Designer kannst du zusätzlich mit `designer` angeben.
+
+**Fremde Dateien:** Die Umwandlung nimmt nur Teilscheiben mit 2 bis 1000 Zähnen und höchstens 2000 Facetten an. Echte Entwürfe liegen weit darunter; die Grenze schützt die IDE vor präparierten Dateien, die sonst den Speicher füllen würden.
 
 ## 9. Schleifanleitung drucken
 

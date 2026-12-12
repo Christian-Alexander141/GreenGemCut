@@ -134,4 +134,4 @@ See [ADR 0011](docs/adr/0011-apache-lizenz.md) and [ADR 0003](docs/adr/0003-lize
 
 GreenGemCut computes cut suggestions from a model of the rough stone. Check dimensions and position on the dop on the stone before cutting; the project accepts no liability for damage to stones (sections 7 and 8 of the [license](LICENSE)).
 
-GreenGemCut is built on the IntelliJ Platform. "IntelliJ" and "JetBrains" are trademarks of JetBrains s.r.o.; GreenGemCut is not a product of JetBrains.
+GreenGemCut is built on the IntelliJ Platform. "IntelliJ" and "JetBrains" are trademarks of JetBrains s.r.o.; GreenGemCut is not a product of JetBrains. GemCad and Gem Cut Studio are programs by other makers; GreenGemCut is not affiliated with them.

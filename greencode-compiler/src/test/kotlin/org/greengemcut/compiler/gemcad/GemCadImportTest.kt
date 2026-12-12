@@ -176,6 +176,9 @@ class GemCadImportTest {
         fails(baseAsc.replaceFirst("GemCad 5.0", "Hallo"), "missing GemCad line")
         fails(baseAsc.replace("g 96", "g"), "missing gear value")
         fails(baseAsc.replace("g 96", "g abc"), "gear not a number")
+        fails(baseAsc.replace("g 96", "g 0"), "gear zero")
+        fails(baseAsc.replace("g 96", "g 1001"), "gear above 1000")
+        fails(baseAsc.replace("g 96", "g -2147483648"), "gear Int.MIN_VALUE")
         fails(baseAsc.lineSequence().filterNot { it.startsWith("a ") }.joinToString("\n"), "no a lines")
         fails(baseAsc.replace("a 90.0", "a neunzig"), "angle not a number")
         fails(baseAsc.replace("I 1.544", "I hoch"), "refractive index not a number")
@@ -186,5 +189,21 @@ class GemCadImportTest {
         fails(baseAsc.lineSequence().filterNot { it.startsWith("a 90") }.joinToString("\n") + "\n", "no girdle")
         // Two tables.
         fails(baseAsc + "a 0.0 1.8 96\n", "two tables")
+    }
+
+    @Test
+    fun `a file with too many facets is refused before the body is built`() {
+        // 25 pavilion lines with all 96 indexes: 2400 facets plus the base file, above the limit of 2000.
+        val allIndexes = (1..96).joinToString(" ")
+        val crafted = baseAsc + (1..25).joinToString("") { "a -${30 + it}.0 3.5 96 $allIndexes\n" }
+        val result = convert(crafted, "x.asc")
+        assertNull(result.greencode)
+        val parsed = assertNotNull(AscParser.parse(crafted).file)
+        val facets = parsed.planes.sumOf { it.indexes.size }
+        assertTrue(facets > GemCadImport.MAX_FACETS)
+        assertEquals(
+            listOf(GemCadTexts.get("error.tooManyFacets", facets, GemCadImport.MAX_FACETS)),
+            result.report.filter { it.severity == Severity.ERROR }.map { it.message },
+        )
     }
 }

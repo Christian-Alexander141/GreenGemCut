@@ -1,5 +1,7 @@
 # Benutzeranleitung GreenGemCut
 
+> *English:* [User guide](en/user-guide.md)
+
 Diese Anleitung ist für Edelsteinschleifer, die GreenGemCut benutzen wollen. Du brauchst dafür kein Programmierwissen. Alle Fachbegriffe erklären wir an Ort und Stelle; die genaue Sprachbeschreibung steht in der [Spezifikation Greencode](spec/greencode-0.1.md).
 
 ## 1. Was GreenGemCut kann

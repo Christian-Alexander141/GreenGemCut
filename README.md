@@ -2,7 +2,7 @@
 
 **Open-Source-Entwicklungsumgebung für den Edelsteinschliff.**
 
-> *English:* GreenGemCut is an open-source development environment for gemstone faceting. Cuts are written in **Greencode**, a text-based language for facets, angles and index positions. GreenGemCut checks a design for geometric and material problems and shows the resulting stone in 3D. The project is in early development; documentation is currently in German.
+> *English:* GreenGemCut is an open-source development environment for gemstone faceting. Cuts are written in **Greencode**, a text-based language for facets, angles and index positions. GreenGemCut checks a design for geometric and material problems and shows the resulting stone in 3D. The project is in early development. Read in English: [README.en.md](README.en.md)
 
 GreenGemCut macht den Edelsteinschliff digital beschreibbar, prüfbar und reproduzierbar. Ein Schliff wird in **Greencode** geschrieben – einer Beschreibungssprache für Facetten, Winkel und Teilscheiben-Positionen. GreenGemCut prüft das Skript auf geometrische und materialabhängige Probleme, etwa Pavillonwinkel unter dem kritischen Winkel des Materials, und zeigt den entstehenden Stein in 3D.
 

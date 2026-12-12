@@ -1,5 +1,7 @@
 # Anleitung: Rohstein fotografieren und Schliff vorschlagen lassen
 
+> *English:* [Photographing the rough stone](en/photographing-rough-stones.md)
+
 Mit dieser Anleitung entsteht aus 20–40 Handyfotos ein 3D-Modell des Rohsteins. GreenGemCut sucht dann den Schliff mit der besten Lichtleistung, der in den Stein passt, und speichert ihn als Greencode-Datei.
 
 **Du brauchst:**

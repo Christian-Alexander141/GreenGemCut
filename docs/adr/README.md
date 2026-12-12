@@ -20,6 +20,7 @@ Hier halten wir wichtige Entscheidungen kurz fest: was entschieden wurde, warum,
 | [0014](0014-schliff-assistent.md) | Schliff-Assistent: Rohstein aus Maßen, Wunschschliff mit Rückfrage | angenommen |
 | [0015](0015-realistische-ansicht-und-steinfarbe.md) | Realistische Ansicht (Raytracing), Varietäten und Steinfarbe | angenommen |
 | [0016](0016-fotos-vom-handy-ueber-das-heimnetz.md) | Fotos vom Handy über eine WLAN-Empfangsseite auf dem Rechner empfangen (Token-geschützt, nur lokal) | angenommen |
+| [0017](0017-github-nur-mit-token.md) | GitHub-Plugin der Plattform ins Produkt aufnehmen, Anmeldung nur mit Token (kein account.jetbrains.com), Ultimate-Module ausgeschlossen | angenommen |
 
 ## Vorlage für neue ADRs
 

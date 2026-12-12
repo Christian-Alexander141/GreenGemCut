@@ -55,6 +55,9 @@ class GreenGemCutProperties(private val communityHome: Path) : ProductProperties
       .map(String::trim)
       .filter { it.isNotEmpty() && !it.startsWith("#") }
     productLayout.skipUnresolvedContentModules = true
+    // The GitHub plugin (intellij.vcs.github, from plugin-list.txt) is shipped without its Ultimate modules:
+    // ide/patches/0003-github-without-ultimate-modules.patch removes them from the plugin descriptor, and
+    // skipUnresolvedContentModules above drops them from the built plugin.xml.
 
     // Same layout as the JetBrains products: native libraries (JNA, pty4j, ...) are unpacked next to their jars
     // (the launchers and product-info.json expect them there), and the NIO file system module goes to the boot class path.

@@ -8,3 +8,4 @@ intellij.properties
 intellij.yaml
 intellij.toml
 intellij.editorconfig.plugin
+intellij.vcs.github

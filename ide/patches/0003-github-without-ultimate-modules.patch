@@ -1,0 +1,30 @@
+GreenGemCut: GitHub plugin without the Ultimate modules.
+
+plugins/github/github-core/resources/META-INF/plugin.xml lists four Ultimate-only content modules
+(intellij.vcs.github.ultimatePromo, .ultimate.features, .ultimate.docker, .ultimate.cron). GreenGemCut has no
+Ultimate edition, and the promo module shows "supported in Ultimate" banners in the editor. The four
+<module .../> lines are removed (marked with a "Changed for GreenGemCut" comment, Apache License 2.0
+section 4b); skipUnresolvedContentModules in GreenGemCutProperties.kt then drops the modules from the
+built plugin descriptor, so their JARs are not bundled.
+
+diff --git a/plugins/github/github-core/resources/META-INF/plugin.xml b/plugins/github/github-core/resources/META-INF/plugin.xml
+index 169b9f5..2b66568 100644
+--- a/plugins/github/github-core/resources/META-INF/plugin.xml
++++ b/plugins/github/github-core/resources/META-INF/plugin.xml
+@@ -18,12 +18,12 @@
+   <content namespace="jetbrains">
+     <module name="intellij.vcs.github" loading="embedded"/>
+     <module name="intellij.vcs.github.git"/>
+-    <module name="intellij.vcs.github.ultimatePromo"/>
++    <!-- Changed for GreenGemCut (ide/patches/0003-github-without-ultimate-modules.patch): the Ultimate modules
++         (ultimatePromo, ultimate.features, ultimate.docker, ultimate.cron) are removed; GreenGemCut has no
++         Ultimate edition. skipUnresolvedContentModules in GreenGemCutProperties.kt drops them from the
++         built plugin descriptor. -->
+     <module name="intellij.vcs.github.tracker"/>
+     <module name="intellij.vcs.github.json"/>
+-    <module name="intellij.vcs.github.ultimate.features"/>
+-    <module name="intellij.vcs.github.ultimate.docker"/>
+-    <module name="intellij.vcs.github.ultimate.cron"/>
+   </content>
+ 
+   <dependencies>

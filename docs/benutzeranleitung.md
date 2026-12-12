@@ -121,7 +121,15 @@ Steht das Projekt unter Git-Versionsverwaltung, legt GreenGemCut neben jeder ges
 
 Beim Commit gibt es im Dialog das Häkchen **„Bilder der Schliffe aktualisieren“** (Standard: an, pro Projekt gespeichert). Ist es gesetzt, wird das Bild jeder committeten `.grcode`-Datei vor dem Commit neu gerendert; liegt das geänderte Bild nicht im Commit, erscheint der Hinweis, es mit auszuwählen – du kannst aber trotzdem committen.
 
-**Ablauf mit Git:** Projekt unter Versionsverwaltung stellen (*VCS › Enable Version Control Integration …* oder `git init` im Terminal), `.grcode`-Datei speichern – nach zwei Sekunden Ruhepause entsteht das Bild – Commit ausführen und das PNG mit auswählen, dann Push. GitHub folgt später.
+**Ablauf mit Git:** Projekt unter Versionsverwaltung stellen (*VCS › Enable Version Control Integration …* oder `git init` im Terminal), `.grcode`-Datei speichern – nach zwei Sekunden Ruhepause entsteht das Bild – Commit ausführen und das PNG mit auswählen, dann Push.
+
+**Ablauf mit GitHub:** GreenGemCut bringt das GitHub-Plugin der Plattform mit. Die Anmeldung läuft **nur mit Token** – nicht über den Browser und einen Server von JetBrains (`account.jetbrains.com`).
+
+1. **Token auf github.com anlegen:** *Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token*. Nur das eine Repository auswählen, Rechte **Contents: Read and write** und **Metadata: Read** – nichts weiter.
+2. **In GreenGemCut eintragen:** *Settings › Version Control › GitHub › + › Log In with Token…* – Token eingeben, fertig.
+3. **Projekt teilen:** *Git › GitHub › Share Project on GitHub* (Menü *VCS* bzw. *Git*), Repository-Namen wählen, Create – danach ganz normal Push.
+
+Den Token wie ein Passwort behandeln: nie in Dateien des Projekts speichern, nicht weitergeben, bei Verdacht neu erzeugen und das alte löschen. Pull Requests lassen sich danach im Werkzeugfenster *Pull Requests* der IDE ansehen und bearbeiten.
 
 ## 10. Kommandozeile
 

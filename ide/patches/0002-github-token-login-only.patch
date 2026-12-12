@@ -1,0 +1,237 @@
+GreenGemCut: GitHub plugin with token login only, no OAuth via account.jetbrains.com.
+
+Decision (docs/adr/0017-github-nur-mit-token.md): GreenGemCut does not route the GitHub login through
+account.jetbrains.com (OAuth), only "Log In with Token..." remains, so no JetBrains account is involved.
+Changes (each marked with a "Changed for GreenGemCut" comment, Apache License 2.0 section 4b):
+
+- GHAccountsUtil.kt: the add-account popup no longer offers the browser login; login() routes OAUTH and
+  UNDEFINED to the token dialog; loginWithOAuth/loginWithOAuthOrToken/promptOAuthLogin removed.
+- GHCloneDialogExtension.kt: clone dialog account menu and login panel have no "Log In via GitHub..." button,
+  only the token link.
+- GHRepositoryAndAccountSelectorComponentFactory.kt: the pull-request account selector has no OAuth buttons.
+
+The OAuth machinery itself (GHOAuthService, GHOAuthCredentialsUi, GHLoginDialog.OAuth) stays in the module
+as dead code, so no other file has to change.
+
+diff --git a/plugins/github/github-core/src/org/jetbrains/plugins/github/authentication/GHAccountsUtil.kt b/plugins/github/github-core/src/org/jetbrains/plugins/github/authentication/GHAccountsUtil.kt
+index b711590..b309900 100644
+--- a/plugins/github/github-core/src/org/jetbrains/plugins/github/authentication/GHAccountsUtil.kt
++++ b/plugins/github/github-core/src/org/jetbrains/plugins/github/authentication/GHAccountsUtil.kt
+@@ -4,7 +4,6 @@ package org.jetbrains.plugins.github.authentication
+ import com.intellij.collaboration.async.cancelledWith
+ import com.intellij.collaboration.messages.CollaborationToolsBundle
+ import com.intellij.ide.DataManager
+-import com.intellij.ide.passwordSafe.PasswordSafe
+ import com.intellij.openapi.actionSystem.ActionGroup
+ import com.intellij.openapi.actionSystem.AnAction
+ import com.intellij.openapi.actionSystem.DefaultActionGroup
+@@ -12,12 +11,8 @@ import com.intellij.openapi.actionSystem.Separator
+ import com.intellij.openapi.components.service
+ import com.intellij.openapi.project.DumbAwareAction
+ import com.intellij.openapi.project.Project
+-import com.intellij.openapi.ui.MessageDialogBuilder
+-import com.intellij.openapi.ui.Messages
+ import com.intellij.openapi.ui.popup.JBPopupFactory
+ import com.intellij.openapi.util.NlsContexts
+-import com.intellij.openapi.util.text.HtmlBuilder
+-import com.intellij.openapi.util.text.HtmlChunk
+ import com.intellij.platform.util.coroutines.childScope
+ import com.intellij.ui.CollectionComboBoxModel
+ import com.intellij.ui.components.DropDownLink
+@@ -162,7 +157,7 @@ object GHAccountsUtil {
+   internal fun createAddAccountActionGroup(model: GHLoginModel, project: Project, parentComponent: JComponent, loginSource: GHLoginSource): ActionGroup {
+     val group = DefaultActionGroup()
+     val loginData = GHLoginData(loginSource)
+-    group.add(createBrowserLoginAction(model, project, parentComponent, loginData))
++    // Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): no browser login via account.jetbrains.com, token only.
+     group.add(createTokenLoginAction(model, project, parentComponent, loginData))
+     group.add(Separator())
+ 
+@@ -171,22 +166,8 @@ object GHAccountsUtil {
+   }
+ 
+   //region Login actions
+-  private fun createBrowserLoginAction(
+-    model: GHLoginModel, project: Project, parentComponent: JComponent, loginData: GHLoginData,
+-  ): AnAction = DumbAwareAction.create(GithubBundle.message("action.Github.Accounts.AddGHAccount.text")) {
+-    loginViaBrowser(model, project, parentComponent, loginData)
+-  }
+-
+-  private fun loginViaBrowser(
+-    model: GHLoginModel, project: Project, parentComponent: JComponent?, loginData: GHLoginData,
+-  ) {
+-    scopedDialog(project) {
+-      GHLoginDialog.OAuth(model, project, this, parentComponent, loginData).apply {
+-        setServer(GithubServerPath.DEFAULT_HOST, false)
+-      }
+-    }.showAndGet()
+-  }
+-
++  // Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): createBrowserLoginAction/loginViaBrowser
++  // (OAuth via account.jetbrains.com) removed; only token login remains.
+   private fun createTokenLoginAction(
+     model: GHLoginModel, project: Project, parentComponent: JComponent, loginData: GHLoginData,
+   ): AnAction = DumbAwareAction.create(CollaborationToolsBundle.message("accounts.action.add.account.with.token")) {
+@@ -339,9 +320,10 @@ object GHAccountsUtil {
+       request.loginWithToken(model, project, parentComponent)
+     }
+     else when (request.authType) {
+-      AuthorizationType.OAUTH -> request.loginWithOAuth(model, project, parentComponent)
++      // Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): OAuth via account.jetbrains.com
++      // is not offered; every login goes through the token dialog.
++      AuthorizationType.OAUTH, AuthorizationType.UNDEFINED -> request.loginWithToken(model, project, parentComponent)
+       AuthorizationType.TOKEN -> request.loginWithToken(model, project, parentComponent)
+-      AuthorizationType.UNDEFINED -> request.loginWithOAuthOrToken(model, project, parentComponent)
+     }
+   }
+ }
+@@ -395,50 +377,8 @@ private fun GHLoginRequest.loginWithToken(model: GHLoginModel, project: Project?
+   DialogManager.show(dialog)
+ }
+ 
+-private fun GHLoginRequest.loginWithOAuth(model: GHLoginModel, project: Project?, parentComponent: Component?) {
+-  val dialog = scopedDialog(project) {
+-    GHLoginDialog.OAuth(model, project, this, parentComponent, loginData).also {
+-      configure(it)
+-    }
+-  }
+-  DialogManager.show(dialog)
+-}
+-
+-private fun GHLoginRequest.loginWithOAuthOrToken(model: GHLoginModel, project: Project?, parentComponent: Component?) {
+-  when (promptOAuthLogin(this, project, parentComponent)) {
+-    Messages.YES -> loginWithOAuth(model, project, parentComponent)
+-    Messages.NO -> loginWithToken(model, project, parentComponent)
+-  }
+-}
+-
+-private fun promptOAuthLogin(request: GHLoginRequest, project: Project?, parentComponent: Component?): Int {
+-  val message = if (PasswordSafe.instance.isMemoryOnly) {
+-    HtmlBuilder()
+-      .append(HtmlChunk.p().addText(CollaborationToolsBundle.message("accounts.error.password-not-saved")))
+-      .append(HtmlChunk.br())
+-      .append(HtmlChunk.p().addText(CollaborationToolsBundle.message("accounts.error.password-not-saved.solution")))
+-      .toString()
+-  } else {
+-    request.text ?: GithubBundle.message("dialog.message.login.to.continue")
+-  }
+-
+-  val builder = MessageDialogBuilder
+-    .yesNoCancel(title = GithubBundle.message("login.to.github"),
+-                 message = message)
+-    .yesText(GithubBundle.message("login.via.github.action"))
+-    .noText(GithubBundle.message("button.use.token"))
+-
+-  if (PasswordSafe.instance.isMemoryOnly) {
+-    builder.asWarning()
+-  }
+-
+-  if (parentComponent != null) {
+-    return builder.show(parentComponent)
+-  }
+-  else {
+-    return builder.show(project)
+-  }
+-}
++// Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): loginWithOAuth, loginWithOAuthOrToken and
++// promptOAuthLogin removed; logins use the token dialog only.
+ 
+ private class AccountManagerLoginModel(private val account: GithubAccount? = null) : GHLoginModel {
+   private val accountManager: GHAccountManager = service()
+diff --git a/plugins/github/github-core/src/org/jetbrains/plugins/github/pullrequest/ui/selector/GHRepositoryAndAccountSelectorComponentFactory.kt b/plugins/github/github-core/src/org/jetbrains/plugins/github/pullrequest/ui/selector/GHRepositoryAndAccountSelectorComponentFactory.kt
+index e994b1d..ab04a0f 100644
+--- a/plugins/github/github-core/src/org/jetbrains/plugins/github/pullrequest/ui/selector/GHRepositoryAndAccountSelectorComponentFactory.kt
++++ b/plugins/github/github-core/src/org/jetbrains/plugins/github/pullrequest/ui/selector/GHRepositoryAndAccountSelectorComponentFactory.kt
+@@ -59,20 +59,8 @@ class GHRepositoryAndAccountSelectorComponentFactory(
+ 
+   private fun createLoginButtons(scope: CoroutineScope): List<JButton> {
+     return listOf(
+-      JButton(GithubBundle.message("action.Github.Accounts.AddGHAccount.text")).apply {
+-        isDefault = true
+-        isOpaque = false
+-
+-        addActionListener {
+-          if (loginToGithub(false, AuthorizationType.OAUTH)) {
+-            vm.submitSelection()
+-          }
+-        }
+-
+-        bindVisibilityIn(scope, vm.githubLoginAvailableState)
+-        bindDisabledIn(scope, vm.busyState)
+-      },
+-
++      // Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): no OAuth button
++      // (account.jetbrains.com), only the token link.
+       ActionLink(CollaborationToolsBundle.message("accounts.action.add.account.with.token")) {
+         if (loginToGithub(false, AuthorizationType.TOKEN)) {
+           vm.submitSelection()
+@@ -103,11 +91,8 @@ class GHRepositoryAndAccountSelectorComponentFactory(
+   private fun createPopupLoginActions(repo: GHGitRepositoryMapping?): List<AbstractAction> {
+     val isDotComServer = repo?.repository?.serverPath?.isGithubDotCom ?: false
+     return if (isDotComServer)
+-      listOf(object : AbstractAction(GithubBundle.message("action.Github.Accounts.AddGHAccount.text")) {
+-        override fun actionPerformed(e: ActionEvent?) {
+-          loginToGithub(true, AuthorizationType.OAUTH)
+-        }
+-      }, object : AbstractAction(CollaborationToolsBundle.message("accounts.action.add.account.with.token")) {
++      // Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): no OAuth action, token only.
++      listOf(object : AbstractAction(CollaborationToolsBundle.message("accounts.action.add.account.with.token")) {
+         override fun actionPerformed(e: ActionEvent?) {
+           loginToGithub(true, AuthorizationType.TOKEN)
+         }
+diff --git a/plugins/github/github-core/src/org/jetbrains/plugins/github/ui/cloneDialog/GHCloneDialogExtension.kt b/plugins/github/github-core/src/org/jetbrains/plugins/github/ui/cloneDialog/GHCloneDialogExtension.kt
+index 5943c73..d0ca500 100644
+--- a/plugins/github/github-core/src/org/jetbrains/plugins/github/ui/cloneDialog/GHCloneDialogExtension.kt
++++ b/plugins/github/github-core/src/org/jetbrains/plugins/github/ui/cloneDialog/GHCloneDialogExtension.kt
+@@ -19,7 +19,6 @@ import com.intellij.ui.dsl.builder.panel
+ import com.intellij.ui.dsl.gridLayout.UnscaledGaps
+ import com.intellij.util.ui.JBEmptyBorder
+ import com.intellij.util.ui.JBFont
+-import com.intellij.util.ui.JBUI.Borders.empty
+ import com.intellij.util.ui.JBUI.Panels.simplePanel
+ import com.intellij.util.ui.UIUtil.ComponentStyle
+ import com.intellij.util.ui.UIUtil.getRegularPanelInsets
+@@ -32,7 +31,6 @@ import org.jetbrains.plugins.github.authentication.accounts.GithubAccount
+ import org.jetbrains.plugins.github.authentication.accounts.isGHAccount
+ import org.jetbrains.plugins.github.i18n.GithubBundle.message
+ import org.jetbrains.plugins.github.util.GithubUtil
+-import javax.swing.JButton
+ import javax.swing.JComponent
+ import javax.swing.JPanel
+ 
+@@ -64,19 +62,8 @@ private class GHCloneDialogExtensionComponent(project: Project, parentCs: Corout
+     }
+ 
+   override fun createAccountMenuLoginActions(account: GithubAccount?): Collection<AccountMenuItem.Action> =
+-    listOf(createLoginAction(account), createLoginWithTokenAction(account))
+-
+-  private fun createLoginAction(account: GithubAccount?): AccountMenuItem.Action {
+-    val isExistingAccount = account != null
+-    return AccountMenuItem.Action(
+-      message("login.via.github.action"),
+-      {
+-        switchToLogin(account)
+-        getLoginPanel()?.setOAuthLoginUi()
+-      },
+-      showSeparatorAbove = !isExistingAccount
+-    )
+-  }
++    // Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): no OAuth login in the clone dialog, token only.
++    listOf(createLoginWithTokenAction(account))
+ 
+   private fun createLoginWithTokenAction(account: GithubAccount?): AccountMenuItem.Action =
+     AccountMenuItem.Action(
+@@ -110,11 +97,10 @@ private class GHCloneDialogLoginPanel(
+ 
+       row {
+         cell(HorizontalListPanel().apply {
+-          val loginViaGHButton = JButton(message("login.via.github.action")).apply { addActionListener { setOAuthLoginUi() } }
++          // Changed for GreenGemCut (ide/patches/0002-github-token-login-only.patch): no "Log In via GitHub..." button
++          // (OAuth via account.jetbrains.com), only the token link.
+           val useTokenLink = ActionLink(CollaborationToolsBundle.message("login.label.use.token")) { setTokenUi() }
+ 
+-          add(loginViaGHButton)
+-          add(JBLabel(CollaborationToolsBundle.message("login.option.separator.label")).apply { border = empty(0, 6, 0, 4) })
+           add(useTokenLink)
+         })
+       }

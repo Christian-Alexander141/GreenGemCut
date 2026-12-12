@@ -32,6 +32,8 @@ Die IDE beruht auf der IntelliJ Platform von JetBrains. Die Plattform fragt von 
 
 ## 3. Verbindungen der IDE-Plattform
 
+**GitHub-Plugin (in der IDE enthalten):** Ohne Anmeldung baut es **keine** Verbindung auf. Nach der Anmeldung mit Token (es gibt keine Anmeldung über JetBrains/`account.jetbrains.com`) spricht es nur mit `api.github.com` (Repository-Daten, Pull Requests, Issues) und lädt Avatare von `avatars.githubusercontent.com` (bzw. `avatars.<Host>` bei GitHub Enterprise). Der Token selbst verlässt den Rechner nur an `api.github.com` – GreenGemCut speichert ihn im IDE-eigenen Passwort-Safe. Siehe [ADR 0017](adr/0017-github-nur-mit-token.md).
+
 **Prüfung auf Plugin-Updates.** Die Plattform fragt beim Start und danach regelmäßig beim JetBrains Marketplace (`plugins.jetbrains.com`, JetBrains s.r.o., Prag) nach neuen Versionen der installierten Plugins.
 
 - **Was dabei übertragen wird:** deine IP-Adresse, die Build-Nummer der IDE, Betriebssystem und Prozessorart sowie die Kennungen der installierten Plugins.

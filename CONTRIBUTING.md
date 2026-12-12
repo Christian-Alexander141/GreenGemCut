@@ -20,9 +20,11 @@ Nutze dafür die Issue-Vorlage **„Fachliche Rückmeldung“**.
 ```bash
 ./gradlew build                                  # alles bauen, testen, Codestil prüfen
 ./gradlew build -Pgreengemcut.withoutIde=true    # nur Kernmodule, ohne IntelliJ-Download
-./gradlew :intellij-plugin:runIde                # Plugin in einer Test-IDE ausprobieren
+./gradlew :intellij-plugin:runIde                # Plugin in der Entwickler-Sandbox (IntelliJ IDEA Ultimate) ausprobieren
 ./gradlew ktlintFormat                           # Codestil automatisch korrigieren
 ```
+
+`runIde` ist nicht die GreenGemCut-IDE, sondern ein IntelliJ IDEA Ultimate mit dem Plugin darin. Die eigene IDE baut und startet man mit `ide/scripts/build.sh` und `ide/scripts/run.sh` ([ide/README.md](ide/README.md)).
 
 Der Aufbau des Projekts ist im [Projektplan](docs/projektplan.md#6-architektur) beschrieben. Grundregel: **Nur `intellij-plugin` darf von der IntelliJ-Plattform abhängen** ([ADR 0001](docs/adr/0001-kern-ohne-intellij-abhaengigkeit.md)).
 

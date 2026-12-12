@@ -13,6 +13,8 @@ Für die tägliche Arbeit am Plugin wird die IDE nicht gebraucht. Dafür genügt
 ./gradlew :intellij-plugin:runIde
 ```
 
+**Achtung:** `runIde` startet **nicht** die GreenGemCut-IDE. Es ist die Entwickler-Sandbox: ein IntelliJ IDEA Ultimate, in das das Plugin geladen wird. Dort gibt es deshalb das IntelliJ-Logo, Java-Projekte und Hinweise auf Ultimate („Start free trial“). Die GreenGemCut-IDE selbst (eigenes Logo, ohne Java und Ultimate) entsteht nur mit `scripts/build.sh`. Die zuletzt gebaute startet `scripts/run.sh`, ohne sie zu installieren.
+
 ## Inhalt
 
 | Pfad | Inhalt |
@@ -30,6 +32,7 @@ Für die tägliche Arbeit am Plugin wird die IDE nicht gebraucht. Dafür genügt
 | `patches/` | Kleine Korrekturen an der Plattform, die nur Produkte außerhalb von JetBrains betreffen. `setup.sh` wendet sie an. |
 | `scripts/setup.sh` | Holt die IntelliJ-Quellen, wendet die Patches an, kopiert das Produkt hinein und erzeugt die Bazel-Dateien |
 | `scripts/build.sh` | Baut das Plugin und das Sprachpaket „GreenGemCut Deutsch“ (Gradle), dann die IDE (Bazel) und schließlich das `.deb` |
+| `scripts/run.sh` | Startet die zuletzt gebaute GreenGemCut-IDE, ohne sie zu installieren (entpackt das Linux-Archiv einmal nach `$GREENGEMCUT_IDE_WORK/run/`) |
 | `scripts/package-deb.sh` | Macht aus dem Linux-Archiv ein `.deb`-Paket |
 | `linux/` | Startmenü-Eintrag und MIME-Typ für `.grcode`-Dateien |
 | `tools/make_branding.py` | Erzeugt Logos, Startbild und Installer-Bilder neu (Python mit Pillow) |

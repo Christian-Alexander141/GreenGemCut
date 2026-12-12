@@ -123,7 +123,7 @@ If a cut design from the **GemCad** software is available as an `.asc` file, Gre
 
 ## 9. Printing the cutting instructions
 
-**In the IDE:** right-click the `.grcode` file (in the editor or in the project view) or menu *Tools › Print cutting guide …*. GreenGemCut saves the script, writes `my-stone.guide.html` next to the file and opens it in the browser. There print on A4 with **Ctrl+P** and take the printout to the machine.
+**In the IDE:** right-click the `.grcode` file (in the editor or in the project view) or menu *Tools › Print cutting instructions …*. GreenGemCut saves the script, writes `my-stone.guide.html` next to the file and opens it in the browser. There print on A4 with **Ctrl+P** and take the printout to the machine.
 
 At the top of the page – if given in the script – `designer` and `date` appear as a "Design: …" line under the stone name, and the `notes` as their own paragraphs under "Notes" before the table.
 
@@ -201,7 +201,7 @@ Options:
 Greencode files have the extension .grcode.
 The HTML file shows the stone in 3D and opens in any browser;
 the PNG image shows crown, side, pavilion and perspective.
-Cutting guide: "guide" writes a printable HTML page (A4, in the browser with Ctrl+P)
+Cutting instructions: "guide" writes a printable HTML page (A4, in the browser with Ctrl+P)
 with an image of the four views, "guide-md" the same table as Markdown.
 ```
 

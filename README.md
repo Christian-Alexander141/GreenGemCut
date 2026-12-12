@@ -51,7 +51,7 @@ Jede Zeile in `pavilion` und `crown` ist eine Facettengruppe in Schleifreihenfol
 
 ## Stand
 
-Frühe Entwicklung. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2); die Rohstein-Erfassung aus Fotos wird mit echten Steinen geprüft.
+Frühe Entwicklung. Als Nächstes prüft Alex Schmitt die Spezifikation und die Referenzschliffe (F1/F2). Der Umfang von Release 0.1 steht im [Projektplan](docs/projektplan.md), Abschnitt 2.
 
 ## Dokumentation
 

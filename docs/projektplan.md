@@ -107,7 +107,7 @@ Die Pakete werden in dieser Reihenfolge umgesetzt. Größe: S = eine Aufgabe, M 
 | Zählrichtung der Indizes als Einstellung der Schleifanleitung | S | Voreinstellung nach Frage F1-3 |
 | Zahl im Editor mit dem Mausrad verstellen, Facettengruppe in der Ansicht ausblenden, Facette umbenennen | S | |
 
-**Paket 5 – Rohstein.** Es beginnt erst, wenn die Rohstein-Erfassung mit echten Steinen geprüft ist.
+**Paket 5 – Rohstein.** Es baut auf der Rohstein-Erfassung auf, die nur mit künstlichen Fotos geprüft ist. Die Prüfung mit echten Steinen wird übersprungen (Entscheidung 12.12.2026).
 
 | Funktion | Größe | Bemerkung |
 |---|---|---|
@@ -461,7 +461,7 @@ Die Meilensteine ordnen die Phasen 1–5 des Antrags risikoorientiert neu: Spezi
 | A3 – Eigenständige IDE | Grundgerüst vorgezogen ([ADR 0007](adr/0007-eigene-ide-auf-intellij-platform.md)): eigener Bau, Branding, Installer für Linux und Windows. Hier bleibt: Update-Kanal, Code-Signatur, Version für macOS, Oberfläche auf Schleifer zuschneiden (Menüs, Startassistent). **Release 0.1:** Version für macOS, unsigniert. |
 | A4 – Licht- und Materialsimulation | Raytracing mit Brechung, Totalreflexion und Dispersion; Kennzahlen wie Lichtrückgabe; Darstellung im Werkzeugfenster „Edelstein“. Wird als Stufe R3 Teil von A6. **Stand 10.12.2026:** Raytracer und Lichtrückgabe gebaut (`gem-optics`); Dispersion und Darstellung im Werkzeugfenster fehlen. **Stand 11.12.2026:** realistische Ansicht mit Feuer im Werkzeugfenster ([ADR 0015](adr/0015-realistische-ansicht-und-steinfarbe.md)). **Release 0.1:** Kippdiagramm. |
 | A5 – Maschinenschnittstelle (Antrag Phase 6) | Zuerst ein maschinenneutrales Format für die Schleifsequenz (Facette, Index, Winkel, Zieltiefe bzw. Treffpunkt, Reihenfolge); danach Treiber je Steuerung, Statusrückmeldung und Fortschritt. Startet mit einer Marktübersicht verfügbarer Maschinen und Protokolle. **Ziel seit 11.12.2026:** eine eigene, vollautonome Schleifmaschine, die das in der IDE festgelegte Schleifprogramm für einen Rohstein übernimmt und den Stein ohne Eingriff schleift. Rechtliche Vorgaben ([Rechtsprüfung 5.5](rechtspruefung.md#55-autonome-schleifmaschine--anforderungen-übernommen)): <br>• Die Sicherheitsfunktionen liegen in der Maschinensteuerung, unabhängig von IDE und Programm. <br>• Die Maschine prüft jedes Programm gegen ihre festen Grenzen. <br>• Die Übertragung ist gegen Verfälschung geschützt (Prüfsumme oder Signatur, nur berechtigte Rechner). <br>• Die Maschine protokolliert Eingriffe und Software-Änderungen. <br>• Kein maschinelles Lernen in Sicherheitsfunktionen. <br>• Vor dem Bau eine Patentrecherche. <br>• Vor der ersten Inbetriebnahme CE-Konformität nach der Maschinenverordnung (EU) 2023/1230, auch bei Nutzung nur im eigenen Betrieb. |
-| A6 – Vom Rohstein zum Schliff | Rohstein mit Handyfotos erfassen, Schliff mit der besten Lichtleistung automatisch suchen, in den Rohstein einpassen und als Greencode speichern. Stufen R0–R6, siehe [Konzept](konzept-rohstein-zu-schliff.md). **Stand 10.12.2026:** ganzer Ablauf in IDE und Kommandozeile gebaut, mit künstlichen Fotos geprüft ([ADR 0009](adr/0009-rohstein-aus-fotos.md), [ADR 0010](adr/0010-automatische-schliffsuche.md), [Anleitung](anleitung-rohstein-fotografieren.md)); Prüfung mit echten Steinen ausstehend. **Release 0.1:** wird mit ausgeliefert, erweitert um Paket 5 (Abschnitt 2.2). |
+| A6 – Vom Rohstein zum Schliff | Rohstein mit Handyfotos erfassen, Schliff mit der besten Lichtleistung automatisch suchen, in den Rohstein einpassen und als Greencode speichern. Stufen R0–R6, siehe [Konzept](konzept-rohstein-zu-schliff.md). **Stand 10.12.2026:** ganzer Ablauf in IDE und Kommandozeile gebaut, mit künstlichen Fotos geprüft ([ADR 0009](adr/0009-rohstein-aus-fotos.md), [ADR 0010](adr/0010-automatische-schliffsuche.md), [Anleitung](anleitung-rohstein-fotografieren.md)); Die Prüfung mit echten Steinen wird übersprungen (Entscheidung 12.12.2026). **Release 0.1:** wird mit ausgeliefert, erweitert um Paket 5 (Abschnitt 2.2). |
 
 **Release 1.0 – „echte Alternative“:** Release 1.0 ist erreicht, wenn ein Schleifer GreenGemCut im Alltag statt Gem Cut Studio nutzen kann. Dafür sind nach dem MVP A1 bis A4 nötig, empfohlen in der Reihenfolge A1 → A3 → A4 → A2: Das Schliffdiagramm ist klein und sofort nützlich, die eigenständige Anwendung senkt die Einstiegshürde, die Lichtsimulation ist der größte Brocken. A5 folgt nach Release 1.0. A6 kommt schon mit Release 0.1, ebenso Teile von A1, A2, A3 und A4 (Abschnitt 2). Den Aufwand für A1–A4 schätzen wir nach Release 0.1 auf Basis der dann bekannten Geschwindigkeit.
 
@@ -479,7 +479,7 @@ Kriterien 1–6 sind aus Abschnitt 9 des Antrags abgeleitet, 7–11 kamen mit de
 6. Alex Schmitt hat mindestens einen Stein nach Greencode-Schleifanleitung real geschliffen und bestätigt, dass die Anleitung den Schliff eindeutig und reproduzierbar beschreibt.
 7. Alle Funktionen der Pakete 1–6 aus Abschnitt 2.2 sind umgesetzt, haben Tests und stehen in der Benutzeranleitung.
 8. Oberfläche, Meldungen, Kommandozeile und Schleifanleitung gibt es vollständig auf Deutsch und Englisch; die Tests prüfen, dass beide Sprachdateien dieselben Texte enthalten.
-9. Die Rohstein-Erfassung ist mit 3–5 echten Steinen geprüft und die Abweichungen zur Schieblehre sind dokumentiert – bevor Paket 5 beginnt.
+9. Oberfläche und Doku weisen darauf hin, dass die Rohstein-Funktionen nicht mit echten Steinen geprüft sind und Maße und Lage am Dop vor dem Schleifen nachgemessen werden müssen.
 10. Die Installer sind auf frischen Systemen getestet: Linux Mint und Windows; macOS, sobald ein Mac zum Testen da ist, sonst steht die macOS-Version als „ungetestet“ im Release.
 11. Die Rechts- und Sicherheitsprüfung ist für die neuen Teile wiederholt, vor allem für den GemCad-Import.
 
@@ -512,7 +512,7 @@ Kriterien 1–6 sind aus Abschnitt 9 des Antrags abgeleitet, 7–11 kamen mit de
 | Einfache Schattierung reicht für die Lichtsimulation nicht | Mehraufwand nach dem MVP | Lichtsimulation als eigener Baustein planen (z. B. Raytracer in Kotlin, der im Hintergrund ein Bild berechnet); siehe [ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md) |
 | Aufwand der eigenen IDE unterschätzt (Bau dauert Stunden und braucht ca. 60 GB, jede Plattform-Version muss nachgezogen werden) | Verzögerung des MVP | Bau vollständig über Skripte (`ide/scripts`), Plattformversion fixiert, Plugin-Entwicklung weiter ohne IDE-Bau (`runIde`), Update je Plattform-Release fest einplanen |
 | Unsignierte Installer | Warnungen unter Windows (SmartScreen), Misstrauen bei Nutzern | Hinweis in der Installationsanleitung; Code-Signing-Zertifikat vor Release 1.0 klären |
-| Rohstein-Erfassung per Handyfoto zu ungenau (durchsichtige Steine, Mulden im Rohstein, überstehender Kitt) | Vorgeschlagener Schliff passt nicht in den echten Stein | Mit künstlichen Fotos auf 0,05 mm geprüft; Prüfung mit echten Steinen und Schieblehre als nächster Schritt; Sicherheitsabstand; Kontrollbilder mit dem Modell über den Fotos; Dop-Durchmesser als Maßstabsprobe; Ausweg: STL eines 3D-Scanners importieren |
+| Rohstein-Erfassung per Handyfoto zu ungenau (durchsichtige Steine, Mulden im Rohstein, überstehender Kitt) | Vorgeschlagener Schliff passt nicht in den echten Stein | Mit künstlichen Fotos auf 0,05 mm geprüft; die Prüfung mit echten Steinen wird übersprungen (12.12.2026), deshalb Hinweis in Oberfläche und Doku, am Stein nachzumessen; Sicherheitsabstand; Kontrollbilder mit dem Modell über den Fotos; Dop-Durchmesser als Maßstabsprobe; Ausweg: STL eines 3D-Scanners importieren |
 | Lizenzkonflikte mit Bibliotheken der IntelliJ Platform oder neuen Abhängigkeiten | Weitergabe der IDE rechtlich angreifbar | Software unter Apache 2.0 wie die Plattform ([ADR 0011](adr/0011-apache-lizenz.md)); NOTICE pflegen; neue Abhängigkeiten vor der Aufnahme auf ihre Lizenz prüfen |
 
 ---
@@ -536,7 +536,7 @@ Kriterien 1–6 sind aus Abschnitt 9 des Antrags abgeleitet, 7–11 kamen mit de
 | Sprache für Anwender (12.12.2026) | Deutsch und Englisch ab Release 0.1; Englisch steht in der Grunddatei, Deutsch in der Zusatzdatei – siehe [ADR 0018](adr/0018-deutsch-und-englisch.md) |
 | Umfang von Release 0.1 (12.12.2026) | Pakete 1–6 aus Abschnitt 2.2; alles Weitere nach Release 0.1 (Abschnitt 2.4) |
 | Greencode-Version (12.12.2026) | Bleibt bis zum Release bei 0.1 und wird bis dahin erweitert; mit dem Release gilt sie als fest |
-| Rohstein-Optimierung (A6) in Release 0.1 (12.12.2026) | Ja, erweitert um Paket 5; Voraussetzung ist die Prüfung mit echten Steinen |
+| Rohstein-Optimierung (A6) in Release 0.1 (12.12.2026) | Ja, erweitert um Paket 5, ohne vorherige Prüfung mit echten Steinen; der Hinweis, am Stein nachzumessen, bleibt |
 | Geometriemodell und Schnittvorgaben | Konvexes Polyeder, feste Regeln für `center`, `girdle`, `level`, `depth`, `meet`, `table ratio` – siehe [ADR 0005](adr/0005-geometriemodell-und-schnittvorgaben.md); fachliche Bestätigung in F2 |
 | 3D-Viewer für den Export | Eigenständige HTML-Datei, die nichts aus dem Internet lädt – siehe [ADR 0006](adr/0006-viewer-im-browser.md) und [ADR 0012](adr/0012-html-export-ohne-fremdabrufe.md) |
 | 3D-Ansicht in der IDE | Eigener Java2D-Renderer im Werkzeugfenster „Edelstein“, kein Browser-Baustein – siehe [ADR 0008](adr/0008-3d-ansicht-mit-eigenem-renderer.md) |
@@ -550,7 +550,7 @@ Kriterien 1–6 sind aus Abschnitt 9 des Antrags abgeleitet, 7–11 kamen mit de
 
 | Frage | Vorschlag | Bis |
 |---|---|---|
-| Zeitplan in Kalenderwochen | Nach Paket 1 und F2 schätzen: Die Technik ist schneller fertig als geplant, der Engpass sind die Termine mit Alex Schmitt und die Prüfung mit echten Steinen | nach Paket 1 und F2 |
+| Zeitplan in Kalenderwochen | Nach Paket 1 und F2 schätzen: Die Technik ist schneller fertig als geplant, der Engpass sind die Termine mit Alex Schmitt | nach Paket 1 und F2 |
 | Treffpunkte bei zweizähligen Steinen (Oval, Rechteck) | Treffpunkte an einzelnen Facetten (z. B. „P1 bei Index 12“) ermöglichen, falls F2 das bestätigt | F2 |
 | GemCad-Format `.asc` | Belegen, dass das Format öffentlich beschrieben ist, bevor der Import gebaut wird (Abschnitt 1.2) | vor Paket 2 |
 | macOS testen | Einen Mac zum Testen finden; bis dahin erscheint die macOS-Version als „ungetestet“ | vor Release 0.1 |
@@ -562,8 +562,7 @@ Kriterien 1–6 sind aus Abschnitt 9 des Antrags abgeleitet, 7–11 kamen mit de
 1. Termin F1 mit Alex Schmitt vereinbaren und den [Fragenkatalog](fachfragen.md) durchgehen.
 2. F2: Spezifikation und Referenzschliffe (mit 3D-Ansichten) mit Alex prüfen; Antworten in die Spezifikation einarbeiten.
 3. Ersten vollständigen Bau der GreenGemCut-IDE abschließen und `.deb` und `.exe` auf Linux Mint und Windows testen ([`ide/README.md`](../ide/README.md)).
-4. Rohstein-Erfassung mit echten Steinen prüfen: 3–5 Rohsteine nach der [Anleitung](anleitung-rohstein-fotografieren.md) fotografieren, einlesen und mit der Schieblehre nachmessen; Fragen R-6 bis R-8 im [Fragenkatalog](fachfragen.md).
-5. Paket 1 aus Abschnitt 2.2 umsetzen (Deutsch und Englisch), danach die Pakete 2–6 in ihrer Reihenfolge; Paket 5 erst nach Schritt 4.
-6. Nach Paket 1 den Zeitplan in Kalenderwochen schätzen.
-7. GitHub-Milestones M0–M6 im Repository anlegen.
-8. Funktionsvergleich mit Gem Cut Studio in `docs/funktionsvergleich.md` anlegen – aus Herstellerangaben (Benutzerhandbuch v1.1.0) und, falls verfügbar, einer Testversion – als Grundlage für das Release-1.0-Ziel.
+4. Paket 1 aus Abschnitt 2.2 umsetzen (Deutsch und Englisch), danach die Pakete 2–6 in ihrer Reihenfolge.
+5. Nach Paket 1 den Zeitplan in Kalenderwochen schätzen.
+6. GitHub-Milestones M0–M6 im Repository anlegen.
+7. Funktionsvergleich mit Gem Cut Studio in `docs/funktionsvergleich.md` anlegen – aus Herstellerangaben (Benutzerhandbuch v1.1.0) und, falls verfügbar, einer Testversion – als Grundlage für das Release-1.0-Ziel.

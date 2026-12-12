@@ -92,6 +92,10 @@ class GreencodeCli(
                 build(commandArgs.drop(1))
             }
 
+            "import" -> {
+                ImportCommand(out, err).run(commandArgs.drop(1))
+            }
+
             "scanbogen", "scan-sheet" -> {
                 RoughCommands(out, err).scanSheet(commandArgs.drop(1))
             }

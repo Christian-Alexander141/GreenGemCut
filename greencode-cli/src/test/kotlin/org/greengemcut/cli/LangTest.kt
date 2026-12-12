@@ -129,6 +129,14 @@ class LangTest {
     }
 
     @Test
+    fun `import command is listed in both helps`() {
+        val (_, german) = run("--lang", "de", "--help")
+        assertTrue(german.contains("import <datei.asc>"), german)
+        val (_, english) = run("--lang", "en", "--help")
+        assertTrue(english.contains("import <file.asc>"), english)
+    }
+
+    @Test
     fun `the english command scan-sheet works and writes scan-sheet style names on request`() {
         val target = directory.resolve("sheet.pdf")
         val (code, output) = run("scan-sheet", "--out", target.toString(), "--lang", "en")

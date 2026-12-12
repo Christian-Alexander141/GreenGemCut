@@ -206,4 +206,86 @@ class GreencodeCliTest {
         assertEquals(GreencodeCli.EXIT_USAGE, exitCode)
         assertTrue(err.toString().contains("Unbekanntes Format 'dwg'"))
     }
+
+    private val asc =
+        """
+        GemCad 5.0
+        g 96
+        y 8 y
+        I 1.544
+        H CLI-Stein
+        a 90.0 5.0 96 n G1 6 12 18 24 30 36 42 48
+          54 60 66 72 78 84 90
+        a -43.0 3.41 96 n P1 12 24 36 48 60 72 84
+        a -44.5 3.49 3 n 1 15 27 39 51 63 75 87 93 81 69 57 45 33 21 9
+        a 37.0 3.17 96 n C1 12 24 36 48 60 72 84
+          6 18 30 42 54 66 78 90
+        a 0.0 1.7 96 n T
+        """.trimIndent()
+
+    @Test
+    fun `import converts an asc file to grcode`() {
+        val file = directory.resolve("cli-stein.asc").also { it.writeText(asc) }
+
+        val exitCode = cli.run(arrayOf("import", file.toString()))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        val target = directory.resolve("cli-stein.grcode")
+        assertTrue(target.exists())
+        val greencode = target.readText()
+        assertTrue(greencode.contains("greencode 0.1"), greencode)
+        assertTrue(greencode.contains("stone \"CLI-Stein\""), greencode)
+        assertTrue(out.toString().contains("Geschrieben"), out.toString())
+    }
+
+    @Test
+    fun `import writes to the output directory and scales to the width`() {
+        val file = directory.resolve("cli-stein.asc").also { it.writeText(asc) }
+        val outDir = directory.resolve("ausgabe")
+
+        val exitCode = cli.run(arrayOf("import", file.toString(), "--out", outDir.toString(), "--width", "5"))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode, err.toString())
+        val greencode = outDir.resolve("cli-stein.grcode").readText()
+        assertTrue(greencode.contains("outline round 5 mm"), greencode)
+    }
+
+    @Test
+    fun `import refuses to overwrite without force`() {
+        val file = directory.resolve("cli-stein.asc").also { it.writeText(asc) }
+        assertEquals(GreencodeCli.EXIT_OK, cli.run(arrayOf("import", file.toString())), err.toString())
+
+        val again = cli.run(arrayOf("import", file.toString()))
+
+        assertEquals(GreencodeCli.EXIT_ERRORS, again)
+        assertTrue(err.toString().contains("--force"), err.toString())
+    }
+
+    @Test
+    fun `import force overwrites an existing grcode`() {
+        val file = directory.resolve("cli-stein.asc").also { it.writeText(asc) }
+        assertEquals(GreencodeCli.EXIT_OK, cli.run(arrayOf("import", file.toString())), err.toString())
+
+        val forced = cli.run(arrayOf("import", file.toString(), "--force"))
+
+        assertEquals(GreencodeCli.EXIT_OK, forced, err.toString())
+    }
+
+    @Test
+    fun `import of an invalid asc file exits with errors and writes nothing`() {
+        val file = directory.resolve("kaputt.asc").also { it.writeText("GemCad 5.0\ng 96\n") }
+
+        val exitCode = cli.run(arrayOf("import", file.toString()))
+
+        assertEquals(GreencodeCli.EXIT_ERRORS, exitCode)
+        assertFalse(directory.resolve("kaputt.grcode").exists())
+    }
+
+    @Test
+    fun `help lists the import command`() {
+        val exitCode = cli.run(arrayOf("--help"))
+
+        assertEquals(GreencodeCli.EXIT_OK, exitCode)
+        assertTrue(out.toString().contains("import <datei.asc>"), out.toString())
+    }
 }

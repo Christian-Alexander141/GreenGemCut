@@ -19,13 +19,13 @@ Alle Module stehen in [`settings.gradle.kts`](../settings.gradle.kts). `intellij
 | `gem-texts` | Sprachwahl und Sprachdateien (Deutsch/Englisch, ADR 0018): `UiLanguage`, `Texts` (aktuelle Sprache, Zahlenformat), `TextBundle` (Platzhalter `{0}` … ohne MessageFormat), `TextBundleCheck` (prüft Paare in Tests) | `org/greengemcut/texts/UiLanguage.kt`, `Texts.kt` | – (nur JDK) |
 | `greencode-lang` | Lexer, Parser, AST, Diagnose-Meldungen, Editor-Hilfen (Vervollständigung, Doku, Hervorhebung) | `org/greengemcut/lang/Parser.kt`, `Ast.kt`, `Lexer.kt`, `Diagnostic.kt`, `CompletionAnalyzer.kt`, `KeywordDocs.kt`, `HighlightingLexer.kt`, `LangTexts.kt` (+ `texts.properties`/`texts_de.properties`) | `gem-texts` |
 | `gem-geometry` | Vektoren, konvexe Polyeder, Facettier-Maschine (Ebenenschnitte) | `org/greengemcut/geometry/Vec3.kt`, `ConvexPolyhedron.kt`, `faceting/FacetingEngine.kt`, `faceting/Faceting.kt` | – |
-| `gem-materials` | Materialdatenbank (Brechungsindex, Dichte, kritische Winkel, Farben, Varietäten) aus `materials.json` | `org/greengemcut/materials/MaterialDatabase.kt`, `Material.kt`, `BodyColor.kt`, `Json.kt` | `gem-texts` |
+| `gem-materials` | Materialdatenbank (Brechungsindex, Dichte, kritische Winkel, Farben, Varietäten) aus `materials.json` | `org/greengemcut/materials/MaterialDatabase.kt`, `Material.kt`, `BodyColor.kt`, `Json.kt`, `MaterialsTexts.kt` (+ `texts.properties`/`texts_de.properties`) | `gem-texts` |
 | `greencode-compiler` | Semantik-Prüfungen (GC-…-Meldungen), Symmetrie, Aufbau des `GemModel`, Exporte | `org/greengemcut/compiler/GreencodeCompiler.kt`, `GemModel.kt`, `Symmetry.kt`, `CompilerTexts.kt` (+ `texts.properties`/`texts_de.properties`), `export/Exports.kt`, `export/CuttingGuide.kt`, `export/CuttingGuideHtml.kt` | `gem-texts`, `greencode-lang`, `gem-geometry`, `gem-materials` |
-| `gem-optics` | Raytracer für die realistische Ansicht und Strahlverfolger der Schliffsuche | `org/greengemcut/optics/GemRenderer.kt`, `LightTracer.kt` | `gem-geometry` |
-| `gem-viewer` | Java2D-Zeichnung des Steins (auch PNG-Export), realistische Ansicht im Swing-Fenster | `org/greengemcut/viewer/GemView.kt`, `GemPainter.kt`, `GemProjection.kt` (enthält auch `ViewFrame`), `GemStyle.kt`, `Camera.kt`, `GemImages.kt`, `RealisticRendering.kt`, `RealisticPictureScheduler.kt`, `GemPicture.kt` (PNG mit Skript-Hash für den Commit) | `greencode-compiler`, `gem-optics` |
-| `gem-rough` | Modell des Rohsteins (Voxelgitter, Mesh-Import, `.rough.json`) | `org/greengemcut/rough/RoughStone.kt`, `VoxelGrid.kt`, `MeshImport.kt`, `RoughFile.kt` | `gem-geometry`, `gem-materials` |
-| `gem-scan` | Rohstein aus Fotos: Scanbogen (PDF), Kalibrierung, Silhouetten, Visual Hull (BoofCV); Fotoprüfung, Metadaten-Entfernung, Handy-Empfang | `org/greengemcut/scan/ScanSheet.kt`, `PhotoScan.kt`, `Silhouette.kt`, `VisualHull.kt`, `Calibration.kt`, `DopFinder.kt`, `Pdf.kt`, `PhotoCheck.kt`, `PhotoMetadata.kt`, `RoughFiles.kt`, `receive/PhotoReceiver.kt` | `gem-rough` (+ BoofCV) |
-| `gem-optimizer` | Automatische Schliffsuche: Familien, Platzierung im Rohstein, lineares Programm, Lichtsimulation | `org/greengemcut/optimizer/CutPlanner.kt`, `CutOptimizer.kt`, `CutFamily.kt`, `Placement.kt`, `LinearProgram.kt`, `RoughEstimate.kt`, `Clarity.kt` | `greencode-compiler`, `gem-rough`, `gem-optics` |
+| `gem-optics` | Raytracer für die realistische Ansicht und Strahlverfolger der Schliffsuche | `org/greengemcut/optics/GemRenderer.kt`, `LightTracer.kt`, `OpticsTexts.kt` (+ `texts.properties`/`texts_de.properties`) | `gem-geometry`, `gem-texts` |
+| `gem-viewer` | Java2D-Zeichnung des Steins (auch PNG-Export), realistische Ansicht im Swing-Fenster | `org/greengemcut/viewer/GemView.kt`, `GemPainter.kt`, `GemProjection.kt` (enthält auch `ViewFrame`), `GemStyle.kt`, `Camera.kt`, `GemImages.kt`, `RealisticRendering.kt`, `RealisticPictureScheduler.kt`, `GemPicture.kt` (PNG mit Skript-Hash für den Commit), `ViewerTexts.kt` (+ `texts.properties`/`texts_de.properties`) | `greencode-compiler`, `gem-optics`, `gem-texts` |
+| `gem-rough` | Modell des Rohsteins (Voxelgitter, Mesh-Import, `.rough.json`) | `org/greengemcut/rough/RoughStone.kt`, `VoxelGrid.kt`, `MeshImport.kt`, `RoughFile.kt`, `RoughTexts.kt` (+ `texts.properties`/`texts_de.properties`) | `gem-geometry`, `gem-materials`, `gem-texts` |
+| `gem-scan` | Rohstein aus Fotos: Scanbogen (PDF), Kalibrierung, Silhouetten, Visual Hull (BoofCV); Fotoprüfung, Metadaten-Entfernung, Handy-Empfang | `org/greengemcut/scan/ScanSheet.kt`, `PhotoScan.kt`, `Silhouette.kt`, `VisualHull.kt`, `Calibration.kt`, `DopFinder.kt`, `Pdf.kt`, `PhotoCheck.kt`, `PhotoMetadata.kt`, `RoughFiles.kt`, `ScanTexts.kt` (+ `texts.properties`/`texts_de.properties`), `receive/PhotoReceiver.kt` (füllt die `{{…}}`-Platzhalter von `receive/index.html` beim Start) | `gem-rough`, `gem-texts` (+ BoofCV) |
+| `gem-optimizer` | Automatische Schliffsuche: Familien, Platzierung im Rohstein, lineares Programm, Lichtsimulation | `org/greengemcut/optimizer/CutPlanner.kt`, `CutOptimizer.kt`, `CutFamily.kt`, `Placement.kt`, `LinearProgram.kt`, `RoughEstimate.kt`, `Clarity.kt`, `OptimizerTexts.kt` (+ `texts.properties`/`texts_de.properties`; die Kommentare im erzeugten Greencode folgen der Sprache, die Zahlen bleiben `Locale.ROOT`) | `greencode-compiler`, `gem-rough`, `gem-optics`, `gem-texts` |
 | `greencode-cli` | Kommandozeile `greencode`: `check`, `build --export …`, `scanbogen`, `scan`, `optimize` | `org/greengemcut/cli/Main.kt`, `HtmlExport.kt`, `RoughCommands.kt` | `greencode-compiler`, `gem-viewer`, `gem-scan`, `gem-optimizer` |
 | `intellij-plugin` | IDE-Plugin: Dateityp, Editor, Werkzeugfenster, Assistent, Aktionen; hängt zusätzlich vom gebündelten VCS-Plugin ab (`<depends>com.intellij.platform.vcs</depends>`) für das Commit-Häkchen und die Commit-Prüfung der Schliffbilder | `intellij-plugin/src/main/resources/META-INF/plugin.xml`, `org/greengemcut/plugin/lang/`, `emulator/`, `wizard/`, `rough/`, `picture/` | `greencode-compiler`, `gem-viewer`, `gem-scan`, `gem-optimizer` (ohne eigenes Kotlin-Runtime) |
 | `ide/` | Eigene IDE auf Basis der IntelliJ Platform (`.deb`, `.exe`) | `ide/README.md`, `ide/scripts/setup.sh`, `ide/product/` | IntelliJ Platform |
@@ -58,14 +58,19 @@ graph TD
     compiler --> materials
     materials --> texts
     optics --> geometry
+    optics --> texts
     viewer --> compiler
     viewer --> optics
+    viewer --> texts
     rough --> geometry
     rough --> materials
+    rough --> texts
     scan --> rough
+    scan --> texts
     optimizer --> compiler
     optimizer --> rough
     optimizer --> optics
+    optimizer --> texts
     cli --> compiler
     cli --> viewer
     cli --> scan
@@ -217,7 +222,7 @@ Konventionen kommen aus `build-logic/` (Kotlin/JVM mit Java-21-Bytecode, ktlint,
 
 1. Beide Sprachdateien des Moduls ergänzen: `src/main/resources/org/greengemcut/<paket>/texts.properties` (Englisch, Grunddatei) und `texts_de.properties` (Deutsch), UTF-8, Umlaute direkt. Gleiche Schlüssel, gleiche Platzhalter `{0}`, `{1}` …; englische Datei ohne Umlaute (amerikanisch, Glossar in ADR 0018). Ein Leerzeichen am Anfang eines Werts als `\ ` schreiben (sonst fällt es beim Laden weg), am Ende als `\u0020` (sonst entfernt es der Editor); Anführungszeichen ohne Backslash.
 2. Schlüssel: Meldungen unter ihrem Code (`GC-E012`), sonst sprechende Namen. Aufruf über das interne `…Texts`-Objekt des Moduls, z. B. `CompilerTexts.get("GC-E012", arg)`.
-3. Zahlen in Texten nur über `Texts.number(wert, stellen)` – nie `String.format(Locale.GERMANY, …)` in Anwendertexten; `TextBundle.get` lehnt Double/Float-Argumente ab.
+3. Zahlen in Texten nur über `Texts.number(wert, stellen)` – nie `String.format(Locale.GERMANY, …)` in Anwendertexten; `TextBundle.get` lehnt Double/Float-Argumente ab. Ein Datum über `Texts.date(datum)` (Deutsch `12.12.2026`, Englisch `2026-12-12`).
 4. Test: `TextsTest` des Moduls ruft `TextBundleCheck.problems(...)` auf (fängt fehlende Schlüssel/Platzhalter, verlorene Leerzeichen und `\"`), plus ein englischer Stichprobe-Test mit `Texts.use(UiLanguage.ENGLISH)` und `Texts.reset()` im `@AfterTest`.
 
 ## 11. Entscheidungen

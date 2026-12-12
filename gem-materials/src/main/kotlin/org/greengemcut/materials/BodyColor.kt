@@ -1,5 +1,6 @@
 package org.greengemcut.materials
 
+import org.greengemcut.texts.UiLanguage
 import java.util.Locale
 
 /** Hues a cutter names a stone by. [rgb] is the medium tone in sRGB; [id] is the word used in Greencode. */
@@ -28,10 +29,16 @@ enum class Hue(
     /** Colourless and black have no lighter or darker tone. */
     val hasTone: Boolean get() = this != COLORLESS && this != BLACK
 
+    /** Display name in [language] (ADR 0018): German [labelDe], otherwise the English word. */
+    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else MaterialsTexts.get("hue.$id")
+
     companion object {
         fun find(id: String): Hue? = entries.firstOrNull { it.id == id.lowercase(Locale.ROOT) }
     }
 }
+
+/** Display name of the tone in [language] (ADR 0018). */
+fun Tone.label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else MaterialsTexts.get("tone.$id")
 
 /** How light or dark a hue is. */
 enum class Tone(
@@ -61,6 +68,9 @@ sealed interface BodyColor {
     /** German colour word, e.g. „dunkelviolett“. */
     val labelDe: String
 
+    /** Colour word in [language], e.g. "dark violet" / „dunkelviolett“. */
+    fun label(language: UiLanguage): String
+
     /** The colour as written in Greencode after `color`, e.g. `violet dark` or `"#7C42B8"`. */
     val script: String
 
@@ -78,6 +88,15 @@ sealed interface BodyColor {
 
         override val labelDe: String get() = if (hue.hasTone) tone.prefixDe + hue.labelDe else hue.labelDe
 
+        override fun label(language: UiLanguage): String =
+            if (language == UiLanguage.GERMAN) {
+                labelDe
+            } else if (hue.hasTone && tone != Tone.MEDIUM) {
+                "${tone.label(language)} ${hue.label(language)}"
+            } else {
+                hue.label(language)
+            }
+
         override val script: String get() = if (hue.hasTone && tone != Tone.MEDIUM) "${hue.id} ${tone.id}" else hue.id
     }
 
@@ -85,6 +104,8 @@ sealed interface BodyColor {
         override val rgb: Int,
     ) : BodyColor {
         override val labelDe: String get() = hex(rgb)
+
+        override fun label(language: UiLanguage): String = hex(rgb)
 
         override val script: String get() = "\"${hex(rgb)}\""
     }
@@ -108,19 +129,24 @@ sealed interface BodyColor {
                     .removeSurrounding("\"")
                     .split(Regex("\\s+"))
                     .filter { it.isNotEmpty() }
-            require(words.isNotEmpty()) { "Farbe fehlt" }
+            require(words.isNotEmpty()) { MaterialsTexts.get("color.missing") }
             if (words[0].startsWith("#")) {
-                require(words.size == 1) { "Nach einem Farbcode folgt nichts mehr: '$text'" }
-                return parseHex(words[0]) ?: throw IllegalArgumentException("Farbcode '${words[0]}' ist nicht #RRGGBB")
+                require(words.size == 1) { MaterialsTexts.get("color.afterCode", text) }
+                return parseHex(words[0])
+                    ?: throw IllegalArgumentException(MaterialsTexts.get("color.invalidCode", words[0]))
             }
-            require(words.size <= 2) { "Farbe ist Farbton und höchstens ein Ton: '$text'" }
+            require(words.size <= 2) { MaterialsTexts.get("color.tooManyWords", text) }
             val hue =
                 Hue.find(words[0])
-                    ?: throw IllegalArgumentException("Unbekannter Farbton '${words[0]}', erlaubt: ${Hue.entries.joinToString { it.id }}")
+                    ?: throw IllegalArgumentException(
+                        MaterialsTexts.get("color.unknownHue", words[0], Hue.entries.joinToString { it.id }),
+                    )
             val tone =
                 words.getOrNull(1)?.let {
                     Tone.find(it)
-                        ?: throw IllegalArgumentException("Unbekannter Ton '$it', erlaubt: ${Tone.entries.joinToString { t -> t.id }}")
+                        ?: throw IllegalArgumentException(
+                            MaterialsTexts.get("color.unknownTone", it, Tone.entries.joinToString { t -> t.id }),
+                        )
                 } ?: Tone.MEDIUM
             return Named(hue, tone)
         }

@@ -68,6 +68,15 @@ class TextsTest {
     }
 
     @Test
+    fun `dates are day first in german and iso in english`() {
+        val date = java.time.LocalDate.of(2026, 3, 7)
+        Texts.use(UiLanguage.GERMAN)
+        assertEquals("07.03.2026", Texts.date(date))
+        Texts.use(UiLanguage.ENGLISH)
+        assertEquals("2026-03-07", Texts.date(date))
+    }
+
+    @Test
     fun `the bundle replaces placeholders and keeps apostrophes`() {
         Texts.use(UiLanguage.ENGLISH)
         val bundle = TextBundle("org.greengemcut.texts.testtexts", javaClass.classLoader)

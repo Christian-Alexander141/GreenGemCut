@@ -9,6 +9,8 @@ import org.greengemcut.scan.PhotoCheck
 import org.greengemcut.scan.PhotoCheckResult
 import org.greengemcut.scan.PhotoMetadata
 import org.greengemcut.scan.RoughFiles
+import org.greengemcut.scan.ScanTexts
+import org.greengemcut.texts.Texts
 import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
@@ -57,8 +59,10 @@ class PhotoReceiver private constructor(
     internal val testAddress: URI get() = URI("http://127.0.0.1:$port/$token/")
 
     private val page: ByteArray =
-        PhotoReceiver::class.java.getResourceAsStream("/org/greengemcut/scan/receive/index.html")?.readBytes()
-            ?: error("Ressource receive/index.html fehlt im Klassenpfad")
+        renderPage(
+            PhotoReceiver::class.java.getResourceAsStream("/org/greengemcut/scan/receive/index.html")?.readBytes()
+                ?: error("Ressource receive/index.html fehlt im Klassenpfad"),
+        )
 
     /** The QR code for [address] as an image of [size] × [size] px with a white border. */
     fun qrCode(
@@ -129,7 +133,7 @@ class PhotoReceiver private constructor(
 
     private fun handleUpload(exchange: HttpExchange) {
         if (synchronized(this) { photoCount >= MAX_PHOTOS }) {
-            sendJson(exchange, 409, """{"meldung":"Genug Fotos – höchstens $MAX_PHOTOS pro Stein."}""")
+            sendJson(exchange, 409, """{"meldung":"${jsonEscape(ScanTexts.get("receive.tooMany", MAX_PHOTOS))}"}""")
             return
         }
         val declared = exchange.requestHeaders.getFirst("Content-Length")?.toLongOrNull()
@@ -183,7 +187,7 @@ class PhotoReceiver private constructor(
             try {
                 PhotoMetadata.strip(body)
             } catch (_: IllegalArgumentException) {
-                sendJson(exchange, 415, """{"meldung":"Bild kann nicht gelesen werden."}""")
+                sendJson(exchange, 415, """{"meldung":"${jsonEscape(ScanTexts.get("image.unreadable"))}"}""")
                 return
             }
         val file =
@@ -204,7 +208,7 @@ class PhotoReceiver private constructor(
                 folder.resolve(name)
             }
         if (file == null) {
-            sendJson(exchange, 409, """{"meldung":"Genug Fotos – höchstens $MAX_PHOTOS pro Stein."}""")
+            sendJson(exchange, 409, """{"meldung":"${jsonEscape(ScanTexts.get("receive.tooMany", MAX_PHOTOS))}"}""")
             return
         }
         val check = PhotoCheck.check(file)
@@ -240,6 +244,48 @@ class PhotoReceiver private constructor(
 
     companion object {
         private val LOG: Logger = Logger.getLogger(PhotoReceiver::class.java.name)
+
+        /** The {{placeholders}} of receive/index.html that are filled from the language file when the page is built. */
+        private val PAGE_KEYS =
+            listOf(
+                "page.title",
+                "page.intro",
+                "page.counter",
+                "page.takePhoto",
+                "page.chooseGallery",
+                "err.tooBig",
+                "err.notImage",
+                "err.closed",
+                "err.upload",
+                "err.connection",
+            )
+
+        /**
+         * The receive page in the current UI language: `{{lang}}` becomes the language tag and every
+         * `{{key}}` the HTML-escaped text from the language file (placeholders like {0} stay for the page's script).
+         */
+        private fun renderPage(raw: ByteArray): ByteArray {
+            var html = raw.toString(Charsets.UTF_8)
+            html = html.replace("{{lang}}", Texts.language.tag)
+            for (key in PAGE_KEYS) {
+                html = html.replace("{{$key}}", escapeHtml(ScanTexts.get(key)))
+            }
+            return html.toByteArray(Charsets.UTF_8)
+        }
+
+        private fun escapeHtml(text: String): String =
+            buildString {
+                for (c in text) {
+                    when (c) {
+                        '&' -> append("&amp;")
+                        '<' -> append("&lt;")
+                        '>' -> append("&gt;")
+                        '"' -> append("&quot;")
+                        '\'' -> append("&#39;")
+                        else -> append(c)
+                    }
+                }
+            }
 
         /** At most this many bytes per uploaded photo (30 MB). */
         const val MAX_UPLOAD_BYTES = 30L * 1024 * 1024

@@ -32,6 +32,7 @@ import org.greengemcut.optimizer.RoughMeasurements
 import org.greengemcut.plugin.GreenGemCutBundle.message
 import org.greengemcut.plugin.rough.RoughFiles
 import org.greengemcut.rough.RoughStone
+import org.greengemcut.texts.Texts
 import java.io.IOException
 
 /** How the rough stone is captured in the wizard: with photos on the scan sheet, or only by its measurements. */
@@ -211,7 +212,7 @@ object CutWizard {
         }
         val measurements = requireNotNull(measurements(answers)) { message("wizard.problem.size", EstimatedRough.AXIS_NAMES[0]) }
         val estimate = RoughEstimate.stone(answers.stoneName.trim(), measurements, material)
-        return RoughInput(estimate.stone, EstimatedRough.AXIS_NAMES, estimate.notes)
+        return RoughInput(estimate.stone, EstimatedRough.axisNames(Texts.language), estimate.notes)
     }
 
     /** Runs the check (the cut search); takes a few seconds, so call it with a progress indicator. */

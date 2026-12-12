@@ -6,6 +6,7 @@ import org.greengemcut.geometry.Plane
 import org.greengemcut.geometry.Vec3
 import org.greengemcut.rough.RoughFrame
 import org.greengemcut.rough.RoughStone
+import org.greengemcut.texts.UiLanguage
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -89,6 +90,9 @@ enum class DopSide(
     /** Usual order: the dop sits on the later crown side, the pavilion is cut first. */
     CROWN("Krone zum Dop (Pavillon zuerst)"),
     PAVILION("Pavillon zum Dop (Krone zuerst)"),
+    ;
+
+    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else OptimizerTexts.get("dopSide.$name.label")
 }
 
 /** Shape of a compiled stone for fitting: its corners and points spread over its surface (model coordinates). */

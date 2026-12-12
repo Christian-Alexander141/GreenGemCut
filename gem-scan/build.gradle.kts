@@ -7,6 +7,7 @@ plugins {
 
 dependencies {
     api(project(":gem-rough"))
+    api(project(":gem-texts"))
     implementation(libs.boofcv.recognition)
     implementation(libs.boofcv.geo)
 

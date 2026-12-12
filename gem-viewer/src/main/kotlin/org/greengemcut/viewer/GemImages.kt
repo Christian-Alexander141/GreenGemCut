@@ -1,6 +1,7 @@
 package org.greengemcut.viewer
 
 import org.greengemcut.compiler.GemModel
+import org.greengemcut.texts.Texts
 import java.awt.Color
 import java.awt.Font
 import java.awt.Graphics2D
@@ -44,7 +45,7 @@ object GemImages {
                 val x = (i % 2) * tileSize
                 val y = (i / 2) * tileSize
                 g.drawImage(view(model, Camera.of(standardView), tileSize, tileSize, style), x, y, null)
-                drawLabel(g, standardView.labelDe, x, y, tileSize)
+                drawLabel(g, standardView.label(Texts.language), x, y, tileSize)
             }
             g.color = Color(0xD0D4D8)
             g.drawLine(tileSize, 0, tileSize, 2 * tileSize)

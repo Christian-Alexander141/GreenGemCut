@@ -50,18 +50,18 @@ object RoughFile {
     }
 
     fun read(text: String): RoughStone {
-        val root = Json.parse(text) as? Map<*, *> ?: throw IllegalArgumentException("Rohstein-Datei: JSON-Objekt erwartet.")
-        require(root["format"] == FORMAT) { "Keine Rohstein-Datei von GreenGemCut." }
+        val root = Json.parse(text) as? Map<*, *> ?: throw IllegalArgumentException(RoughTexts.get("file.root"))
+        require(root["format"] == FORMAT) { RoughTexts.get("file.notRough") }
         val version = (root["version"] as? Double)?.toInt()
-        require(version == VERSION) { "Rohstein-Datei Version $version wird nicht unterstützt." }
-        val grid = root["grid"] as? Map<*, *> ?: throw IllegalArgumentException("Rohstein-Datei: 'grid' fehlt.")
+        require(version == VERSION) { RoughTexts.get("file.version", version) }
+        val grid = root["grid"] as? Map<*, *> ?: throw IllegalArgumentException(RoughTexts.get("file.gridMissing"))
         val origin = (grid["origin"] as List<*>).map { it as Double }
         val size = (grid["size"] as List<*>).map { (it as Double).toInt() }
         val voxels = VoxelGrid(Vec3(origin[0], origin[1], origin[2]), grid["cellSize"] as Double, size[0], size[1], size[2])
         voxels.fillFromRuns(fromVarints(Base64.getDecoder().decode(grid["runs"] as String)))
         val info = (root["info"] as? Map<*, *>).orEmpty().entries.associate { it.key as String to it.value as String }
         return RoughStone(
-            name = root["name"] as? String ?: "Rohstein",
+            name = root["name"] as? String ?: RoughTexts.get("file.defaultName"),
             grid = voxels,
             frame = if (root["frame"] == "dop") RoughFrame.ON_DOP else RoughFrame.FREE,
             dopDiameter = root["dopDiameter"] as? Double,

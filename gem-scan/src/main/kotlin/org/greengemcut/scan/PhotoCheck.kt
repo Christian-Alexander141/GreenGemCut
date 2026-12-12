@@ -5,7 +5,7 @@ import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.math.max
 
-/** Result of the quick check of one photo. [message] is German and meant for the user. */
+/** Result of the quick check of one photo. [message] is in the current UI language and meant for the user. */
 data class PhotoCheckResult(
     val usable: Boolean,
     val markers: Int,
@@ -25,7 +25,7 @@ object PhotoCheck {
                 // Broken files make some ImageIO readers throw runtime exceptions, not only IOException.
                 null
             }
-        return if (image == null) PhotoCheckResult(false, 0, "Bild kann nicht gelesen werden.") else check(image)
+        return if (image == null) PhotoCheckResult(false, 0, ScanTexts.get("image.unreadable")) else check(image)
     }
 
     /**
@@ -37,19 +37,17 @@ object PhotoCheck {
             return PhotoCheckResult(
                 usable = false,
                 markers = 0,
-                message = "Foto zu klein (${image.width} × ${image.height} px). Bitte in voller Auflösung aufnehmen, nicht zoomen.",
+                message = ScanTexts.get("check.tooSmall", image.width, image.height),
             )
         }
         val markers = MarkerDetector().detect(image).size
         return if (markers >= Calibration.MIN_MARKERS) {
-            PhotoCheckResult(usable = true, markers = markers, message = "Bogen erkannt ($markers Markierungen).")
+            PhotoCheckResult(usable = true, markers = markers, message = ScanTexts.get("check.recognized", markers))
         } else {
             PhotoCheckResult(
                 usable = false,
                 markers = markers,
-                message =
-                    "Nur $markers Markierungen erkannt, nötig sind mindestens ${Calibration.MIN_MARKERS}. " +
-                        "Den ganzen Bogen ins Bild nehmen, nicht zoomen, auf Schärfe achten.",
+                message = ScanTexts.get("check.tooFewMarkers", markers, Calibration.MIN_MARKERS),
             )
         }
     }

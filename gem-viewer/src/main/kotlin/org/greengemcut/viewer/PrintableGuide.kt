@@ -32,7 +32,7 @@ object PrintableGuide {
         if (firstError != null) return Outcome.Failed(firstError.format(result.source))
         val guide =
             CuttingGuideBuilder.build(result)
-                ?: return Outcome.Failed("Das Skript hat keine fehlerfreie Geometrie.")
+                ?: return Outcome.Failed(ViewerTexts.get("guide.noGeometry"))
         val png =
             ByteArrayOutputStream()
                 .also { out ->

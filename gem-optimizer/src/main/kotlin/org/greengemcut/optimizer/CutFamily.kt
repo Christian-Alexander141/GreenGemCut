@@ -1,5 +1,6 @@
 package org.greengemcut.optimizer
 
+import org.greengemcut.texts.UiLanguage
 import java.util.Locale
 import kotlin.math.atan
 import kotlin.math.cos
@@ -15,12 +16,16 @@ data class CutParameter(
     val min: Double,
     val max: Double,
     val step: Double,
+    /** Key of the English label in the language file (ADR 0018). */
+    private val labelKey: String,
 ) {
     val values: List<Double>
         get() {
             val count = ((max - min) / step + 1e-9).toInt()
             return (0..count).map { min + it * step }
         }
+
+    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else OptimizerTexts.get(labelKey)
 }
 
 /**
@@ -51,8 +56,8 @@ enum class CutFamily(
         "Ovalschliff",
         2,
         listOf(
-            pavilion(38.0, 47.0, 1.0, "Pavillonwinkel an der Flanke"),
-            crown(30.0, 42.0, 2.0, "Kronenwinkel an der Flanke"),
+            pavilion(38.0, 47.0, 1.0, "Pavillonwinkel an der Flanke", "param.OVAL.pavilion"),
+            crown(30.0, 42.0, 2.0, "Kronenwinkel an der Flanke", "param.OVAL.crown"),
             table(48.0, 62.0, 7.0),
         ),
         ratios = listOf(1.2, 1.33, 1.45, 1.6),
@@ -61,8 +66,8 @@ enum class CutFamily(
         "Kissenschliff",
         4,
         listOf(
-            pavilion(38.0, 47.0, 1.0, "Pavillonwinkel an der Seite"),
-            crown(30.0, 42.0, 2.0, "Kronenwinkel an der Seite"),
+            pavilion(38.0, 47.0, 1.0, "Pavillonwinkel an der Seite", "param.CUSHION.pavilion"),
+            crown(30.0, 42.0, 2.0, "Kronenwinkel an der Seite", "param.CUSHION.crown"),
             table(48.0, 62.0, 7.0),
         ),
     ),
@@ -70,8 +75,8 @@ enum class CutFamily(
         "Treppenschliff",
         2,
         listOf(
-            pavilion(46.0, 58.0, 2.0, "Winkel der ersten Pavillonstufe"),
-            crown(38.0, 50.0, 3.0, "Winkel der ersten Kronenstufe"),
+            pavilion(46.0, 58.0, 2.0, "Winkel der ersten Pavillonstufe", "param.STEP.pavilion"),
+            crown(38.0, 50.0, 3.0, "Winkel der ersten Kronenstufe", "param.STEP.crown"),
             table(50.0, 66.0, 8.0),
         ),
         ratios = listOf(1.2, 1.35, 1.5),
@@ -94,6 +99,15 @@ enum class CutFamily(
                 BRILLIANT -> "den Rundbrillanten"
                 else -> "den $labelDe"
             }
+
+    /** Display name in [language] (ADR 0018). */
+    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else OptimizerTexts.get("family.$name.label")
+
+    /** As the subject of a sentence, e.g. "the round brilliant fits best". */
+    fun subject(language: UiLanguage): String = if (language == UiLanguage.GERMAN) subjectDe else "the ${label(language)}"
+
+    /** As the object of a sentence, e.g. "replaced by the round brilliant". */
+    fun objectForm(language: UiLanguage): String = if (language == UiLanguage.GERMAN) objectDe else "the ${label(language)}"
 
     /**
      * Greencode for this family. [width] is the outline width in mm (across index 24), [ratio] the length divided
@@ -273,17 +287,19 @@ private fun pavilion(
     max: Double,
     step: Double,
     label: String = "Pavillonwinkel",
-) = CutParameter(CutFamily.PAVILION, label, "°", min, max, step)
+    labelKey: String = "param.pavilion",
+) = CutParameter(CutFamily.PAVILION, label, "°", min, max, step, labelKey)
 
 private fun crown(
     min: Double,
     max: Double,
     step: Double,
     label: String = "Kronenwinkel",
-) = CutParameter(CutFamily.CROWN, label, "°", min, max, step)
+    labelKey: String = "param.crown",
+) = CutParameter(CutFamily.CROWN, label, "°", min, max, step, labelKey)
 
 private fun table(
     min: Double,
     max: Double,
     step: Double,
-) = CutParameter(CutFamily.TABLE, "Tafelgröße", "%", min, max, step)
+) = CutParameter(CutFamily.TABLE, "Tafelgröße", "%", min, max, step, "param.table")

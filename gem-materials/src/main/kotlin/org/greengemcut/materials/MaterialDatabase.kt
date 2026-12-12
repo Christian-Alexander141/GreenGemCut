@@ -40,15 +40,15 @@ class MaterialDatabase(
             MaterialDatabase(parse(text))
         }
 
-        /** Reads a material file; throws [IllegalArgumentException] with a German message on invalid content. */
+        /** Reads a material file; throws [IllegalArgumentException] with a message in the current UI language on invalid content. */
         fun parse(json: String): List<Material> {
-            val root = Json.parse(json) as? Map<*, *> ?: throw IllegalArgumentException("Materialdatei: JSON-Objekt erwartet")
+            val root = Json.parse(json) as? Map<*, *> ?: throw IllegalArgumentException(MaterialsTexts.get("materials.root"))
             val schemaVersion = (root["schemaVersion"] as? Double)?.toInt()
-            require(schemaVersion == 1) { "Materialdatei: schemaVersion 1 erwartet, gefunden: ${root["schemaVersion"]}" }
-            val entries = root["materials"] as? List<*> ?: throw IllegalArgumentException("Materialdatei: Liste 'materials' fehlt")
+            require(schemaVersion == 1) { MaterialsTexts.get("materials.schema", root["schemaVersion"]?.toString()) }
+            val entries = root["materials"] as? List<*> ?: throw IllegalArgumentException(MaterialsTexts.get("materials.list"))
             return entries.map { entry ->
                 readMaterial(
-                    entry as? Map<*, *> ?: throw IllegalArgumentException("Materialdatei: Objekt erwartet"),
+                    entry as? Map<*, *> ?: throw IllegalArgumentException(MaterialsTexts.get("materials.object")),
                 )
             }
         }
@@ -56,9 +56,12 @@ class MaterialDatabase(
         private fun readMaterial(map: Map<*, *>): Material {
             val id = map.string("id")
 
-            fun field(name: String) = "Material '$id': Feld '$name'"
-            val names = map["name"] as? Map<*, *> ?: throw IllegalArgumentException("${field("name")} fehlt")
-            val ri = map["refractiveIndex"] as? Map<*, *> ?: throw IllegalArgumentException("${field("refractiveIndex")} fehlt")
+            fun field(name: String) = MaterialsTexts.get("materials.field", id, name)
+            val names =
+                map["name"] as? Map<*, *> ?: throw IllegalArgumentException(MaterialsTexts.get("materials.fieldMissing", field("name")))
+            val ri =
+                map["refractiveIndex"] as? Map<*, *>
+                    ?: throw IllegalArgumentException(MaterialsTexts.get("materials.fieldMissing", field("refractiveIndex")))
             return Material(
                 id = id,
                 nameDe = names.string("de"),
@@ -73,7 +76,11 @@ class MaterialDatabase(
                 opticCharacter = map.enum<OpticCharacter>("opticCharacter"),
                 varieties =
                     (map["varieties"] as? List<*>)?.map { entry ->
-                        readVariety(entry as? Map<*, *> ?: throw IllegalArgumentException("${field("varieties")}: Objekt erwartet"), id)
+                        readVariety(
+                            entry as? Map<*, *>
+                                ?: throw IllegalArgumentException(MaterialsTexts.get("materials.objectExpected", field("varieties"))),
+                            id,
+                        )
                     } ?: emptyList(),
                 color = (map["color"] as? String)?.let { color(it, field("color")) },
             )
@@ -84,13 +91,14 @@ class MaterialDatabase(
             materialId: String,
         ): Variety {
             val id = map.string("id")
-            val field = "Material '$materialId', Varietät '$id'"
-            val names = map["name"] as? Map<*, *> ?: throw IllegalArgumentException("$field: Feld 'name' fehlt")
+            val field = MaterialsTexts.get("materials.varietyField", materialId, id)
+            val names =
+                map["name"] as? Map<*, *> ?: throw IllegalArgumentException(MaterialsTexts.get("materials.varietyNameMissing", field))
             return Variety(
                 id = id,
                 nameDe = names.string("de"),
                 nameEn = names.string("en"),
-                color = (map["color"] as? String)?.let { color(it, "$field: Feld 'color'") },
+                color = (map["color"] as? String)?.let { color(it, MaterialsTexts.get("materials.colorField", field)) },
             )
         }
 
@@ -101,20 +109,20 @@ class MaterialDatabase(
             try {
                 BodyColor.parse(text)
             } catch (e: IllegalArgumentException) {
-                throw IllegalArgumentException("$field: ${e.message}", e)
+                throw IllegalArgumentException(MaterialsTexts.get("materials.colorError", field, e.message), e)
             }
 
         private fun Map<*, *>.string(key: String): String =
-            this[key] as? String ?: throw IllegalArgumentException("Feld '$key' fehlt oder ist kein Text")
+            this[key] as? String ?: throw IllegalArgumentException(MaterialsTexts.get("materials.fieldText", key))
 
         private fun Map<*, *>.number(key: String): Double =
-            this[key] as? Double ?: throw IllegalArgumentException("Feld '$key' fehlt oder ist keine Zahl")
+            this[key] as? Double ?: throw IllegalArgumentException(MaterialsTexts.get("materials.fieldNumber", key))
 
         private inline fun <reified E : Enum<E>> Map<*, *>.enum(key: String): E {
             val value = string(key)
             return enumValues<E>().firstOrNull { it.name.equals(value, ignoreCase = true) }
                 ?: throw IllegalArgumentException(
-                    "Feld '$key': unbekannter Wert '$value', erlaubt: ${enumValues<E>().joinToString { it.name.lowercase() }}",
+                    MaterialsTexts.get("materials.enumValue", key, value, enumValues<E>().joinToString { it.name.lowercase() }),
                 )
         }
     }

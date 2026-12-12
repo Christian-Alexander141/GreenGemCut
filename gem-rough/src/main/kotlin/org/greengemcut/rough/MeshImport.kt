@@ -14,7 +14,7 @@ class TriangleMesh(
     val triangles: List<Array<Vec3>>,
 ) {
     init {
-        require(triangles.isNotEmpty()) { "Die Datei enthält keine Dreiecke." }
+        require(triangles.isNotEmpty()) { RoughTexts.get("mesh.noTriangles") }
     }
 }
 
@@ -48,7 +48,7 @@ object MeshImport {
     }
 
     private fun readTextStl(text: String): TriangleMesh {
-        require(text.trimStart().startsWith("solid")) { "Keine STL-Datei: weder Binärformat noch Text mit 'solid'." }
+        require(text.trimStart().startsWith("solid")) { RoughTexts.get("stl.notStl") }
         val corners = ArrayList<Vec3>()
         for (line in text.lineSequence()) {
             val parts = line.trim().split(Regex("\\s+"))
@@ -56,7 +56,7 @@ object MeshImport {
                 corners += Vec3(parts[1].toDouble(), parts[2].toDouble(), parts[3].toDouble())
             }
         }
-        require(corners.size % 3 == 0) { "STL-Datei unvollständig: Eckpunkte sind nicht durch 3 teilbar." }
+        require(corners.size % 3 == 0) { RoughTexts.get("stl.incomplete") }
         return TriangleMesh((corners.indices step 3).map { arrayOf(corners[it], corners[it + 1], corners[it + 2]) })
     }
 
@@ -72,7 +72,7 @@ object MeshImport {
         val min = Vec3(all.minOf { it.x }, all.minOf { it.y }, all.minOf { it.z })
         val max = Vec3(all.maxOf { it.x }, all.maxOf { it.y }, all.maxOf { it.z })
         val extent = max(max.x - min.x, max(max.y - min.y, max.z - min.z))
-        require(extent > 0.0) { "Das Modell hat keine Ausdehnung." }
+        require(extent > 0.0) { RoughTexts.get("mesh.noExtent") }
         val h = cellSize ?: (extent / 300.0)
         val origin = min - Vec3(h, h, h)
         val grid =
@@ -143,7 +143,7 @@ object MeshImport {
             name,
             grid,
             RoughFrame.FREE,
-            info = mapOf("Quelle" to "3D-Modell (${mesh.triangles.size} Dreiecke)"),
+            info = mapOf(RoughTexts.get("info.source") to RoughTexts.get("mesh.source", mesh.triangles.size)),
         )
     }
 }

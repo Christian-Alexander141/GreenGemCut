@@ -3,6 +3,7 @@ package org.greengemcut.viewer
 import org.greengemcut.compiler.GemModel
 import org.greengemcut.materials.BodyColor
 import org.greengemcut.materials.Hue
+import org.greengemcut.texts.UiLanguage
 import java.awt.Color
 
 /** Colours to show a stone in instead of the colour from its script. */
@@ -20,6 +21,8 @@ enum class GemColor(
     ;
 
     val color: Color get() = Color(rgb)
+
+    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else ViewerTexts.get("color.$name")
 }
 
 /** How the stone is drawn. */

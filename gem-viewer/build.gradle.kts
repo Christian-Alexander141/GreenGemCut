@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":greencode-compiler"))
+    api(project(":gem-texts"))
     implementation(project(":gem-optics"))
 }
 

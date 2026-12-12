@@ -5,7 +5,8 @@ import org.greengemcut.materials.Material
 import org.greengemcut.rough.RoughFrame
 import org.greengemcut.rough.RoughStone
 import org.greengemcut.rough.VoxelGrid
-import java.util.Locale
+import org.greengemcut.texts.Texts
+import org.greengemcut.texts.UiLanguage
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
@@ -39,6 +40,14 @@ class EstimatedRough(
     companion object {
         /** Names of the model axes x, y and z, for instructions in the generated script. */
         val AXIS_NAMES = listOf("Länge", "Breite", "Höhe")
+
+        /** [AXIS_NAMES] in [language] (ADR 0018). */
+        fun axisNames(language: UiLanguage): List<String> =
+            if (language == UiLanguage.GERMAN) {
+                AXIS_NAMES
+            } else {
+                listOf(OptimizerTexts.get("axis.length"), OptimizerTexts.get("axis.width"), OptimizerTexts.get("axis.height"))
+            }
     }
 }
 
@@ -102,34 +111,31 @@ object RoughEstimate {
         material: Material,
     ): EstimatedRough {
         val (length, width, height, carats) = measurements
-        require(length > 0.0 && width > 0.0 && height > 0.0) { "Länge, Breite und Höhe müssen größer als 0 sein." }
+        require(length > 0.0 && width > 0.0 && height > 0.0) { OptimizerTexts.get("estimate.positive") }
         val notes = ArrayList<String>()
+        val language = Texts.language
         val exponent =
             if (carats == null) {
                 2.0
             } else {
-                require(carats > 0.0) { "Das Gewicht muss größer als 0 sein." }
+                require(carats > 0.0) { OptimizerTexts.get("estimate.weightPositive") }
                 val maximum = maxCarats(measurements, material)
                 require(carats <= maximum) {
-                    "Bei ${size(measurements)} wiegt ein Rohstein aus ${material.nameDe} höchstens ${two(maximum)} ct. " +
-                        "Maße, Gewicht oder Material prüfen."
+                    OptimizerTexts.get("estimate.tooHeavy", size(measurements), material.displayName(language), two(maximum))
                 }
                 val minimum = minCarats(measurements, material)
                 require(carats >= minimum - WEIGHT_TOLERANCE) {
-                    "Bei ${size(measurements)} braucht die Schätzung für einen Rohstein aus ${material.nameDe} " +
-                        "mindestens ${two(minimum)} ct. Ein leichterer Stein ist sehr unregelmäßig geformt: " +
-                        "Maße und Gewicht prüfen oder ein Rohsteinmodell aus Fotos verwenden."
+                    OptimizerTexts.get("estimate.tooLight", size(measurements), material.displayName(language), two(minimum))
                 }
                 exponentFor(carats / maximum)
             }
         val grid = superellipsoid(length / 2, width / 2, height / 2, exponent)
         val info =
             linkedMapOf(
-                "Maße" to size(measurements),
-                "Modell" to "aus Maßen geschätzt (${shape(exponent)})",
+                OptimizerTexts.get("estimate.infoSize") to size(measurements),
+                OptimizerTexts.get("estimate.infoModel") to OptimizerTexts.get("estimate.infoModelValue", shape(exponent)),
             )
-        notes += "Das Rohsteinmodell ist aus den Maßen geschätzt (${shape(exponent)}). " +
-            "Ein Modell aus Fotos (Werkzeuge › Rohstein) erfasst die echte Form und ist genauer."
+        notes += OptimizerTexts.get("estimate.note", shape(exponent))
         return EstimatedRough(RoughStone(name, grid, RoughFrame.FREE, info = info), exponent, notes)
     }
 
@@ -161,18 +167,20 @@ object RoughEstimate {
     }
 
     private fun shape(exponent: Double) =
-        when {
-            exponent < 1.6 -> "spitz zulaufend"
-            exponent < 2.6 -> "eiförmig"
-            exponent < 6.0 -> "abgerundet kantig"
-            else -> "fast quaderförmig"
-        }
+        OptimizerTexts.get(
+            when {
+                exponent < 1.6 -> "shape.sharp"
+                exponent < 2.6 -> "shape.egg"
+                exponent < 6.0 -> "shape.rounded"
+                else -> "shape.boxy"
+            },
+        )
 
     private fun size(m: RoughMeasurements) = "${one(m.length)} × ${one(m.width)} × ${one(m.height)} mm"
 
-    private fun one(value: Double) = String.format(Locale.GERMANY, "%.1f", value)
+    private fun one(value: Double) = Texts.number(value, 1)
 
-    private fun two(value: Double) = String.format(Locale.GERMANY, "%.2f", value)
+    private fun two(value: Double) = Texts.number(value, 2)
 
     /** Gamma function for positive arguments (Lanczos approximation, g = 7, about 15 significant digits). */
     internal fun gamma(x: Double): Double {

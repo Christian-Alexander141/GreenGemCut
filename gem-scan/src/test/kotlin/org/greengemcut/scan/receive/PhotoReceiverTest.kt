@@ -167,6 +167,21 @@ class PhotoReceiverTest {
     }
 
     @Test
+    fun `the page script reads only fields that the server sends`() {
+        val (receiver, _) = start()
+        try {
+            val page = get(receiver, "/${receiver.token}/").body()
+            val read = Regex("response\\.(\\w+)").findAll(page).map { it.groupValues[1] }.toSet()
+            val answer = post(receiver, "/${receiver.token}/foto", jpegBytes()).body()
+            val sent = Regex("\"(\\w+)\":").findAll(answer).map { it.groupValues[1] }.toSet()
+            assertTrue(read.isNotEmpty(), page)
+            assertTrue(sent.containsAll(read), "page reads $read, server sends $sent")
+        } finally {
+            receiver.close()
+        }
+    }
+
+    @Test
     fun `a text upload is rejected with 415 and writes nothing`() {
         val (receiver, received) = start()
         try {

@@ -18,9 +18,9 @@ class OpticalStone(
     frosted: List<Boolean> = emptyList(),
 ) {
     init {
-        require(planes.size >= 4) { "A stone needs at least 4 facets" }
-        require(vertices.isNotEmpty()) { "A stone needs corners" }
-        require(frosted.isEmpty() || frosted.size == planes.size) { "One frosted flag per plane, or none" }
+        require(planes.size >= 4) { OpticsTexts.get("stone.facets") }
+        require(vertices.isNotEmpty()) { OpticsTexts.get("stone.corners") }
+        require(frosted.isEmpty() || frosted.size == planes.size) { OpticsTexts.get("stone.frosted") }
     }
 
     /** Centre and radius of a sphere around the stone; the rays are spread over its cross-section. */
@@ -107,7 +107,7 @@ object LightTracer {
         refractiveIndex: Double,
         settings: LightSettings = LightSettings(),
     ): LightResult {
-        require(refractiveIndex > 1.0) { "Refractive index must be above 1" }
+        require(refractiveIndex > 1.0) { OpticsTexts.get("stone.refractiveIndex") }
         var light = 0.0
         var leak = 0.0
         var head = 0.0

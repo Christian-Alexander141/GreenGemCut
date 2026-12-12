@@ -1,5 +1,7 @@
 package org.greengemcut.texts
 
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 import java.util.ResourceBundle
 
@@ -26,6 +28,10 @@ object Texts {
         value: Double,
         decimals: Int,
     ): String = String.format(language.locale, "%.${decimals}f", value)
+
+    /** [date] for users: 12.12.2026 (de), 2026-12-12 (en; unambiguous, unlike 12/12/2026). */
+    fun date(date: LocalDate): String =
+        date.format(DateTimeFormatter.ofPattern(if (language == UiLanguage.GERMAN) "dd.MM.yyyy" else "yyyy-MM-dd"))
 }
 
 /** Placeholders in texts are `{0}`, `{1}` …, replaced without MessageFormat (apostrophes stay as they are). */

@@ -6,4 +6,5 @@ plugins {
 dependencies {
     api(project(":gem-geometry"))
     api(project(":gem-materials"))
+    api(project(":gem-texts"))
 }

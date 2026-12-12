@@ -14,9 +14,8 @@ import org.greengemcut.optics.LightTracer
 import org.greengemcut.optics.OpticalStone
 import org.greengemcut.rough.RoughFrame
 import org.greengemcut.rough.RoughStone
+import org.greengemcut.texts.Texts
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -40,9 +39,9 @@ data class OptimizerSettings(
     /** Name for the generated scripts; defaults to the name of the rough stone. */
     val name: String? = null,
     /**
-     * Names of the rough's x, y and z axes (e.g. Länge, Breite, Höhe) for a rough in [RoughFrame.FREE] that was
-     * estimated from its measurements: the position of the cut is then described in these words instead of
-     * model coordinates.
+     * Names of the rough's x, y and z axes (e.g. length, width, height; see [EstimatedRough.axisNames]) for a rough
+     * in [RoughFrame.FREE] that was estimated from its measurements: the position of the cut is then described in
+     * these words instead of model coordinates.
      */
     val axisNames: List<String>? = null,
 )
@@ -99,8 +98,7 @@ object CutOptimizer {
      * Last header line of every generated script. The cut is computed from a model of the rough stone; a wrong
      * model or a wrong position on the dop can ruin a valuable stone, so the cutter has to check it.
      */
-    const val DISCLAIMER =
-        "Vorschlag ohne Gewähr: Maße des Rohsteins, Lage am Dop und Sicherheitsabstand vor dem Schleifen am Stein prüfen."
+    val DISCLAIMER: String get() = OptimizerTexts.get("optimizer.disclaimer")
 
     /** Width of the templates during the search; the final size follows from the fit. */
     internal const val TEMPLATE_WIDTH = 10.0
@@ -136,17 +134,17 @@ object CutOptimizer {
         val notes = ArrayList<String>()
 
         // Stage 1: light per family.
-        progress.report(0.0, "Lichtleistung der Schliff-Familien berechnen …")
+        progress.report(0.0, OptimizerTexts.get("progress.lightFamilies"))
         val families = settings.families.toList()
         val rated =
             families
                 .mapIndexed { i, family ->
                     checkCancelled(cancelled)
                     val designs = lightMap(family, material, refractiveIndex, cancelled)
-                    progress.report(0.4 * (i + 1) / families.size, "Lichtleistung: ${family.labelDe}")
+                    progress.report(0.4 * (i + 1) / families.size, OptimizerTexts.get("progress.lightFamily", family.label(Texts.language)))
                     designs
                 }.flatten()
-        require(rated.isNotEmpty()) { "Keine gültigen Entwürfe für die gewählten Schliff-Familien." }
+        require(rated.isNotEmpty()) { OptimizerTexts.get("optimizer.noDesigns") }
 
         // Stage 2: fit the brightest designs of each family (all length ratios) into the rough.
         val fitter = Fitter(rough, settings.safetyMargin)
@@ -171,12 +169,21 @@ object CutOptimizer {
                                 Fitted(design, ratio, model, shape, pose)
                             }
                         }
-                    progress.report(0.4 + 0.45 * done.incrementAndGet() / candidates.size, "Einpassen: ${design.family.labelDe}")
+                    progress.report(
+                        0.4 + 0.45 * done.incrementAndGet() / candidates.size,
+                        OptimizerTexts.get("progress.fit", design.family.label(Texts.language)),
+                    )
                     result
                 }.toList()
                 .filterNotNull()
         if (fitted.isEmpty()) {
-            return OptimizerResult(rough, material, emptyList(), rough.caratWeight(material), listOf("Kein Schliff passt in den Rohstein."))
+            return OptimizerResult(
+                rough,
+                material,
+                emptyList(),
+                rough.caratWeight(material),
+                listOf(OptimizerTexts.get("optimizer.nothingFits")),
+            )
         }
 
         // Selection: light first, then weight.
@@ -192,21 +199,30 @@ object CutOptimizer {
                     list.filter { it.design.light.lightReturn >= familyBest * (1 - settings.lightTolerance) }.maxBy { it.weight(material) }
                 }.sortedByDescending { it.design.light.lightReturn }
 
-        progress.report(0.85, "Vorschläge ausarbeiten …")
+        progress.report(0.85, OptimizerTexts.get("progress.suggestions"))
         val name = settings.name ?: rough.name
         val suggestions =
             (listOf(recommended) + alternatives).mapIndexedNotNull { i, candidate ->
                 checkCancelled(cancelled)
                 finish(candidate, fitter, rough, settings, name, refractiveIndex, bestLight, recommended = i == 0).also {
-                    progress.report(0.85 + 0.15 * (i + 1) / (alternatives.size + 1), "Vorschläge ausarbeiten …")
+                    progress.report(0.85 + 0.15 * (i + 1) / (alternatives.size + 1), OptimizerTexts.get("progress.suggestions"))
                 }
             }
-        if (rough.frame == RoughFrame.ON_DOP) {
-            notes += "Der Stein liegt auf der Dop-Achse; ${settings.dopSide.labelDe}."
-        }
-        notes += "Sicherheitsabstand zum Rohstein: ${CutFamily.mm(settings.safetyMargin).replace('.', ',')} mm."
+        dopAxisNote(rough, settings.dopSide)?.let { notes += it }
+        notes += OptimizerTexts.get("optimizer.marginNote", Texts.number(settings.safetyMargin, 2))
         return OptimizerResult(rough, material, suggestions, rough.caratWeight(material), notes)
     }
+
+    /** The note that the stone lies on the dop axis, if the rough is in the dop frame. */
+    internal fun dopAxisNote(
+        rough: RoughStone,
+        dopSide: DopSide,
+    ): String? =
+        if (rough.frame == RoughFrame.ON_DOP) {
+            OptimizerTexts.get("optimizer.dopNote", dopSide.label(Texts.language))
+        } else {
+            null
+        }
 
     /** Light ratings of all parameter sets of [family] for [material], brightest first (cached). */
     internal fun lightMap(
@@ -326,8 +342,8 @@ object CutOptimizer {
                     girdle + shape.crownHeight * scale to girdle - shape.pavilionDepth * scale
                 }
             return listOf(
-                "Die Markierung am Dop zeigt zu Index ${one(index)} (Teilscheibe 96).",
-                "Höhen über der Kittgrenze: Tafel ${two(table)} mm, Rondiste ${two(girdle)} mm, Kalette ${two(culet)} mm.",
+                OptimizerTexts.get("placement.mark", one(index)),
+                OptimizerTexts.get("placement.heights", two(table), two(girdle), two(culet)),
             )
         }
         val axis = pose.rotation * Vec3.UNIT_Z
@@ -340,18 +356,26 @@ object CutOptimizer {
             val centre = rough.grid.occupiedBox()?.let { (low, high) -> (low + high) * 0.5 } ?: Vec3.ZERO
             val shift = (pose.offset - centre).length
             return listOf(
-                "Die Steinachse (Tafel bis Kalette) liegt entlang der ${axisNames[main]} des Rohsteins" +
-                    (if (tilt >= ESTIMATE_TILT) ", um ${one(tilt)}° geneigt." else "."),
+                OptimizerTexts.get("placement.axisAlong", axisNames[main]) +
+                    (
+                        if (tilt >=
+                            ESTIMATE_TILT
+                        ) {
+                            OptimizerTexts.get("placement.axisTilt", one(tilt))
+                        } else {
+                            OptimizerTexts.get("placement.axisEnd")
+                        }
+                    ),
                 if (shift < ESTIMATE_SHIFT) {
-                    "Die Rondiste liegt etwa mittig im Rohstein."
+                    OptimizerTexts.get("placement.girdleMiddle")
                 } else {
-                    "Die Mitte der Rondiste liegt ${two(shift)} mm neben der Mitte des Rohsteins."
+                    OptimizerTexts.get("placement.girdleShift", two(shift))
                 },
             )
         }
         return listOf(
-            "Steinachse (zur Krone) im Modell des Rohsteins: (${two(axis.x)}; ${two(axis.y)}; ${two(axis.z)}).",
-            "Mitte der Rondiste im Modell: (${two(pose.offset.x)}; ${two(pose.offset.y)}; ${two(pose.offset.z)}) mm.",
+            OptimizerTexts.get("placement.axisModel", two(axis.x), two(axis.y), two(axis.z)),
+            OptimizerTexts.get("placement.girdleModel", two(pose.offset.x), two(pose.offset.y), two(pose.offset.z)),
         )
     }
 
@@ -367,24 +391,36 @@ object CutOptimizer {
         yieldShare: Double,
         placement: List<String>,
     ): String {
-        val date = LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        val date = Texts.date(LocalDate.now())
+        val language = Texts.language
         val parameters =
-            family.parameters.joinToString(", ") { "${it.labelDe} ${one(values.getValue(it.id))} ${it.unit}" } +
-                if (family.ratios.size > 1) ", Länge : Breite ${two(ratio)}" else ""
+            family.parameters.joinToString(", ") { "${it.label(language)} ${one(values.getValue(it.id))} ${it.unit}" } +
+                if (family.ratios.size > 1) OptimizerTexts.get("header.ratio", two(ratio)) else ""
         return buildList {
-            add("Automatisch erzeugt von GreenGemCut am $date: ${family.labelDe} für den Rohstein \"${rough.name}\".")
+            add(OptimizerTexts.get("header.auto", date, family.label(language), rough.name))
             add(
-                "Rohstein: ${two(
-                    rough.caratWeight(settings.material),
-                )} ct ${settings.material.nameDe}, ${rough.info.entries.joinToString(", ") { "${it.key} ${it.value}" }}".trimEnd(' ', ','),
+                OptimizerTexts.get(
+                    "header.rough",
+                    two(rough.caratWeight(settings.material)),
+                    settings.material.displayName(language),
+                    rough.info.entries
+                        .joinToString(", ") { "${it.key} ${it.value}" }
+                        .trimEnd(' ', ','),
+                ),
             )
-            add("Entwurf: $parameters.")
+            add(OptimizerTexts.get("header.design", parameters))
             add(
-                "Lichtrückgabe ${percent(light.lightReturn)} % (beste gefundene ${percent(bestLight)} %), " +
-                    "Lichtverlust nach unten ${percent(light.leakage)} %, Gewicht ${two(carats)} ct, Ausbeute ${percent(yieldShare)} %.",
+                OptimizerTexts.get(
+                    "header.light",
+                    percent(light.lightReturn),
+                    percent(bestLight),
+                    percent(light.leakage),
+                    two(carats),
+                    percent(yieldShare),
+                ),
             )
             addAll(placement)
-            add("Sicherheitsabstand zum Rohstein ${two(settings.safetyMargin)} mm.")
+            add(OptimizerTexts.get("header.margin", two(settings.safetyMargin)))
             add(DISCLAIMER)
         }.joinToString("\n") { "// $it" }
     }
@@ -412,12 +448,12 @@ object CutOptimizer {
         )
 
     private fun checkCancelled(cancelled: () -> Boolean) {
-        if (cancelled()) throw CancellationException("Suche abgebrochen")
+        if (cancelled()) throw CancellationException(OptimizerTexts.get("optimizer.cancelled"))
     }
 
-    private fun one(value: Double) = String.format(Locale.GERMANY, "%.1f", value)
+    private fun one(value: Double) = Texts.number(value, 1)
 
-    private fun two(value: Double) = String.format(Locale.GERMANY, "%.2f", value)
+    private fun two(value: Double) = Texts.number(value, 2)
 
-    private fun percent(value: Double) = String.format(Locale.GERMANY, "%.0f", value * 100.0)
+    private fun percent(value: Double) = Texts.number(value * 100.0, 0)
 }

@@ -215,14 +215,14 @@ object ScanSheet {
         if (withText) {
             shapes += SheetShape.Text(CENTER_X + 4, arrowBottom + 2, 3.5, "0°", bold = true)
             val left = GRID_LEFT
-            shapes += SheetShape.Text(left, 49.0, 3.9, "GreenGemCut – Scanbogen für Rohsteine", bold = true)
+            shapes += SheetShape.Text(left, 49.0, 3.9, ScanTexts.get("sheet.title"), bold = true)
             val lines =
                 listOf(
-                    "1. In Originalgröße drucken (100 %, nicht „an Seite anpassen“) und flach hinlegen.",
-                    "2. Dop senkrecht auf das Kreuz stellen (Dop-Ständer, Knete). Markierung am Dop zum Pfeil „0°“ drehen.",
-                    "3. Hinter den Stein einen hellen, gleichmäßigen Hintergrund stellen. Die Fläche um das Kreuz frei lassen.",
-                    "4. 20–40 Fotos rundherum: flach (10–20°) und steil (50–70°) über dem Stein, dazu 2–3 von oben.",
-                    "   Auf jedem Foto mindestens 6 Markierungen ganz sichtbar. Nicht zoomen, Stein scharf stellen.",
+                    ScanTexts.get("sheet.step1"),
+                    ScanTexts.get("sheet.step2"),
+                    ScanTexts.get("sheet.step3"),
+                    ScanTexts.get("sheet.step4"),
+                    ScanTexts.get("sheet.step5"),
                 )
             lines.forEachIndexed { n, line -> shapes += SheetShape.Text(left, 43.5 - n * 4.0, 2.6, line) }
             shapes +=
@@ -230,14 +230,14 @@ object ScanSheet {
                     lineLeft,
                     lineY - 6.5,
                     2.6,
-                    "Diese Linie muss 150 mm lang sein. Gemessen: ________ mm (beim Einlesen angeben, falls anders)",
+                    ScanTexts.get("sheet.checkLine"),
                 )
             shapes +=
                 SheetShape.Text(
                     left,
                     6.5,
                     2.0,
-                    "Markierungen ArUco MIP 36h12, Nr. 0–${markers.size - 1} · Scanbogen Version $VERSION",
+                    ScanTexts.get("sheet.footer", markers.size - 1, VERSION),
                     gray = 0.35,
                 )
         }

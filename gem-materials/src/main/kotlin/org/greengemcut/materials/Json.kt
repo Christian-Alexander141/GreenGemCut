@@ -10,7 +10,7 @@ object Json {
         val reader = Reader(text)
         val value = reader.value()
         reader.skipWhitespace()
-        if (!reader.atEnd()) reader.fail("Unerwartete Zeichen nach dem JSON-Wert")
+        if (!reader.atEnd()) reader.fail(MaterialsTexts.get("json.afterValue"))
         return value
     }
 
@@ -23,7 +23,7 @@ object Json {
 
         fun fail(message: String): Nothing {
             val line = text.substring(0, pos.coerceAtMost(text.length)).count { it == '\n' } + 1
-            throw IllegalArgumentException("$message (Zeile $line)")
+            throw IllegalArgumentException("$message ${MaterialsTexts.get("json.line", line)}")
         }
 
         fun skipWhitespace() {
@@ -32,7 +32,7 @@ object Json {
 
         fun value(): Any? {
             skipWhitespace()
-            if (atEnd()) fail("Unerwartetes Dateiende")
+            if (atEnd()) fail(MaterialsTexts.get("json.eof"))
             return when (val char = text[pos]) {
                 '{' -> obj()
                 '[' -> array()
@@ -40,7 +40,7 @@ object Json {
                 't' -> literal("true", true)
                 'f' -> literal("false", false)
                 'n' -> literal("null", null)
-                else -> if (char == '-' || char.isDigit()) number() else fail("Unerwartetes Zeichen '$char'")
+                else -> if (char == '-' || char.isDigit()) number() else fail(MaterialsTexts.get("json.unexpectedChar", char))
             }
         }
 
@@ -54,10 +54,10 @@ object Json {
             }
             while (true) {
                 skipWhitespace()
-                if (text.getOrNull(pos) != '"') fail("Schlüssel in Anführungszeichen erwartet")
+                if (text.getOrNull(pos) != '"') fail(MaterialsTexts.get("json.keyExpected"))
                 val key = string()
                 skipWhitespace()
-                if (text.getOrNull(pos) != ':') fail("':' erwartet")
+                if (text.getOrNull(pos) != ':') fail(MaterialsTexts.get("json.colonExpected"))
                 pos++
                 result[key] = value()
                 skipWhitespace()
@@ -67,7 +67,7 @@ object Json {
                         pos++
                         return result
                     }
-                    else -> fail("',' oder '}' erwartet")
+                    else -> fail(MaterialsTexts.get("json.commaOrBrace"))
                 }
             }
         }
@@ -89,7 +89,7 @@ object Json {
                         pos++
                         return result
                     }
-                    else -> fail("',' oder ']' erwartet")
+                    else -> fail(MaterialsTexts.get("json.commaOrBracket"))
                 }
             }
         }
@@ -98,11 +98,11 @@ object Json {
             pos++
             val result = StringBuilder()
             while (true) {
-                if (atEnd()) fail("Zeichenkette nicht abgeschlossen")
+                if (atEnd()) fail(MaterialsTexts.get("json.stringOpen"))
                 when (val char = text[pos++]) {
                     '"' -> return result.toString()
                     '\\' -> {
-                        if (atEnd()) fail("Zeichenkette nicht abgeschlossen")
+                        if (atEnd()) fail(MaterialsTexts.get("json.stringOpen"))
                         when (val escaped = text[pos++]) {
                             '"', '\\', '/' -> result.append(escaped)
                             'b' -> result.append('\b')
@@ -111,11 +111,11 @@ object Json {
                             'r' -> result.append('\r')
                             't' -> result.append('\t')
                             'u' -> {
-                                if (pos + 4 > text.length) fail("Ungültige Unicode-Escape-Sequenz")
+                                if (pos + 4 > text.length) fail(MaterialsTexts.get("json.unicodeEscape"))
                                 result.append(text.substring(pos, pos + 4).toInt(16).toChar())
                                 pos += 4
                             }
-                            else -> fail("Ungültige Escape-Sequenz '\\$escaped'")
+                            else -> fail(MaterialsTexts.get("json.escape", "\\$escaped"))
                         }
                     }
                     else -> result.append(char)
@@ -127,14 +127,14 @@ object Json {
             val start = pos
             if (text[pos] == '-') pos++
             while (pos < text.length && (text[pos].isDigit() || text[pos] in ".eE+-")) pos++
-            return text.substring(start, pos).toDoubleOrNull() ?: fail("Ungültige Zahl '${text.substring(start, pos)}'")
+            return text.substring(start, pos).toDoubleOrNull() ?: fail(MaterialsTexts.get("json.number", text.substring(start, pos)))
         }
 
         private fun literal(
             word: String,
             value: Any?,
         ): Any? {
-            if (!text.startsWith(word, pos)) fail("Unerwartetes Wort")
+            if (!text.startsWith(word, pos)) fail(MaterialsTexts.get("json.word"))
             pos += word.length
             return value
         }

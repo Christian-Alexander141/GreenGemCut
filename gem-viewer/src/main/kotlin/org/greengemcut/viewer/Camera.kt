@@ -1,5 +1,6 @@
 package org.greengemcut.viewer
 
+import org.greengemcut.texts.UiLanguage
 import kotlin.math.abs
 
 /** The standard views of a stone, as in faceting diagrams. */
@@ -19,6 +20,9 @@ enum class StandardView(
 
     /** Slightly from above and turned, the usual presentation view. */
     PERSPECTIVE("Perspektive", -30.0, 28.0),
+    ;
+
+    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else ViewerTexts.get("view.$name")
 }
 
 /**

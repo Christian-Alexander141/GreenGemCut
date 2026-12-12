@@ -5,7 +5,7 @@ import org.greengemcut.materials.Cleavage
 import org.greengemcut.materials.Material
 import org.greengemcut.materials.Variety
 import org.greengemcut.rough.RoughStone
-import java.util.Locale
+import org.greengemcut.texts.Texts
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -81,27 +81,28 @@ class CutPlan internal constructor(
         val chosen = chosen(keepDesired)
         val body = chosen?.script ?: checkNotNull(fallback)
         val wish = request.desired
+        val language = Texts.language
         val decision =
             when (outcome) {
-                PlanOutcome.NO_WISH -> "Kein Wunschschliff: Am besten passt ${chosen?.family?.subjectDe}."
-                PlanOutcome.DESIRED_FITS -> "Wunschschliff: ${wish?.labelDe}, passt gut in den Rohstein."
+                PlanOutcome.NO_WISH -> OptimizerTexts.get("plan.noWish", chosen?.family?.subject(language))
+                PlanOutcome.DESIRED_FITS -> OptimizerTexts.get("plan.wishFits", wish?.label(language))
                 PlanOutcome.BETTER_CUT_FOUND ->
                     if (keepDesired) {
-                        "Wunschschliff: ${wish?.labelDe}, beibehalten, obwohl ${recommended?.family?.subjectDe} besser passt."
+                        OptimizerTexts.get("plan.wishKept", wish?.label(language), recommended?.family?.subject(language))
                     } else {
-                        "Wunschschliff: ${wish?.labelDe}, ersetzt durch ${recommended?.family?.objectDe}, der besser passt."
+                        OptimizerTexts.get("plan.wishReplaced", wish?.label(language), recommended?.family?.objectForm(language))
                     }
                 PlanOutcome.DESIRED_NOT_FEASIBLE ->
-                    "Wunschschliff: ${wish?.labelDe}, nicht machbar, automatisch ersetzt durch ${recommended?.family?.objectDe}."
-                PlanOutcome.NOTHING_FITS -> "Kein Schliff passt in den Rohstein; das Gerüst ist nicht eingepasst."
+                    OptimizerTexts.get("plan.wishInfeasible", wish?.label(language), recommended?.family?.objectForm(language))
+                PlanOutcome.NOTHING_FITS -> OptimizerTexts.get("plan.nothingFits")
             }
         val lines =
             buildList {
-                add("Angelegt mit dem Schliff-Assistenten.")
-                add("Reinheit: ${request.clarity.labelDe}.")
+                add(OptimizerTexts.get("plan.script.created"))
+                add(OptimizerTexts.get("plan.script.clarity", request.clarity.label(language)))
                 add(decision)
                 if (outcome == PlanOutcome.DESIRED_NOT_FEASIBLE || outcome == PlanOutcome.NOTHING_FITS) addAll(reasons)
-                notes.forEach { add("Hinweis: $it") }
+                notes.forEach { add(OptimizerTexts.get("plan.script.hint", it)) }
             }
         val header = lines.joinToString("\n") { "// $it" } + "\n"
         val materialLine = "    material  ${request.material.id}\n"
@@ -145,53 +146,70 @@ internal object PlanRules {
         recommended: Candidate?,
         clarity: Clarity,
     ): Pair<PlanOutcome, List<String>> {
-        if (recommended == null) return PlanOutcome.NOTHING_FITS to listOf("Kein Schliff passt mit dem Sicherheitsabstand in den Rohstein.")
+        val language = Texts.language
+        if (recommended == null) return PlanOutcome.NOTHING_FITS to listOf(OptimizerTexts.get("rules.nothingFits"))
         if (recommended.width < MIN_WIDTH) {
             return PlanOutcome.NOTHING_FITS to
                 listOf(
-                    "Der größte mögliche Stein wäre nur ${two(
-                        recommended.width,
-                    )} mm breit; so klein lässt er sich nicht sinnvoll facettieren.",
+                    OptimizerTexts.get(
+                        "rules.tooSmall",
+                        two(recommended.width),
+                    ),
                 )
         }
         if (desiredFamily == null) return PlanOutcome.NO_WISH to emptyList()
         if (desired == null) {
             return PlanOutcome.DESIRED_NOT_FEASIBLE to
-                listOf("${desiredFamily.subjectDe.capitalized()} passt mit dem Sicherheitsabstand nicht in diesen Rohstein.")
+                listOf(OptimizerTexts.get("rules.notFeasible", desiredFamily.subject(language).capitalized()))
         }
         if (desired.width < MIN_WIDTH) {
             return PlanOutcome.DESIRED_NOT_FEASIBLE to
                 listOf(
-                    "${desiredFamily.subjectDe.capitalized()} wäre in diesem Rohstein nur ${two(desired.width)} mm breit; " +
-                        "so klein lässt er sich nicht sinnvoll facettieren.",
+                    OptimizerTexts.get(
+                        "rules.tooSmallWish",
+                        desiredFamily.subject(language).capitalized(),
+                        two(desired.width),
+                    ),
                 )
         }
         if (recommended.family == desired.family) return PlanOutcome.DESIRED_FITS to emptyList()
 
         val reasons = ArrayList<String>()
         if (desired.family == CutFamily.STEP && clarity.showsInStepCut) {
-            reasons += "Treppenschliffe zeigen Einschlüsse deutlich. Bei Reinheit ${clarity.code} verbirgt " +
-                "${recommended.family.subjectDe} sie besser."
+            reasons += OptimizerTexts.get("rules.stepShows", clarity.code, recommended.family.subject(language))
         }
         if (recommended.carats >= desired.carats * CLEARLY_HEAVIER) {
             reasons +=
-                "${recommended.family.subjectDe.capitalized()} wird ${percent(recommended.carats / desired.carats - 1.0)} % schwerer."
+                OptimizerTexts.get(
+                    "rules.heavier",
+                    recommended.family.subject(language).capitalized(),
+                    percent(recommended.carats / desired.carats - 1.0),
+                )
         }
         if (recommended.lightReturn >= desired.lightReturn + CLEARLY_BRIGHTER) {
-            reasons += "${recommended.family.subjectDe.capitalized()} wirft deutlich mehr Licht zurück."
+            reasons += OptimizerTexts.get("rules.brighter", recommended.family.subject(language).capitalized())
         }
         if (reasons.isEmpty()) return PlanOutcome.DESIRED_FITS to emptyList()
         reasons +=
-            "${recommended.family.labelDe}: ${two(recommended.carats)} ct, Lichtrückgabe ${percent(recommended.lightReturn)} %; " +
-            "${desired.family.labelDe}: ${two(desired.carats)} ct, Lichtrückgabe ${percent(desired.lightReturn)} %."
+            OptimizerTexts.get(
+                "rules.compare",
+                recommended.family.label(language),
+                two(recommended.carats),
+                percent(recommended.lightReturn),
+                desired.family.label(language),
+                two(desired.carats),
+                percent(desired.lightReturn),
+            )
         return PlanOutcome.BETTER_CUT_FOUND to reasons
     }
 
-    private fun two(value: Double) = String.format(Locale.GERMANY, "%.2f", value)
+    private fun two(value: Double) = Texts.number(value, 2)
 
-    private fun percent(value: Double) = String.format(Locale.GERMANY, "%.0f", value * 100.0)
+    private fun percent(value: Double) = Texts.number(value * 100.0, 0)
 
-    private fun String.capitalized() = replaceFirstChar { it.uppercase() }
+    private fun String.capitalized() = replaceFirstChar { it.uppercase(languageLocale) }
+
+    private val languageLocale: java.util.Locale get() = Texts.language.locale
 }
 
 /**
@@ -240,20 +258,16 @@ object CutPlanner {
         val notes =
             buildList {
                 if (request.clarity.showsInStepCut) {
-                    add(
-                        "Einschlüsse vor dem Schleifen mit der Lupe orten und den Stein so legen, dass sie möglichst im weggeschliffenen Teil liegen.",
-                    )
+                    add(OptimizerTexts.get("plan.note.inclusions"))
                 }
                 if (request.clarity.limitsLight) {
-                    add(
-                        "Bei Reinheit P2 und P3 bleibt die Lichtleistung eines Facettenschliffs begrenzt; oft ist ein Cabochon die bessere Wahl.",
-                    )
+                    add(OptimizerTexts.get("plan.note.clarityLight"))
                 }
                 if (request.material.cleavage == Cleavage.PERFECT) {
-                    add("${request.material.nameDe} spaltet vollkommen: Die Tafel um einige Grad gegen die Spaltebene neigen.")
+                    add(OptimizerTexts.get("plan.note.cleavage", request.material.displayName(Texts.language)))
                 }
                 addAll(roughNotes)
-                addAll(result.notes.filter { it.startsWith("Der Stein liegt auf der Dop-Achse") })
+                CutOptimizer.dopAxisNote(rough, settings.dopSide)?.let { add(it) }
             }
         val fallback = if (outcome == PlanOutcome.NOTHING_FITS) fallbackScript(rough, request) else null
         return CutPlan(
@@ -288,7 +302,7 @@ object CutPlanner {
         val width = floor(max(PlanRules.MIN_WIDTH, (across - 2 * request.safetyMargin) / ratio) * 100.0) / 100.0
         val header =
             listOf(
-                "Nicht eingepasst: Maße und Sicherheitsabstand vor dem Schleifen prüfen.",
+                OptimizerTexts.get("plan.unfitted"),
                 CutOptimizer.DISCLAIMER,
             ).joinToString("\n") { "// $it" }
         return family.script(request.name, material.id, width, ratio, values, header)

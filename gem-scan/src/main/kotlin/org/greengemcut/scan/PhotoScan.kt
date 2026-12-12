@@ -4,6 +4,7 @@ import org.greengemcut.geometry.Vec3
 import org.greengemcut.rough.RoughFrame
 import org.greengemcut.rough.RoughStone
 import org.greengemcut.rough.VoxelGrid
+import org.greengemcut.texts.Texts
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
@@ -13,7 +14,6 @@ import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.concurrent.CancellationException
@@ -45,7 +45,7 @@ class PhotoSource(
 
         fun file(path: Path): PhotoSource =
             PhotoSource(path.name) {
-                ImageIO.read(path.toFile()) ?: throw ScanException("${path.name} ist kein lesbares Bild (JPEG oder PNG).")
+                ImageIO.read(path.toFile()) ?: throw ScanException(ScanTexts.get("scan.notReadable", path.name))
             }
 
         /** All JPEG and PNG photos in [folder], sorted by name. */
@@ -56,10 +56,9 @@ class PhotoSource(
                 val heic = files.count { it.extension.lowercase(Locale.ROOT) in setOf("heic", "heif") }
                 throw ScanException(
                     if (heic > 0) {
-                        "Im Ordner liegen nur HEIC-Fotos. Bitte als JPEG übertragen (iPhone: Einstellungen › Kamera › " +
-                            "Formate › „Maximale Kompatibilität“)."
+                        ScanTexts.get("scan.onlyHeic")
                     } else {
-                        "Im Ordner ${folder.name} liegen keine Fotos (JPEG oder PNG)."
+                        ScanTexts.get("scan.noPhotosInFolder", folder.name)
                     },
                 )
             }
@@ -102,7 +101,7 @@ class PhotoReport(
     val markers: Int,
     /** Mean reprojection error of the marker corners in pixels, if the photo was used. */
     val reprojectionError: Double?,
-    /** Why the photo was not used, or what to look at; in German, for the user. */
+    /** Why the photo was not used, or what to look at; in the current UI language, for the user. */
     val note: String?,
 )
 
@@ -119,7 +118,7 @@ class ScanResult internal constructor(
     val pixelSize: Double,
     /** Mean reprojection error of the marker corners over all used photos, in pixels. */
     val reprojectionError: Double,
-    /** Remarks for the user, in German. */
+    /** Remarks for the user, in the current UI language. */
     val notes: List<String>,
     val settings: ScanSettings,
     internal val views: List<CarvingView>,
@@ -183,13 +182,10 @@ class ScanResult internal constructor(
         if (ring.size > 2) g.draw(polygon(ring, closed = false))
         g.font = Font(Font.SANS_SERIF, Font.BOLD, max(14, photo.width / 70))
         g.color = Color.BLACK
-        g.drawString(
-            "$name  ·  Fehler ${PhotoScan.format(view.photo.reprojectionError, 2)} px",
-            photo.width / 60 + 2,
-            photo.height / 30 + 2,
-        )
+        val label = "$name  ·  ${ScanTexts.get("control.error", PhotoScan.format(view.photo.reprojectionError, 2))}"
+        g.drawString(label, photo.width / 60 + 2, photo.height / 30 + 2)
         g.color = Color.WHITE
-        g.drawString("$name  ·  Fehler ${PhotoScan.format(view.photo.reprojectionError, 2)} px", photo.width / 60, photo.height / 30)
+        g.drawString(label, photo.width / 60, photo.height / 30)
         g.dispose()
         return image
     }
@@ -249,19 +245,19 @@ object PhotoScan {
         progress: ScanProgress = ScanProgress { _, _ -> },
         cancelled: () -> Boolean = { false },
     ): ScanResult {
-        if (photos.isEmpty()) throw ScanException("Keine Fotos angegeben.")
+        if (photos.isEmpty()) throw ScanException(ScanTexts.get("scan.noPhotos"))
         val printScale = settings.checkLineLength / ScanSheet.CHECK_LINE_LENGTH
-        require(printScale in 0.5..1.5) { "Die gemessene Länge der Prüflinie ist unplausibel." }
+        require(printScale in 0.5..1.5) { ScanTexts.get("scan.implausibleScale") }
         val threads = threads()
 
         // 1. Markers
-        progress.report(0.0, "Markierungen suchen …")
+        progress.report(0.0, ScanTexts.get("scan.progressMarkers"))
         val detections =
             parallel(
                 photos,
                 threads,
                 cancelled,
-                { done -> progress.report(0.35 * done / photos.size, "Markierungen suchen: $done von ${photos.size} Fotos") },
+                { done -> progress.report(0.35 * done / photos.size, ScanTexts.get("scan.progressMarkersCount", done, photos.size)) },
             ) {
                 try {
                     val image = it.load()
@@ -269,19 +265,19 @@ object PhotoScan {
                 } catch (e: ScanException) {
                     Detection(0, 0, emptyList(), e.message)
                 } catch (e: java.io.IOException) {
-                    Detection(0, 0, emptyList(), "nicht lesbar (${e.message})")
+                    Detection(0, 0, emptyList(), ScanTexts.get("scan.detailUnreadable", e.message))
                 }
             }
 
         // 2. Camera, per photo size
-        progress.report(0.35, "Kamera bestimmen …")
+        progress.report(0.35, ScanTexts.get("scan.progressCamera"))
         val calibrated = arrayOfNulls<CalibratedPhoto>(photos.size)
         val notes = arrayOfNulls<String>(photos.size)
         val groups = photos.indices.filter { detections[it].error == null }.groupBy { detections[it].width to detections[it].height }
         val mainGroup = groups.maxByOrNull { it.value.size }?.key
         for ((size, members) in groups) {
             if (members.size < Calibration.MIN_PHOTOS) {
-                members.forEach { notes[it] = "Bildgröße ${size.first} × ${size.second} passt nicht zu den anderen Fotos" }
+                members.forEach { notes[it] = ScanTexts.get("scan.sizeMismatch", size.first, size.second) }
                 continue
             }
             val calibration =
@@ -289,7 +285,7 @@ object PhotoScan {
                     Calibration.calibrate(size.first, size.second, members.map { detections[it].markers }, printScale)
                 } catch (e: ScanException) {
                     if (size == mainGroup) throw e
-                    members.forEach { notes[it] = "Kamera für Bildgröße ${size.first} × ${size.second} nicht bestimmbar" }
+                    members.forEach { notes[it] = ScanTexts.get("scan.cameraFailed", size.first, size.second) }
                     continue
                 }
             members.forEachIndexed { n, photo ->
@@ -297,9 +293,9 @@ object PhotoScan {
                 if (pose == null) {
                     notes[photo] =
                         if (detections[photo].markers.size < Calibration.MIN_MARKERS) {
-                            "zu wenige Markierungen erkannt (${detections[photo].markers.size})"
+                            ScanTexts.get("scan.tooFewMarkers", detections[photo].markers.size)
                         } else {
-                            "passt nicht zu den anderen Fotos (Fehler ${format(calibration.errors[n], 1)} px)"
+                            ScanTexts.get("scan.outlier", format(calibration.errors[n], 1))
                         }
                 } else {
                     calibrated[photo] =
@@ -310,9 +306,7 @@ object PhotoScan {
         photos.indices.filter { detections[it].error != null }.forEach { notes[it] = detections[it].error }
         val usable = photos.indices.filter { calibrated[it] != null }
         if (usable.size < Calibration.MIN_PHOTOS) {
-            throw ScanException(
-                "Zu wenige brauchbare Fotos (${usable.size}). Auf jedem Foto müssen mindestens 6 Markierungen ganz zu sehen sein.",
-            )
+            throw ScanException(ScanTexts.get("scan.tooFewUsable", usable.size))
         }
 
         // 3. Outlines
@@ -322,7 +316,7 @@ object PhotoScan {
                 usable,
                 threads,
                 cancelled,
-                { done -> progress.report(0.35 + 0.35 * done / usable.size, "Umrisse finden: $done von ${usable.size} Fotos") },
+                { done -> progress.report(0.35 + 0.35 * done / usable.size, ScanTexts.get("scan.progressOutlines", done, usable.size)) },
             ) { index ->
                 val photo = calibrated[index]!!
                 val projected = searchPoints.mapNotNull { photo.project(it) }
@@ -333,16 +327,16 @@ object PhotoScan {
         usable.forEachIndexed { n, index ->
             val silhouette = silhouettes[n]
             if (silhouette == null || silhouette.area == 0) {
-                notes[index] = "kein Stein im Bild gefunden"
+                notes[index] = ScanTexts.get("scan.noStoneInImage")
                 calibrated[index] = null
             } else {
                 views += CarvingView(calibrated[index]!!, silhouette)
             }
         }
-        if (views.size < Calibration.MIN_PHOTOS) throw ScanException("Auf zu wenigen Fotos wurde ein Stein gefunden (${views.size}).")
+        if (views.size < Calibration.MIN_PHOTOS) throw ScanException(ScanTexts.get("scan.tooFewViews", views.size))
 
         // 4. Coarse model of everything above the sheet, then the dop
-        progress.report(0.72, "Grobes Modell und Dop …")
+        progress.report(0.72, ScanTexts.get("scan.progressCoarse"))
         val radius = settings.searchRadius * printScale
         val n = ceil(2 * radius / COARSE_CELL).toInt()
         val coarse =
@@ -364,10 +358,10 @@ object PhotoScan {
                 PhotoReport(photos[it].name, photo != null, detections[it].markers.size, photo?.reprojectionError, notes[it])
             }
         val general = ArrayList<String>()
-        if (printScale != 1.0) general += "Bogen mit ${format(printScale * 100, 1)} % gedruckt; Maße sind darauf korrigiert."
-        if (axis.tiltDegrees > 3.0) general += "Der Dop steht ${format(axis.tiltDegrees, 1)}° schräg; das Modell ist darauf ausgerichtet."
-        progress.report(0.8, "Feines Modell …")
-        return finish(views, axis, reports, settings, general, cancelled, coarse).also { progress.report(1.0, "Fertig") }
+        if (printScale != 1.0) general += ScanTexts.get("scan.printScaleNote", format(printScale * 100, 1))
+        if (axis.tiltDegrees > 3.0) general += ScanTexts.get("scan.tiltNote", format(axis.tiltDegrees, 1))
+        progress.report(0.8, ScanTexts.get("scan.progressFine"))
+        return finish(views, axis, reports, settings, general, cancelled, coarse).also { progress.report(1.0, ScanTexts.get("scan.done")) }
     }
 
     /** Fine model above the Kittgrenze, dop measurement and the result. */
@@ -387,7 +381,7 @@ object PhotoScan {
         // Box of the stone: from the coarse model if there is one, else from the outlines' common space
         val bounds = stoneBounds(coarse, sheetToStone, views, axis, settings)
         val extent = maxOf(bounds[1] - bounds[0], bounds[3] - bounds[2], bounds[5])
-        if (extent <= 0.0) throw ScanException("Über der Kittgrenze ist kein Stein. Ist die Kittgrenze zu hoch angesetzt?")
+        if (extent <= 0.0) throw ScanException(ScanTexts.get("scan.noStoneAboveWax"))
         val cell = settings.cellSize ?: max((extent / 250).coerceIn(0.02, 0.15), extent / MAX_CELLS_PER_EDGE)
         val fine =
             VisualHull.carve(
@@ -401,7 +395,7 @@ object PhotoScan {
                 cancelled,
             )
         val body =
-            DopFinder.largestPart(fine) ?: throw ScanException("Über der Kittgrenze ist kein Stein. Ist die Kittgrenze zu hoch angesetzt?")
+            DopFinder.largestPart(fine) ?: throw ScanException(ScanTexts.get("scan.noStoneAboveWax"))
         val model = VoxelGrid(fine.origin, fine.cellSize, fine.nx, fine.ny, fine.nz)
         var bit = body.nextSetBit(0)
         while (bit >= 0) {
@@ -415,8 +409,11 @@ object PhotoScan {
             val deviation = dopDiameter - settings.dopDiameter
             if (kotlin.math.abs(deviation) > 0.1) {
                 notes +=
-                    "Der Dop misst auf den Fotos ${format(dopDiameter, 2)} mm statt ${format(settings.dopDiameter, 2)} mm. " +
-                    "Bitte Prüflinie und Fotos kontrollieren."
+                    ScanTexts.get(
+                        "scan.dopDeviation",
+                        format(dopDiameter, 2),
+                        format(settings.dopDiameter, 2),
+                    )
             }
         }
         val used = reports.filter { it.used }
@@ -431,12 +428,16 @@ object PhotoScan {
                 }.average()
         val info =
             linkedMapOf(
-                "Quelle" to "Fotos: ${used.size} von ${reports.size} verwendet",
-                "Kalibrierung" to "mittlerer Fehler ${format(error, 2)} Pixel",
-                "Auflösung" to "${format(pixelSize, 3)} mm pro Pixel am Stein, Raster ${format(cell, 3)} mm",
-                "Dop" to (dopDiameter?.let { "Ø ${format(it, 2)} mm, " } ?: "") + "Neigung ${format(axis.tiltDegrees, 1)}°",
-                "Kittgrenze" to "${format(settings.waxLimit, 1)} mm über dem Ende des Dop-Schafts",
-                "Erfasst" to LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")),
+                ScanTexts.get("info.source") to ScanTexts.get("info.photos", used.size, reports.size),
+                ScanTexts.get("info.calibration") to ScanTexts.get("info.meanError", format(error, 2)),
+                ScanTexts.get("info.resolution") to ScanTexts.get("info.resolutionValue", format(pixelSize, 3), format(cell, 3)),
+                ScanTexts.get("info.dop") to
+                    (
+                        dopDiameter?.let { ScanTexts.get("info.dopWith", format(it, 2), format(axis.tiltDegrees, 1)) }
+                            ?: ScanTexts.get("info.dopWithout", format(axis.tiltDegrees, 1))
+                    ),
+                ScanTexts.get("info.waxLimit") to ScanTexts.get("info.waxLimitValue", format(settings.waxLimit, 1)),
+                ScanTexts.get("info.captured") to Texts.date(LocalDate.now()),
             )
         val stone = RoughStone(settings.name, model.cropped(1), RoughFrame.ON_DOP, dopDiameter ?: settings.dopDiameter, info)
         // Photos on which the stone is not completely visible
@@ -452,12 +453,12 @@ object PhotoScan {
                 if (it.name in cutOff &&
                     it.note == null
                 ) {
-                    PhotoReport(it.name, it.used, it.markers, it.reprojectionError, "Stein nicht ganz im Bild")
+                    PhotoReport(it.name, it.used, it.markers, it.reprojectionError, ScanTexts.get("scan.stoneNotFullyVisible"))
                 } else {
                     it
                 }
             }
-        if (cutOff.isNotEmpty()) notes += "Auf ${cutOff.size} Fotos ist der Stein nicht ganz im Bild; sie begrenzen ihn nur teilweise."
+        if (cutOff.isNotEmpty()) notes += ScanTexts.get("scan.cutOffNote", cutOff.size)
         return ScanResult(
             stone,
             photoReports,
@@ -535,11 +536,7 @@ object PhotoScan {
     /** [axis], unless it is far too thick for a dop, e.g. a hand holding the dop sideways into the picture. */
     internal fun plausibleDop(axis: DopAxis): DopAxis {
         if (2 * axis.radius <= MAX_DOP_DIAMETER) return axis
-        throw ScanException(
-            "Kein Dop auf dem Kreuz erkannt: Was aus dem Bogen ragt, ist ${format(2 * axis.radius, 0)} mm dick. " +
-                "Den Dop senkrecht auf das Kreuz in der Mitte des gedruckten Bogens stellen, den Stein oben; " +
-                "auf jedem Foto müssen Stein und Dop ganz zu sehen sein, ohne Hand.",
-        )
+        throw ScanException(ScanTexts.get("scan.noDop", format(2 * axis.radius, 0)))
     }
 
     /**
@@ -658,7 +655,7 @@ object PhotoScan {
     internal fun format(
         value: Double,
         decimals: Int,
-    ): String = String.format(Locale.GERMANY, "%.${decimals}f", value)
+    ): String = Texts.number(value, decimals)
 
     /** Writes [image] as PNG. */
     fun writePng(

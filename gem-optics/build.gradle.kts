@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":gem-geometry"))
+    api(project(":gem-texts"))
     testImplementation(project(":greencode-compiler"))
 }
 

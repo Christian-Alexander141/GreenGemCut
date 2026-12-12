@@ -25,9 +25,9 @@ class RenderOptics(
     val absorption: DoubleArray,
 ) {
     init {
-        require(refractiveIndex.size == 3 && absorption.size == 3) { "One value per colour channel" }
-        require(refractiveIndex.all { it > 1.0 }) { "Refractive index must be above 1" }
-        require(absorption.all { it >= 0.0 }) { "Absorption must not be negative" }
+        require(refractiveIndex.size == 3 && absorption.size == 3) { OpticsTexts.get("channel.count") }
+        require(refractiveIndex.all { it > 1.0 }) { OpticsTexts.get("stone.refractiveIndex") }
+        require(absorption.all { it >= 0.0 }) { OpticsTexts.get("channel.absorption") }
     }
 
     val hasDispersion: Boolean get() = refractiveIndex[0] != refractiveIndex[1] || refractiveIndex[1] != refractiveIndex[2]
@@ -126,7 +126,7 @@ data class RenderSettings(
     val lightTable: Boolean = true,
 ) {
     init {
-        require(samples in 1..8) { "1 to 8 samples per side" }
+        require(samples in 1..8) { OpticsTexts.get("render.samples") }
     }
 
     companion object {
@@ -176,7 +176,7 @@ object GemRenderer {
         settings: RenderSettings = RenderSettings.FINAL,
         cancelled: () -> Boolean = { false },
     ): RenderedImage? {
-        require(width > 0 && height > 0) { "Image must not be empty" }
+        require(width > 0 && height > 0) { OpticsTexts.get("render.image") }
         val tracer = Tracer(stone, optics, view, settings)
         val argb = IntArray(width * height)
         if (settings.adaptive && settings.samples > 1) {

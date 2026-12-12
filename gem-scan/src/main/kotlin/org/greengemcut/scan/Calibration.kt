@@ -120,10 +120,7 @@ internal class Calibration(
             var active = sightings.indices.filter { sightings[it].size >= MIN_MARKERS }
             for (attempt in 0 until 4) {
                 if (active.size < MIN_PHOTOS) {
-                    throw ScanException(
-                        "Zu wenige brauchbare Fotos (${active.size}, nötig sind mindestens $MIN_PHOTOS mit je $MIN_MARKERS ganz " +
-                            "sichtbaren Markierungen).",
-                    )
+                    throw ScanException(ScanTexts.get("calib.tooFew", active.size, MIN_PHOTOS, MIN_MARKERS))
                 }
                 val calibrator = CalibrateMonoPlanar()
                 calibrator.initialize(width, height, listOf(layout))
@@ -142,10 +139,7 @@ internal class Calibration(
                     try {
                         calibrator.process()
                     } catch (e: RuntimeException) {
-                        throw ScanException(
-                            "Die Kamera ließ sich aus den Fotos nicht bestimmen (${e.message ?: e.javaClass.simpleName}). " +
-                                "Bitte aus verschiedenen Richtungen und Höhen fotografieren.",
-                        )
+                        throw ScanException(ScanTexts.get("calib.failed", e.message ?: e.javaClass.simpleName))
                     }
                 val errors = calibrator.errors.map { it.meanError }
                 val median = errors.sorted()[errors.size / 2]
@@ -162,7 +156,7 @@ internal class Calibration(
                 }
                 active = active.filter { it !in rejected }
             }
-            throw ScanException("Die Kamera ließ sich nicht stabil bestimmen: zu viele Fotos passen nicht zueinander.")
+            throw ScanException(ScanTexts.get("calib.unstable"))
         }
     }
 }

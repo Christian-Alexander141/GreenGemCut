@@ -2,6 +2,7 @@ package org.greengemcut.scan
 
 import org.greengemcut.geometry.Vec3
 import org.greengemcut.rough.VoxelGrid
+import org.greengemcut.texts.Texts
 import java.util.BitSet
 import kotlin.math.PI
 import kotlin.math.abs
@@ -36,7 +37,7 @@ internal object DopFinder {
         grid: VoxelGrid,
         expectedDiameter: Double?,
     ): DopAxis {
-        val body = largestPart(grid) ?: throw ScanException("Auf den Fotos wurde kein Stein gefunden.")
+        val body = largestPart(grid) ?: throw ScanException(ScanTexts.get("dop.noStone"))
         val h = grid.cellSize
         val nz = grid.nz
         val count = DoubleArray(nz)
@@ -54,7 +55,7 @@ internal object DopFinder {
         }
         val radius = DoubleArray(nz) { sqrt(count[it] * h * h / PI) }
         val highest =
-            (nz - 1 downTo 0).firstOrNull { count[it] * h * h >= 0.5 } ?: throw ScanException("Auf den Fotos wurde kein Stein gefunden.")
+            (nz - 1 downTo 0).firstOrNull { count[it] * h * h >= 0.5 } ?: throw ScanException(ScanTexts.get("dop.noStone"))
 
         fun tolerance(r: Double) = max(0.25, 0.06 * r)
 
@@ -78,10 +79,7 @@ internal object DopFinder {
             if (widerAbove) runs += run
         }
         if (runs.isEmpty()) {
-            throw ScanException(
-                "Der Dop wurde nicht gefunden: Unter dem Stein muss ein gerades Stück Dop von mindestens " +
-                    "${MIN_SHANK.toString().replace('.', ',')} mm frei zu sehen sein.",
-            )
+            throw ScanException(ScanTexts.get("dop.notFound", Texts.number(MIN_SHANK, 1)))
         }
         val chosen =
             if (expectedDiameter != null) {

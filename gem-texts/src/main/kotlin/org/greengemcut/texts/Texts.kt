@@ -50,11 +50,21 @@ class TextBundle(
     fun get(
         key: String,
         vararg args: Any?,
+    ): String = get(Texts.language, key, *args)
+
+    /**
+     * Text for [key] in [language] (not necessarily the current one), with {0}, {1} … replaced by [args].
+     * Same exceptions as [get].
+     */
+    fun get(
+        language: UiLanguage,
+        key: String,
+        vararg args: Any?,
     ): String {
         val bundle =
             ResourceBundle.getBundle(
                 baseName,
-                Texts.language.locale,
+                language.locale,
                 loader,
                 ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES),
             )

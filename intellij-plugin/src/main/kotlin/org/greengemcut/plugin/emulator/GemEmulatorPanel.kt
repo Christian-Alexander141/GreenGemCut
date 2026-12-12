@@ -11,6 +11,7 @@ import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.colors.EditorColorsManager
@@ -181,7 +182,7 @@ internal class GemEmulatorPanel(
         if (newFile == null || !GreencodeFileType.isGreencode(newFile) || newFile == file) return
         reset()
         file = newFile
-        document = FileDocumentManager.getInstance().getDocument(newFile)
+        document = ReadAction.compute<Document?, RuntimeException> { FileDocumentManager.getInstance().getDocument(newFile) }
         view.placeholder = ""
         status.text = newFile.name
         compileLater(0)
@@ -210,7 +211,7 @@ internal class GemEmulatorPanel(
     private fun compileLater(delayMillis: Long) {
         val document = document ?: return
         val name = file?.name ?: return
-        val text = document.immutableCharSequence.toString()
+        val text = ReadAction.compute<String, RuntimeException> { document.immutableCharSequence.toString() }
         val requested = ++generation
         alarm.cancelAllRequests()
         alarm.addRequest(

@@ -6,6 +6,7 @@ import org.greengemcut.compiler.GemModel
 import org.greengemcut.geometry.Vec3
 import org.greengemcut.materials.BodyColor
 import org.greengemcut.texts.Texts
+import org.greengemcut.texts.UiLanguage
 import java.util.Locale
 
 /** Formats a coordinate compactly: at most 6 decimals (1 nm), no trailing zeros. */
@@ -70,6 +71,8 @@ object StlExport {
 /**
  * JSON for the 3D emulator. Format `greengemcut-gem`, version 1:
  * name, material, gear, symmetry, measurements and a list of facets with polygon corners.
+ * `name` fields of material, variety and color hold the German name; `nameEn` (added later, version stays 1)
+ * holds the English one – old readers ignore the extra field.
  */
 object JsonExport {
     const val FORMAT = "greengemcut-gem"
@@ -89,6 +92,7 @@ object JsonExport {
             } else {
                 append("{ \"id\": ").append(quote(material.id))
                 append(", \"name\": ").append(quote(material.nameDe))
+                append(", \"nameEn\": ").append(quote(material.nameEn))
                 append(", \"refractiveIndex\": ").append(number(material.refractiveIndex.min))
                 append(", \"criticalAngle\": ").append(number(material.criticalAngleDegrees))
                 append(" }")
@@ -103,6 +107,8 @@ object JsonExport {
                     .append(quote(variety.id))
                     .append(", \"name\": ")
                     .append(quote(variety.nameDe))
+                    .append(", \"nameEn\": ")
+                    .append(quote(variety.nameEn))
                     .append(" }")
             }
             append(",\n")
@@ -112,6 +118,7 @@ object JsonExport {
                 append("null")
             } else {
                 append("{ \"rgb\": ").append(quote(BodyColor.hex(color.rgb))).append(", \"name\": ").append(quote(color.labelDe))
+                append(", \"nameEn\": ").append(quote(color.label(UiLanguage.ENGLISH)))
                 append(", \"fromScript\": ").append(gem.color != null).append(" }")
             }
             append(",\n")

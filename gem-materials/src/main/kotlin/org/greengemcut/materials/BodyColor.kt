@@ -30,7 +30,7 @@ enum class Hue(
     val hasTone: Boolean get() = this != COLORLESS && this != BLACK
 
     /** Display name in [language] (ADR 0018): German [labelDe], otherwise the English word. */
-    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else MaterialsTexts.get("hue.$id")
+    fun label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else MaterialsTexts.get(language, "hue.$id")
 
     companion object {
         fun find(id: String): Hue? = entries.firstOrNull { it.id == id.lowercase(Locale.ROOT) }
@@ -38,7 +38,7 @@ enum class Hue(
 }
 
 /** Display name of the tone in [language] (ADR 0018). */
-fun Tone.label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else MaterialsTexts.get("tone.$id")
+fun Tone.label(language: UiLanguage): String = if (language == UiLanguage.GERMAN) labelDe else MaterialsTexts.get(language, "tone.$id")
 
 /** How light or dark a hue is. */
 enum class Tone(

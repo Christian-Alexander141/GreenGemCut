@@ -197,4 +197,15 @@ class LangTest {
         assertTrue(htmlDe.contains("""<html lang="de">"""), htmlDe.take(100))
         assertTrue(htmlDe.contains("Schliff-Emulator"), "German viewer texts")
     }
+
+    @Test
+    fun `embedded json has the english material name as nameEn`() {
+        val file = script()
+        val (code, output) = run("--lang", "en", "build", file.toString(), "--export", "html")
+        assertEquals(GreencodeCli.EXIT_OK, code, output)
+        val html = directory.resolve("probe.html").readText()
+        // "name" stays German, "nameEn" is English (quotes are not escaped inside the script element).
+        assertTrue(html.contains("\"name\": \"Quarz\", \"nameEn\": \"Quartz\""), "nameEn in the embedded JSON")
+        assertTrue(html.contains("window.GEM_DATA"), "JSON is embedded")
+    }
 }

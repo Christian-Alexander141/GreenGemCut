@@ -296,9 +296,11 @@
   function showInfo(data) {
     const m = data.measurements;
     const pct = (part) => fmt((part / m.width) * 100, 1);
+    // German name in "name", English in "nameEn" (if present); English page shows the English name.
+    const nameOf = (entry) => (lang === 'en' && entry?.nameEn != null ? entry.nameEn : entry?.name);
     document.getElementById('title').textContent = data.name;
     document.getElementById('subtitle').textContent =
-      `${data.material?.name ?? T.materialUnknown} · ${T.gear} ${data.gear} · ${T.symmetry} ${data.symmetry}`;
+      `${nameOf(data.material) ?? T.materialUnknown} · ${T.gear} ${data.gear} · ${T.symmetry} ${data.symmetry}`;
     const rows = [
       [T.facets, `${m.facetCount}`],
       [T.size, `${fmt(m.length)} × ${fmt(m.width)} × ${fmt(m.totalHeight)} mm`],

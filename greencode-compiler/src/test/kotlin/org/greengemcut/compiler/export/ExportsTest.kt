@@ -65,7 +65,12 @@ class ExportsTest {
         assertTrue(json.contains("\"facetCount\": 25"))
         // Plain quartz: no variety, its typical colour.
         assertTrue(json.contains("\"variety\": null"), json)
-        assertTrue(json.contains("\"color\": { \"rgb\": \"#F2F5F8\", \"name\": \"farblos\", \"fromScript\": false }"), json)
+        assertTrue(
+            json.contains("\"color\": { \"rgb\": \"#F2F5F8\", \"name\": \"farblos\", \"nameEn\": \"colorless\", \"fromScript\": false }"),
+            json,
+        )
+        // German names stay in "name", the English name is added as "nameEn" (the format stays version 1).
+        assertTrue(json.contains("\"material\": { \"id\": \"quartz\", \"name\": \"Quarz\", \"nameEn\": \"Quartz\""), json)
         assertEquals(25, Regex("\"kind\": ").findAll(json).count())
         assertFalse(json.contains("</script>"), "'<' must be escaped")
         assertTrue(json.contains("\\u003c/script> \\\"Test\\\""))

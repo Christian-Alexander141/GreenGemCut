@@ -288,3 +288,47 @@ class DesignPropertyTest {
         }
     }
 }
+
+class PreformTest {
+    private fun tier(line: String) =
+        "greencode 0.1\nstone \"A\" {\n    gear 96\n    outline round 10 mm\n    pavilion {\n        $line\n    }\n}"
+
+    private fun facets(line: String) =
+        GreencodeParser
+            .parse(tier(line))
+            .file.stone!!
+            .tiers
+            .single()
+            .facets
+
+    @Test
+    fun `preform is parsed at the end of an angle line, in any order with frosted`() {
+        val preform = facets("V1 angle 90.0 index 96 girdle preform").single()
+        assertTrue(preform.preform)
+        assertFalse(preform.frosted)
+        assertEquals(
+            "preform",
+            tier("V1 angle 90.0 index 96 girdle preform").substring(preform.preformSpan!!.start, preform.preformSpan!!.end),
+        )
+
+        val both1 = facets("V1 angle 90.0 index 96 girdle preform frosted").single()
+        assertTrue(both1.preform && both1.frosted)
+        val both2 = facets("V1 angle 90.0 index 96 girdle frosted preform").single()
+        assertTrue(both2.preform && both2.frosted)
+    }
+
+    @Test
+    fun `preform on the next line is not part of the facet line`() {
+        val decl = facets("V1 angle 90.0 index 96 girdle\n        preform").single()
+        assertFalse(decl.preform)
+    }
+
+    @Test
+    fun `preform on a table line is GC-E057`() {
+        val result =
+            GreencodeParser.parse(
+                "greencode 0.1\nstone \"A\" {\n    gear 96\n    outline round 10 mm\n    crown {\n        T table ratio 55 % preform\n    }\n}",
+            )
+        assertEquals(listOf("GC-E057"), result.diagnostics.map { it.code })
+    }
+}

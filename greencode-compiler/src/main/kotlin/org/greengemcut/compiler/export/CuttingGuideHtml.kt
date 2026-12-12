@@ -8,8 +8,8 @@ import java.util.Base64
  * The cutting guide as a self-contained, printable HTML page (A4, print with Ctrl+P in the browser):
  * heading, design line (designer/date, specification section 5.2), material/gear/symmetry, notes paragraphs,
  * the four standard views as an embedded PNG, the facet table with the same
- * columns and texts as [CuttingGuideMarkdown] (shared in [CuttingGuideText]), the frosted note, the
- * measurements and a footer.
+ * columns and texts as [CuttingGuideMarkdown] (shared in [CuttingGuideText]), the frosted and preform notes,
+ * the measurements and a footer.
  *
  * The page loads nothing from the internet (ADR 0012, [HTML_PAGE_CSP]) and contains no JavaScript.
  */
@@ -104,6 +104,7 @@ object CuttingGuideHtml {
             }
             append("</tbody>\n</table>\n")
             CuttingGuideText.frostedNote(guide.steps)?.let { append("<p>").append(esc(it)).append("</p>\n") }
+            CuttingGuideText.preformNote(guide.steps)?.let { append("<p>").append(esc(it)).append("</p>\n") }
             append(
                 "<h2>",
             ).append(CompilerTexts.get("guide.measurements")).append("</h2>\n<pre>").append(esc(Summary.write(gem))).append("</pre>\n")

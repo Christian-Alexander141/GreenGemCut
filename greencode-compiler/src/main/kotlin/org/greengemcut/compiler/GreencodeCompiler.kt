@@ -145,8 +145,29 @@ private class Analyzer(
         reportProblems(result, planned)
         if (diagnostics.hasErrors()) return null
         val gem = buildModel(result, tagInfo, choice, color, gear, symmetry, girdleThickness, design)
+        checkPreforms(gem, planned)
         if (material != null) checkCriticalAngle(gem, planned, material)
         return gem
+    }
+
+    /**
+     * Preform lines (specification §7.4): a preform that is still visible in the finished stone is GC-W013;
+     * `preform` together with `frosted` is GC-W005 (the frosted surface is cut away with the preform).
+     */
+    private fun checkPreforms(
+        gem: GemModel,
+        planned: List<PlannedFacet>,
+    ) {
+        for (facet in planned) {
+            val decl = facet.decl
+            if (!decl.preform) continue
+            if (decl.frosted) {
+                warning("GC-W005", CompilerTexts.get("GC-W005", decl.name), decl.frostedSpan ?: decl.nameSpan)
+            }
+            if (gem.facets.any { it.name == decl.name && it.kind != FacetKind.RAW }) {
+                warning("GC-W013", CompilerTexts.get("GC-W013", decl.name), decl.nameSpan)
+            }
+        }
     }
 
     // --- Material and optics ------------------------------------------------------------------------------------
@@ -578,7 +599,10 @@ private class Analyzer(
                 }
 
                 ProblemKind.REMOVED_LATER -> {
-                    warning("GC-W011", CompilerTexts.get("GC-W011", name), facet.decl.nameSpan)
+                    // A preform is meant to be cut away completely (specification §7.4): no GC-W011.
+                    if (!facet.decl.preform) {
+                        warning("GC-W011", CompilerTexts.get("GC-W011", name), facet.decl.nameSpan)
+                    }
                 }
 
                 ProblemKind.MEET_TARGETS_DO_NOT_TOUCH -> {

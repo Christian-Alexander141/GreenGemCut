@@ -232,6 +232,22 @@ Stehen mehrere Indizes in einer Zeile, bildet jeder Index **seinen eigenen Umlau
 G1  angle 90.0  index 96  girdle  frosted   // matte Rondiste
 ```
 
+### 7.4 Vorform: `preform`
+
+`preform` am Ende einer Winkelzeile bedeutet: Die Facette ist eine **Vorform** – sie liefert nur Treffpunkte für spätere Facetten und wird danach **ganz weggeschliffen**. Im fertigen Stein ist sie nicht mehr zu sehen. Das ist der Zweck (z. B. eine CAM-Vorform, die den Umriss für die Hauptfacetten vorgibt); ohne `preform` meldet der Compiler eine vollständig abgetragene Facette als Warnung GC-W011.
+
+- `preform` steht wie `frosted` am Ende der Zeile; beide sind in beliebiger Reihenfolge erlaubt (`preform frosted` oder `frosted preform`). In einer Tafelzeile ist `preform` nicht erlaubt (GC-E057).
+- `meet` darf Vorform-Zeilen als Ziel nennen – genau dafür sind sie da.
+- Ist eine Vorform im fertigen Stein noch sichtbar, gibt es die Warnung GC-W013. `preform` zusammen mit `frosted` ist wirkungslos (GC-W005): Die matte Fläche wird mit der Vorform weggeschliffen.
+
+```text
+pavilion {
+    G1  angle 90.0  index 96, 6  girdle
+    V1  angle 45.0  index 96     center  preform   // Vorform: liefert den Treffpunkt für P2
+    P2  angle 44.5  index 3      meet V1, G1       // schleift V1 dabei ganz weg
+}
+```
+
 ---
 
 ## 8. Schnittvorgaben
@@ -344,7 +360,7 @@ date        = "date" , STRING ;
 notes       = "notes" , STRING ;
 
 tier        = ( "pavilion" | "crown" ) , "{" , { facet } , "}" ;
-facet       = NAME , ( table | angled ) , [ "frosted" ] ;
+facet       = NAME , ( table | angled ) , { "frosted" | "preform" } ;   (* in beliebiger Reihenfolge, je höchstens einmal; preform nicht in der Tafelzeile *)
 table       = "table" , "ratio" , NUMBER , "%" ;
 angled      = "angle" , NUMBER , [ "°" ] , "index" , INTEGER , { "," , INTEGER } , cut ;
 cut         = "center"
@@ -366,7 +382,7 @@ cut         = "center"
 | `TIMES` | `x` direkt nach einer Zahl (gefolgt von Ziffer, Leerzeichen oder Dateiende) oder `×` |
 | Kommentar | `//` bis zum Zeilenende |
 
-**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `designer`, `date`, `notes`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `frosted`, `mm`.
+**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `designer`, `date`, `notes`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `frosted`, `preform`, `mm`.
 
 ---
 
@@ -419,7 +435,7 @@ Meldungen haben einen festen Code. Fehler (`GC-E…`) verhindern die Berechnung 
 datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) definiert. Meinten Sie 'P2'?
 ```
 
-### 12.1 Syntax (GC-E001 bis GC-E029)
+### 12.1 Syntax (GC-E001 bis GC-E029, GC-E057)
 
 | Code | Bedeutung |
 |---|---|
@@ -452,10 +468,11 @@ datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) d
 | GC-E027 | Einheit `mm` fehlt |
 | GC-E028 | Farbe fehlt nach `color` |
 | GC-E029 | Zeichenkette fehlt nach `designer`, `date` oder `notes` |
+| GC-E057 | `preform` in einer Tafelzeile |
 
 Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit alle Syntaxfehler auf einmal gemeldet werden.
 
-### 12.2 Bedeutung (GC-E030 bis GC-E056, GC-W001 bis GC-W004)
+### 12.2 Bedeutung (GC-E030 bis GC-E056, GC-W001 bis GC-W005)
 
 | Code | Bedeutung |
 |---|---|
@@ -490,8 +507,9 @@ Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit al
 | GC-W002 | Index durch die Symmetrie schon enthalten |
 | GC-W003 | Facette im Treffpunkt doppelt genannt |
 | GC-W004 | Ton bei `colorless` oder `black` wird ignoriert |
+| GC-W005 | `preform` und `frosted` zusammen: frosted hat keine Wirkung |
 
-### 12.3 Geometrie (GC-E060 bis GC-E064, GC-W010 bis GC-W012)
+### 12.3 Geometrie (GC-E060 bis GC-E064, GC-W010 bis GC-W013)
 
 | Code | Bedeutung |
 |---|---|
@@ -503,6 +521,7 @@ Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit al
 | GC-W010 | Facette trägt nichts ab |
 | GC-W011 | Facette wird später vollständig abgetragen |
 | GC-W012 | Teile des Rohblocks sind übrig |
+| GC-W013 | Vorform ist im fertigen Stein noch sichtbar |
 
 ### 12.4 Material und Optik (GC-W020)
 

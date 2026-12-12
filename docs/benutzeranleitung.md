@@ -71,6 +71,7 @@ Die Angaben im Überblick:
 | Facettenzeile | `<Name> angle <Winkel> index <i1>[, <i2>…] <Schnittvorgabe>` bzw. `<Name> table ratio <p> %` | `P1 angle 43.0 index 96 center` |
 | Schnittvorgabe | `center` (bis zur Mitte), `girdle` (bis zur Rondiste), `level <h> mm` (Höhe ab Rondiste), `depth <s> mm` (Abstand zur Steinmitte), `meet A, B` (Treffpunkt), `table ratio <p> %` (Tafel) | `meet P1, G1` |
 | `frosted` | optional am Zeilenende: Facette bleibt matt (nicht poliert) | `G1 angle 90.0 index 96 girdle frosted` |
+| `preform` | optional am Zeilenende (mit `frosted` in beliebiger Reihenfolge): Vorform – liefert nur Treffpunkte für spätere Facetten und wird ganz weggeschliffen; in der Anleitung eigene Abschnitt-Spalte „Vorform“, Facettenzahl 0, Hinweis unter der Tabelle | `V1 angle 45.0 index 96 center preform` |
 
 Die Zeilen in `pavilion { … }` und `crown { … }` sind die **Schleifreihenfolge**. Details und alle Regeln stehen in der [Spezifikation](spec/greencode-0.1.md).
 
@@ -202,6 +203,10 @@ Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der
 | GC-E029 | Zeichenkette fehlt nach `designer`, `date` oder `notes` | Text in Anführungszeichen ergänzen, z. B. `designer "Name"` |
 | GC-E031 | Steinangabe doppelt (außer `notes`) | Nur die erste Angabe gilt; die doppelte Zeile entfernen |
 | GC-E056 | Datum nicht als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` bzw. unmöglicher Tag | Datum korrigieren, z. B. `date "2026-12-12"` |
+| GC-E057 | `preform` in einer Tafelzeile | `preform` aus der Tafelzeile entfernen |
+| GC-W005 | `preform` und `frosted` zusammen | `frosted` von der Vorform-Zeile entfernen (wirkungslos) |
+| GC-W013 | Vorform im fertigen Stein noch sichtbar | Spätere Facette so anpassen, dass die Vorform ganz weggeschliffen wird |
+| GC-W011 | Facette wird später vollständig abgetragen | Meist gewollt → Zeile als `preform` kennzeichnen, sonst Facette anpassen |
 | GC-E043 | Winkel nicht zwischen 0° und 90° | Winkel korrigieren |
 | GC-E045 | Index außerhalb der Teilscheibe | Index zwischen 1 und `gear` wählen |
 | GC-E041 | Facettenname doppelt | Jede Facette nur einmal vergeben |

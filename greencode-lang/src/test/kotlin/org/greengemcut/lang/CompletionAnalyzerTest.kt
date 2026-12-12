@@ -108,15 +108,21 @@ class CompletionAnalyzerTest {
     }
 
     @Test
-    fun `frosted is offered after a complete cut spec, and not before`() {
+    fun `frosted and preform are offered after a complete cut spec, and not before`() {
         val tier = "$head    pavilion {\n        G1 angle 90 index 96 girdle\n"
-        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 center |").keywords)
-        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 girdle |").keywords)
-        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 level 1.2 mm |").keywords)
-        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 meet G1, P2 |").keywords)
+        assertEquals(listOf("frosted", "preform"), at("$tier        P1 angle 43 index 96 center |").keywords)
+        assertEquals(listOf("frosted", "preform"), at("$tier        P1 angle 43 index 96 girdle |").keywords)
+        assertEquals(listOf("frosted", "preform"), at("$tier        P1 angle 43 index 96 level 1.2 mm |").keywords)
+        assertEquals(listOf("frosted", "preform"), at("$tier        P1 angle 43 index 96 meet G1, P2 |").keywords)
+        // The table cannot be a preform (GC-E057): only frosted.
         assertEquals(listOf("frosted"), at("$head    crown {\n        T table ratio 55 % |").keywords)
-        // Not after `angle 43` (no cut spec yet) and not when `frosted` is already there.
+        assertEquals(emptyList(), at("$head    crown {\n        T table ratio 55 % frosted |").keywords)
+        // Only the one that is not on the line yet; none when both are there.
+        assertEquals(listOf("preform"), at("$tier        P1 angle 43 index 96 center frosted |").keywords)
+        assertEquals(listOf("frosted"), at("$tier        P1 angle 43 index 96 center preform |").keywords)
+        assertEquals(emptyList(), at("$tier        P1 angle 43 index 96 center frosted preform |").keywords)
+        assertEquals(emptyList(), at("$tier        P1 angle 43 index 96 center preform frosted |").keywords)
+        // Not after `angle 43` (no cut spec yet).
         assertEquals(listOf("index"), at("$tier        P1 angle 43 |").keywords)
-        assertEquals(emptyList(), at("$tier        P1 angle 43 index 96 center frosted |").keywords)
     }
 }

@@ -48,6 +48,7 @@ object KeywordDocs {
             "table" to "8.6",
             "ratio" to "8.6",
             "frosted" to "7.3",
+            "preform" to "7.4",
             "mm" to "5",
         )
 

@@ -7,6 +7,7 @@ import org.greengemcut.materials.Hue
 import org.greengemcut.materials.Tone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -303,5 +304,70 @@ class VarietyAndColorTest {
         assertEquals(listOf("GC-E055"), compile("material  quartz\ncolor     \"violet\"").diagnostics.map { it.code })
         assertEquals(listOf("GC-W004"), compile("material  quartz\ncolor     colorless light").diagnostics.map { it.code })
         assertEquals(listOf("GC-E031"), compile("material  quartz\ncolor     blue\ncolor     red").diagnostics.map { it.code })
+    }
+}
+
+/** Preform lines (specification §7.4): no GC-W011, but GC-W013 (still visible) and GC-W005 (with frosted). */
+class PreformDiagnosticsTest {
+    private fun compile(text: String) = GreencodeCompiler.compile(SourceFile("probe.grcode", text))
+
+    /** V1 (preform, 45° at index 96) provides the meetpoint for P2 (with G1); cutting P2 removes V1 completely. */
+    private val script =
+        """
+        greencode 0.1
+        stone "Vorform" {
+            material  quartz
+            gear      96
+            symmetry  8 mirror
+            outline   round 10 mm
+            pavilion {
+                G1  angle 90.0  index 96, 6  girdle
+                V1  angle 45.0  index 96     center  preform
+                P2  angle 44.5  index 3      meet V1, G1
+            }
+            crown {
+                C1  angle 38.0  index 96     girdle
+                T   table ratio 56 %
+            }
+        }
+        """.trimIndent()
+
+    @Test
+    fun `a preform that is cut away later gets no GC-W011 and no GC-W013, and meet on it works unchanged`() {
+        val withPreform = compile(script)
+        val withoutPreform = compile(script.replace(" preform", ""))
+        // The example is clean: no message at all, so no dead line hides behind the comparison below.
+        assertEquals(emptyList(), withPreform.diagnostics.map { it.code + " " + it.message })
+        // Meet on the preform behaves exactly like on a normal facet: same codes except GC-W011.
+        assertEquals(
+            withoutPreform.diagnostics.map { it.code } - "GC-W011",
+            withPreform.diagnostics.map { it.code },
+            "with: " + withPreform.diagnostics.joinToString("\n") { it.code + " " + it.message } +
+                "\nwithout: " + withoutPreform.diagnostics.joinToString("\n") { it.code + " " + it.message },
+        )
+        assertFalse(withPreform.diagnostics.any { it.code == "GC-W011" })
+        assertFalse(withPreform.diagnostics.any { it.code == "GC-W013" })
+        assertTrue(withoutPreform.diagnostics.any { it.code == "GC-W011" })
+        // The preform is really gone from the finished stone.
+        assertTrue(assertNotNull(withPreform.gem).facets.none { it.name == "V1" })
+    }
+
+    @Test
+    fun `a preform still visible in the finished stone is GC-W013 at its name`() {
+        val visible =
+            script
+                .replace("V1  angle 45.0  index 96     center  preform", "V1  angle 90.0  index 3      girdle  preform")
+                .replace("P2  angle 44.5  index 3      meet V1, G1", "P1  angle 43.0  index 96     center")
+        val result = compile(visible)
+        val w013 = result.diagnostics.filter { it.code == "GC-W013" }
+        assertEquals(1, w013.size, result.diagnostics.joinToString("\n") { it.code + " " + it.message })
+        assertTrue(w013.single().message.contains("V1"), w013.single().message)
+        assertTrue(assertNotNull(result.gem).facets.any { it.name == "V1" })
+    }
+
+    @Test
+    fun `preform together with frosted is GC-W005`() {
+        val result = compile(script.replace("center  preform", "center  preform frosted"))
+        assertTrue(result.diagnostics.any { it.code == "GC-W005" }, result.diagnostics.joinToString("\n") { it.code })
     }
 }

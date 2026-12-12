@@ -120,7 +120,8 @@ data class TierBlock(
 /**
  * One facet line, e.g. `P1 angle 43.0 index 96 center`.
  * For a table line (`T table ratio 55 %`) [angle] is null and [indexes] is empty.
- * With [frosted] the facet is cut but not polished; [span] covers the `frosted` word.
+ * With [frosted] the facet is cut but not polished; with [preform] it only provides meetpoints for later
+ * facets and is cut away completely (specification §7.4); [span] covers the trailing words.
  */
 data class FacetDecl(
     val name: String,
@@ -132,6 +133,8 @@ data class FacetDecl(
     val span: Span,
     val frosted: Boolean = false,
     val frostedSpan: Span? = null,
+    val preform: Boolean = false,
+    val preformSpan: Span? = null,
 )
 
 data class IndexRef(

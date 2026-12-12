@@ -25,8 +25,9 @@ import java.time.LocalDate
  * @property angle null for the table
  * @property indexes all index positions after symmetry; empty for the table
  * @property cut text of the cut spec in the current UI language
- * @property facetCount number of facets with this name in the finished stone ([GemModel])
+ * @property facetCount number of facets with this name in the finished stone ([GemModel]); 0 for a preform
  * @property frosted from `frosted` in the script: cut but not polished
+ * @property preform from `preform` in the script: only provides meetpoints, cut away completely (specification §7.4)
  */
 data class CuttingStep(
     val number: Int,
@@ -37,6 +38,7 @@ data class CuttingStep(
     val cut: String,
     val facetCount: Int,
     val frosted: Boolean = false,
+    val preform: Boolean = false,
 )
 
 data class CuttingGuide(
@@ -61,26 +63,29 @@ object CuttingGuideBuilder {
                 steps +=
                     CuttingStep(
                         number = steps.size + 1,
-                        tierLabel = tierLabel(gem, decl.name, tierBlock.kind),
+                        tierLabel = tierLabel(gem, decl, tierBlock.kind),
                         name = decl.name,
                         angle = decl.angle,
                         indexes = indexes,
                         cut = cutText(decl, tierBlock.kind),
-                        facetCount = gem.facets.count { it.name == decl.name },
+                        // A preform is cut away completely, so it never counts in the finished stone.
+                        facetCount = if (decl.preform) 0 else gem.facets.count { it.name == decl.name },
                         frosted = decl.frosted,
+                        preform = decl.preform,
                     )
             }
         }
         return CuttingGuide(gem, steps)
     }
 
-    /** Label of the facet kind in the finished stone; falls back to the block kind if the line was ground away completely. */
+    /** Label of the facet kind in the finished stone; a preform line is always labelled „Vorform“, otherwise falls back to the block kind if the line was ground away completely. */
     private fun tierLabel(
         gem: GemModel,
-        name: String,
+        decl: FacetDecl,
         tierKind: TierKind,
     ): String {
-        val kind = gem.facets.firstOrNull { it.name == name }?.kind
+        if (decl.preform) return CompilerTexts.get("guide.tier.preform")
+        val kind = gem.facets.firstOrNull { it.name == decl.name }?.kind
         return kind?.label
             ?: when (tierKind) {
                 TierKind.PAVILION -> FacetKind.PAVILION.label
@@ -161,6 +166,13 @@ internal object CuttingGuideText {
         return CompilerTexts.get("guide.frosted.note", frostedNames.joinToString(", "))
     }
 
+    /** Note about the preform lines, or null if there are none. */
+    fun preformNote(steps: List<CuttingStep>): String? {
+        val preformNames = steps.filter { it.preform }.map { it.name }
+        if (preformNames.isEmpty()) return null
+        return CompilerTexts.get("guide.preform.note", preformNames.joinToString(", "))
+    }
+
     /** Escapes &, <, > and " for use in HTML text and attribute values. */
     fun htmlEscape(text: String): String =
         text
@@ -218,6 +230,7 @@ object CuttingGuideMarkdown {
                     .append(" |\n")
             }
             CuttingGuideText.frostedNote(guide.steps)?.let { append("\n").append(it).append("\n") }
+            CuttingGuideText.preformNote(guide.steps)?.let { append("\n").append(it).append("\n") }
             append("\n## ").append(CompilerTexts.get("guide.measurements")).append("\n\n```text\n")
             append(Summary.write(gem))
             append("```\n")

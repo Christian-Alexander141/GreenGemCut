@@ -40,6 +40,7 @@ val GREENCODE_KEYWORDS: Set<String> =
         "table",
         "ratio",
         "frosted",
+        "preform",
         "mm",
     ) + OutlineShape.entries.map { it.keyword }
 
@@ -251,7 +252,8 @@ private class Parser(
             val percent = expectNumber(LangTexts.get("GC-E025.table")).first
             if (peek.kind != TokenKind.PERCENT) fail("GC-E018", LangTexts.get("GC-E018"), peek.span)
             val end = advance().span
-            val frostedSpan = parseFrosted()
+            val (frostedSpan, preformSpan) = parseLineEndFlags()
+            if (preformSpan != null) fail("GC-E057", LangTexts.get("GC-E057"), preformSpan)
             return FacetDecl(
                 nameToken.text,
                 nameToken.span,
@@ -284,7 +286,8 @@ private class Parser(
         } while (peek.kind == TokenKind.COMMA)
 
         val cut = parseCut()
-        val frostedSpan = parseFrosted()
+        val (frostedSpan, preformSpan) = parseLineEndFlags()
+        val endSpan = preformSpan ?: frostedSpan ?: cut.span
         return FacetDecl(
             nameToken.text,
             nameToken.span,
@@ -292,14 +295,30 @@ private class Parser(
             fullAngleSpan,
             indexes,
             cut,
-            nameToken.span.cover(frostedSpan ?: cut.span),
+            nameToken.span.cover(endSpan),
             frostedSpan != null,
             frostedSpan,
+            preformSpan != null,
+            preformSpan,
         )
     }
 
-    /** Optional `frosted` at the end of the same facet line; its span, or null. A `frosted` on the next line is not part of the line. */
-    private fun parseFrosted(): Span? = if (isKeyword("frosted") && !peek.newlineBefore) advance().span else null
+    /**
+     * Optional trailing words of a facet line, `frosted` and/or `preform` in any order, at most once each;
+     * both on the same line as the cut. A word on the next line is not part of the line. Returns the spans.
+     */
+    private fun parseLineEndFlags(): Pair<Span?, Span?> {
+        var frostedSpan: Span? = null
+        var preformSpan: Span? = null
+        while (peek.kind == TokenKind.IDENTIFIER && !peek.newlineBefore) {
+            when (peek.text) {
+                "frosted" -> if (frostedSpan == null) frostedSpan = advance().span else return frostedSpan to preformSpan
+                "preform" -> if (preformSpan == null) preformSpan = advance().span else return frostedSpan to preformSpan
+                else -> return frostedSpan to preformSpan
+            }
+        }
+        return frostedSpan to preformSpan
+    }
 
     private fun parseCut(): CutSpec {
         val token = peek

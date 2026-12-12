@@ -212,14 +212,21 @@ object CompletionAnalyzer {
             (texts.getOrNull(texts.lastIndex - 1) == "level" || texts.getOrNull(texts.lastIndex - 1) == "depth") &&
                 isNumber(texts.last()) -> keywords(listOf("mm"))
 
-            cutComplete(texts) && "frosted" !in texts -> keywords(listOf("frosted"))
+            cutComplete(texts) -> {
+                // frosted and preform may both follow, in any order; offer only the ones not yet on the line.
+                // The table cannot be a preform (GC-E057).
+                val flags = if (texts.getOrNull(1) == "table") listOf("frosted") else listOf("frosted", "preform")
+                val remaining = flags.filter { it !in texts }
+                if (remaining.isEmpty()) none else keywords(remaining)
+            }
 
             else -> none
         }
     }
 
-    /** True when the facet line ends with a complete cut spec (`center`, `girdle`, `level <n> mm`, `depth <n> mm`, `meet A[, B]`, `table ratio <n> %`). */
-    private fun cutComplete(texts: List<String>): Boolean {
+    /** True when the facet line ends with a complete cut spec (`center`, `girdle`, `level <n> mm`, `depth <n> mm`, `meet A[, B]`, `table ratio <n> %`), optionally followed by `frosted`/`preform`. */
+    private fun cutComplete(rawTexts: List<String>): Boolean {
+        val texts = rawTexts.dropLastWhile { it == "frosted" || it == "preform" }
         val last = texts.lastOrNull() ?: return false
         if (last == "center" || last == "girdle") return true
         if (last == "%" && isNumber(texts.getOrNull(texts.lastIndex - 1))) return true

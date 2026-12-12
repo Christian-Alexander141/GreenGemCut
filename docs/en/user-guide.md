@@ -71,6 +71,7 @@ The properties at a glance:
 | Tier | `<name> angle <angle> index <i1>[, <i2>…] <cut rule>` or `<name> table ratio <p> %` | `P1 angle 43.0 index 96 center` |
 | Cut rule | `center` (to the middle), `girdle` (to the girdle), `level <h> mm` (height above the girdle), `depth <d> mm` (distance to the stone center), `meet A, B` (meetpoint), `table ratio <p> %` (table) | `meet P1, G1` |
 | `frosted` | optional at the end of the line: facet stays matte (not polished) | `G1 angle 90.0 index 96 girdle frosted` |
+| `preform` | optional at the end of the line (with `frosted` in any order): preform – only provides meetpoints for later facets and is cut away completely; in the guide it gets its own section label "Preform", count 0 and a note under the table | `V1 angle 45.0 index 96 center preform` |
 
 The lines in `pavilion { … }` and `crown { … }` are the **cutting order**. Details and all rules are in the [specification](../spec/greencode-0.1.md) (German).
 
@@ -202,6 +203,10 @@ The messages have a code `GC-…`; the complete lists are in the [specification,
 | GC-E029 | String missing after `designer`, `date` or `notes` | add the text in quotes, e.g. `designer "Name"` |
 | GC-E031 | Stone property duplicated (except `notes`) | only the first one counts; remove the duplicate line |
 | GC-E056 | Date not `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, or an impossible day | correct the date, e.g. `date "2026-12-12"` |
+| GC-E057 | `preform` on a table line | remove `preform` from the table line |
+| GC-W005 | `preform` and `frosted` together | remove `frosted` from the preform line (no effect) |
+| GC-W013 | Preform still visible in the finished stone | adjust a later facet so the preform is cut away completely |
+| GC-W011 | Facet is completely removed by later facets | usually intended → mark the line `preform`, otherwise adjust the facet |
 | GC-E043 | Angle not between 0° and 90° | correct the angle |
 | GC-E045 | Index outside the index gear | choose an index between 1 and `gear` |
 | GC-E041 | Facet name duplicated | assign each facet name only once |

@@ -231,3 +231,60 @@ class CuttingGuideDesignTest {
         assertTrue(html.indexOf("<h2>Hinweise</h2>") < html.indexOf("<table>"), html)
     }
 }
+
+/** Preform lines in the cutting guide: own section label, count 0, note under the table (specification §7.4). */
+class PreformGuideTest {
+    private val script =
+        """
+        greencode 0.1
+        stone "Probe" {
+            material  quartz
+            gear      96
+            symmetry  8 mirror
+            outline   round 10 mm
+            pavilion {
+                G1  angle 90.0  index 96, 6  girdle
+                V1  angle 45.0  index 96     center  preform
+                P2  angle 44.5  index 3      meet V1, G1
+            }
+            crown {
+                C1  angle 38.0  index 96     girdle
+                T   table ratio 56 %
+            }
+        }
+        """.trimIndent()
+
+    private fun guide() = assertNotNull(CuttingGuideBuilder.build(GreencodeCompiler.compile(SourceFile("probe.grcode", script))))
+
+    @Test
+    fun `preform step has its own label, count zero and the note appears under the table`() {
+        val guide = guide()
+        val v1 = guide.steps.single { it.name == "V1" }
+        assertEquals("Vorform", v1.tierLabel)
+        assertEquals(0, v1.facetCount)
+        assertTrue(v1.preform)
+
+        val markdown = CuttingGuideMarkdown.write(guide)
+        assertTrue(markdown.contains("| 2 | Vorform | V1 |"), markdown)
+        assertTrue(markdown.contains("Vorform (wird später ganz weggeschliffen): V1."), markdown)
+        assertTrue(markdown.indexOf("Vorform (wird später") > markdown.indexOf("| 5 | Tafel |"), markdown)
+
+        val html = CuttingGuideHtml.write(guide)
+        assertTrue(html.contains("<td>Vorform</td><td>V1</td>"), html)
+        assertTrue(html.contains("Vorform (wird später ganz weggeschliffen): V1."), html)
+    }
+
+    @Test
+    fun `preform labels and note in english`() {
+        Texts.use(UiLanguage.ENGLISH)
+        try {
+            val guide = guide()
+            assertEquals("Preform", guide.steps.single { it.name == "V1" }.tierLabel)
+            val markdown = CuttingGuideMarkdown.write(guide)
+            assertTrue(markdown.contains("| 2 | Preform | V1 |"), markdown)
+            assertTrue(markdown.contains("Preform (cut away completely later): V1."), markdown)
+        } finally {
+            Texts.reset()
+        }
+    }
+}

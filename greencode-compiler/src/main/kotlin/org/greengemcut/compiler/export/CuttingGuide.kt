@@ -1,6 +1,7 @@
 package org.greengemcut.compiler.export
 
 import org.greengemcut.compiler.CompilationResult
+import org.greengemcut.compiler.CompilerTexts
 import org.greengemcut.compiler.FacetKind
 import org.greengemcut.compiler.GemModel
 import org.greengemcut.lang.CenterCut
@@ -12,17 +13,17 @@ import org.greengemcut.lang.LevelCut
 import org.greengemcut.lang.MeetCut
 import org.greengemcut.lang.TableCut
 import org.greengemcut.lang.TierKind
-import java.util.Locale
+import org.greengemcut.texts.Texts
 
 /**
  * One line of the cutting guide = one facet line of the script, in script order.
  *
  * @property number 1, 2, 3 … in script order
- * @property tierLabel "Pavillon", "Rondiste", "Krone" or "Tafel", from the finished stone (see [CuttingGuideBuilder])
+ * @property tierLabel section label ("Pavillon", "Rondiste", "Krone" or "Tafel"), from the finished stone (see [CuttingGuideBuilder])
  * @property name facet name from the script, e.g. "P1"
  * @property angle null for the table
  * @property indexes all index positions after symmetry; empty for the table
- * @property cut German text of the cut spec
+ * @property cut text of the cut spec in the current UI language
  * @property facetCount number of facets with this name in the finished stone ([GemModel])
  * @property frosted from `frosted` in the script: cut but not polished
  */
@@ -79,10 +80,10 @@ object CuttingGuideBuilder {
         tierKind: TierKind,
     ): String {
         val kind = gem.facets.firstOrNull { it.name == name }?.kind
-        return kind?.labelDe
+        return kind?.label
             ?: when (tierKind) {
-                TierKind.PAVILION -> FacetKind.PAVILION.labelDe
-                TierKind.CROWN -> FacetKind.CROWN.labelDe
+                TierKind.PAVILION -> FacetKind.PAVILION.label
+                TierKind.CROWN -> FacetKind.CROWN.label
             }
     }
 
@@ -91,21 +92,21 @@ object CuttingGuideBuilder {
         tierKind: TierKind,
     ): String =
         when (val cut = decl.cut) {
-            is CenterCut -> "bis zur Mitte"
-            is GirdleCut -> "bis zur Rondiste"
-            is DepthCut -> "Abstand ${germanNumber(cut.millimetres)} mm zur Steinmitte"
+            is CenterCut -> CompilerTexts.get("cut.center")
+            is GirdleCut -> CompilerTexts.get("cut.girdle")
+            is DepthCut -> CompilerTexts.get("cut.depth", number(cut.millimetres))
             is LevelCut ->
                 if (tierKind == TierKind.PAVILION) {
-                    "${germanNumber(cut.millimetres)} mm unter der Rondiste"
+                    CompilerTexts.get("cut.level.pavilion", number(cut.millimetres))
                 } else {
-                    "${germanNumber(cut.millimetres)} mm über der Rondiste"
+                    CompilerTexts.get("cut.level.crown", number(cut.millimetres))
                 }
-            is MeetCut -> "Treffpunkt " + cut.targets.joinToString(", ") { it.name }
-            is TableCut -> "Tafel ${germanNumber(cut.percent)} % der Breite"
+            is MeetCut -> CompilerTexts.get("cut.meet", cut.targets.joinToString(", ") { it.name })
+            is TableCut -> CompilerTexts.get("cut.table", number(cut.percent))
         }
 
-    /** German decimal comma, no trailing zeros: 4.5 → "4,5", 55.0 → "55". */
-    private fun germanNumber(value: Double): String = String.format(Locale.GERMANY, "%.6f", value).trimEnd('0').trimEnd(',')
+    /** Number in the UI language without trailing zeros: 4.5 → "4,5" (de) / "4.5" (en), 55.0 → "55". */
+    private fun number(value: Double): String = Texts.number(value, 6).trimEnd('0').trimEnd(',', '.')
 }
 
 /**
@@ -115,30 +116,32 @@ object CuttingGuideBuilder {
 internal object CuttingGuideText {
     /** "Material: … · Teilscheibe: … · Symmetrie: …" (material omitted if the stone has none). */
     fun metaLine(gem: GemModel): String {
-        val material = gem.materialLabelDe
+        val sep = CompilerTexts.get("guide.meta.separator")
+        val material = gem.materialLabel
         return buildString {
-            if (material != null) append("Material: ").append(material).append(" · ")
-            append("Teilscheibe: ")
+            if (material != null) append(CompilerTexts.get("guide.meta.material")).append(material).append(sep)
+            append(CompilerTexts.get("guide.meta.gear"))
                 .append(gem.gear)
-                .append(" · Symmetrie: ")
+                .append(sep)
+                .append(CompilerTexts.get("guide.meta.symmetry"))
                 .append(gem.symmetry)
         }
     }
 
-    /** Angle with German decimal comma and degree sign; "–" for the table. */
-    fun angleText(step: CuttingStep): String = step.angle?.let { String.format(Locale.GERMANY, "%.2f", it) + "°" } ?: "–"
+    /** Angle with the UI-language decimal separator and degree sign; "–" for the table. */
+    fun angleText(step: CuttingStep): String = step.angle?.let { Texts.number(it, 2) + "°" } ?: "–"
 
     /** Index positions joined with "-"; "–" for the table. */
     fun indexText(step: CuttingStep): String = if (step.indexes.isEmpty()) "–" else step.indexes.joinToString("-")
 
     /** Cut spec text, with the frosted suffix if the facet is frosted. */
-    fun cutText(step: CuttingStep): String = if (step.frosted) step.cut + ", mattiert – nicht polieren" else step.cut
+    fun cutText(step: CuttingStep): String = if (step.frosted) step.cut + CompilerTexts.get("cut.frosted.suffix") else step.cut
 
     /** Note about the frosted facets, or null if there are none. */
     fun frostedNote(steps: List<CuttingStep>): String? {
         val frostedNames = steps.filter { it.frosted }.map { it.name }
         if (frostedNames.isEmpty()) return null
-        return "Mattierte Facetten nach dem Vorpolieren nicht polieren: " + frostedNames.joinToString(", ") + "."
+        return CompilerTexts.get("guide.frosted.note", frostedNames.joinToString(", "))
     }
 
     /** Escapes &, <, > and " for use in HTML text and attribute values. */
@@ -155,9 +158,23 @@ object CuttingGuideMarkdown {
     fun write(guide: CuttingGuide): String {
         val gem = guide.gem
         return buildString {
-            append("# Schleifanleitung: ").append(escape(gem.name)).append("\n\n")
+            append("# ").append(CompilerTexts.get("guide.title", escape(gem.name))).append("\n\n")
             append(CuttingGuideText.metaLine(gem)).append("\n\n")
-            append("| Nr. | Etage | Facette | Winkel | Index | Schnittvorgabe | Anzahl |\n")
+            append("| ")
+                .append(CompilerTexts.get("guide.column.number"))
+                .append(" | ")
+                .append(CompilerTexts.get("guide.column.tier"))
+                .append(" | ")
+                .append(CompilerTexts.get("guide.column.facet"))
+                .append(" | ")
+                .append(CompilerTexts.get("guide.column.angle"))
+                .append(" | ")
+                .append(CompilerTexts.get("guide.column.index"))
+                .append(" | ")
+                .append(CompilerTexts.get("guide.column.cut"))
+                .append(" | ")
+                .append(CompilerTexts.get("guide.column.count"))
+                .append(" |\n")
             append("|---:|---|---|---:|---|---|---:|\n")
             for (step in guide.steps) {
                 append("| ")
@@ -177,7 +194,7 @@ object CuttingGuideMarkdown {
                     .append(" |\n")
             }
             CuttingGuideText.frostedNote(guide.steps)?.let { append("\n").append(it).append("\n") }
-            append("\n## Maße\n\n```text\n")
+            append("\n## ").append(CompilerTexts.get("guide.measurements")).append("\n\n```text\n")
             append(Summary.write(gem))
             append("```\n")
         }

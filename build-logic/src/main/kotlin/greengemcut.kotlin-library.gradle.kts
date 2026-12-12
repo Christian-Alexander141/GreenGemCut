@@ -20,4 +20,6 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // Tests run in German, so the existing assertions on German texts stay unchanged (ADR 0018).
+    systemProperty("greengemcut.language", "de")
 }

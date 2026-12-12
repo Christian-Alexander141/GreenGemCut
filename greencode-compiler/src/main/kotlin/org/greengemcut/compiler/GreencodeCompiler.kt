@@ -42,6 +42,7 @@ import org.greengemcut.materials.Material
 import org.greengemcut.materials.MaterialChoice
 import org.greengemcut.materials.MaterialDatabase
 import org.greengemcut.materials.Tone
+import org.greengemcut.texts.Texts
 import kotlin.math.max
 
 data class CompilationResult(
@@ -72,7 +73,7 @@ object GreencodeCompiler {
             if (header.version != GreencodeLanguage.VERSION) {
                 analyzer.error(
                     "GC-E030",
-                    "Sprachversion ${header.version} wird nicht unterstützt; unterstützt wird ${GreencodeLanguage.VERSION}.",
+                    CompilerTexts.get("GC-E030", header.version, GreencodeLanguage.VERSION),
                     header.span,
                 )
             }
@@ -164,15 +165,19 @@ private class Analyzer(
                 if (angle < critical && facet.decl.name in present) {
                     warning(
                         "GC-W020",
-                        "Pavillonwinkel ${degrees(angle)} liegt unter dem kritischen Winkel von ${material.nameDe} " +
-                            "(${degrees(critical)}): Licht tritt durch den Pavillon aus, der Stein wird dort dunkel.",
+                        CompilerTexts.get(
+                            "GC-W020",
+                            degrees(angle),
+                            material.displayName(Texts.language),
+                            degrees(critical),
+                        ),
                         facet.decl.angleSpan ?: facet.decl.nameSpan,
                     )
                 }
             }
     }
 
-    private fun degrees(value: Double) = String.format(java.util.Locale.GERMANY, "%.1f°", value)
+    private fun degrees(value: Double) = Texts.number(value, 1) + "°"
 
     // --- Stone properties ---------------------------------------------------------------------------------------
 
@@ -180,7 +185,7 @@ private class Analyzer(
         val seen = HashMap<Class<*>, Property>()
         for (property in stone.properties) {
             if (seen.putIfAbsent(property.javaClass, property) != null) {
-                error("GC-E031", "Diese Angabe ist mehrfach vorhanden; nur die erste gilt.", property.span)
+                error("GC-E031", CompilerTexts.get("GC-E031"), property.span)
             }
         }
         return seen.values.toList()
@@ -189,11 +194,11 @@ private class Analyzer(
     private fun gear(properties: List<Property>): Int? {
         val gear = properties.firstOrNull { it is GearProperty } as GearProperty?
         if (gear == null) {
-            error("GC-E032", "Teilscheibe fehlt, z. B. 'gear 96'.", stone.nameSpan)
+            error("GC-E032", CompilerTexts.get("GC-E032"), stone.nameSpan)
             return null
         }
         if (gear.teeth !in 2..1000) {
-            error("GC-E033", "Die Teilscheibe muss zwischen 2 und 1000 Teilungen haben.", gear.span)
+            error("GC-E033", CompilerTexts.get("GC-E033"), gear.span)
             return null
         }
         return gear.teeth
@@ -205,13 +210,13 @@ private class Analyzer(
     ): Symmetry {
         val property = properties.firstOrNull { it is SymmetryProperty } as SymmetryProperty? ?: return Symmetry(1, false)
         if (property.fold < 1) {
-            error("GC-E034", "Die Symmetrie muss mindestens 1-zählig sein.", property.span)
+            error("GC-E034", CompilerTexts.get("GC-E034"), property.span)
             return Symmetry(1, property.mirror)
         }
         if (gear != null && gear % property.fold != 0) {
             error(
                 "GC-E035",
-                "${property.fold}-zählige Symmetrie passt nicht zur Teilscheibe $gear ($gear ist nicht durch ${property.fold} teilbar).",
+                CompilerTexts.get("GC-E035", property.fold, gear),
                 property.span,
             )
             return Symmetry(1, property.mirror)
@@ -224,11 +229,11 @@ private class Analyzer(
         symmetry: Symmetry,
     ): Outline? {
         if (property == null) {
-            error("GC-E036", "Umriss fehlt, z. B. 'outline round 10 mm'.", stone.nameSpan)
+            error("GC-E036", CompilerTexts.get("GC-E036"), stone.nameSpan)
             return null
         }
         if (property.dimensions.any { it <= 0.0 }) {
-            error("GC-E037", "Maße müssen größer als 0 sein.", property.span)
+            error("GC-E037", CompilerTexts.get("GC-E037"), property.span)
             return null
         }
         val maxFold =
@@ -240,7 +245,7 @@ private class Analyzer(
         if (symmetry.fold > maxFold || (maxFold == 4 && symmetry.fold == 3)) {
             error(
                 "GC-E038",
-                "${symmetry.fold}-zählige Symmetrie passt nicht zum Umriss '${property.shape.keyword}' (möglich: höchstens $maxFold-zählig).",
+                CompilerTexts.get("GC-E038", symmetry.fold, property.shape.keyword, maxFold),
                 property.span,
             )
         }
@@ -265,7 +270,7 @@ private class Analyzer(
                 LengthUnit.MILLIMETRE -> property.value
             }
         if (property != null && thickness >= outline.width) {
-            error("GC-E039", "Die Rondiste ist dicker als der Stein breit ist.", property.span)
+            error("GC-E039", CompilerTexts.get("GC-E039"), property.span)
             return null
         }
         return thickness
@@ -274,13 +279,13 @@ private class Analyzer(
     private fun material(properties: List<Property>): MaterialChoice? {
         val property = properties.firstOrNull { it is MaterialProperty } as MaterialProperty?
         if (property == null) {
-            warning("GC-W001", "Kein Material angegeben – Gewicht und Materialprüfungen entfallen.", stone.nameSpan)
+            warning("GC-W001", CompilerTexts.get("GC-W001"), stone.nameSpan)
             return null
         }
         val choice = materials.resolve(property.id)
         if (choice == null) {
-            val suggestion = closest(property.id, materials.names)?.let { " Meinten Sie '$it'?" } ?: ""
-            error("GC-E040", "Unbekanntes Material '${property.id}'.$suggestion", property.span)
+            val suggestion = closest(property.id, materials.names)?.let { CompilerTexts.get("suggestion", it) } ?: ""
+            error("GC-E040", CompilerTexts.get("GC-E040", property.id, suggestion), property.span)
         }
         return choice
     }
@@ -293,17 +298,17 @@ private class Analyzer(
             if (exact ==
                 null
             ) {
-                error("GC-E055", "Farbcode '$code' ist ungültig; erwartet wird #RRGGBB, z. B. \"#7C42B8\".", property.valueSpan)
+                error("GC-E055", CompilerTexts.get("GC-E055", code), property.valueSpan)
             }
             return exact
         }
         val hueWord = property.hue ?: return null
         val hue = Hue.find(hueWord)
         if (hue == null) {
-            val suggestion = closest(hueWord, Hue.entries.map { it.id })?.let { " Meinten Sie '$it'?" } ?: ""
+            val suggestion = closest(hueWord, Hue.entries.map { it.id })?.let { CompilerTexts.get("suggestion", it) } ?: ""
             error(
                 "GC-E053",
-                "Unbekannter Farbton '$hueWord'.$suggestion Erlaubt: ${Hue.entries.joinToString(", ") { it.id }}.",
+                CompilerTexts.get("GC-E053", hueWord, suggestion, Hue.entries.joinToString(", ") { it.id }),
                 property.valueSpan,
             )
         }
@@ -313,13 +318,13 @@ private class Analyzer(
                 Tone.MEDIUM
             } else {
                 Tone.find(toneWord) ?: run {
-                    error("GC-E054", "Unbekannter Ton '$toneWord'. Erlaubt: light, medium, dark.", property.toneSpan)
+                    error("GC-E054", CompilerTexts.get("GC-E054", toneWord), property.toneSpan)
                     null
                 }
             }
         if (hue == null || tone == null) return null
         if (toneWord != null && !hue.hasTone) {
-            warning("GC-W004", "'${hue.id}' hat keinen helleren oder dunkleren Ton; '$toneWord' wird ignoriert.", property.toneSpan)
+            warning("GC-W004", CompilerTexts.get("GC-W004", hue.id, toneWord), property.toneSpan)
         }
         return BodyColor.Named(hue, tone)
     }
@@ -348,7 +353,7 @@ private class Analyzer(
             for (decl in tierBlock.facets) {
                 val previous = groupByName[decl.name]
                 if (previous != null) {
-                    error("GC-E041", "Der Facettenname '${decl.name}' ist bereits vergeben.", decl.nameSpan)
+                    error("GC-E041", CompilerTexts.get("GC-E041", decl.name), decl.nameSpan)
                     continue
                 }
                 val stepIndex = steps.size
@@ -356,7 +361,7 @@ private class Analyzer(
                 val rule = cutRule(decl, tierBlock.kind, groupByName) ?: continue
 
                 if (cut is TableCut) {
-                    if (tableSeen) error("GC-E042", "Ein Stein hat nur eine Tafel.", decl.nameSpan)
+                    if (tableSeen) error("GC-E042", CompilerTexts.get("GC-E042"), decl.nameSpan)
                     tableSeen = true
                     val facet = PlannedFacet(decl, tier, FacetKind.TABLE, stepIndex)
                     val tag = nextTag++
@@ -369,11 +374,11 @@ private class Analyzer(
 
                 val angle = decl.angle ?: continue
                 if (angle <= 0.0 || angle > 90.0) {
-                    error("GC-E043", "Der Winkel muss größer als 0° und höchstens 90° sein.", decl.angleSpan)
+                    error("GC-E043", CompilerTexts.get("GC-E043"), decl.angleSpan)
                     continue
                 }
                 if (cut is CenterCut && angle == 90.0) {
-                    error("GC-E044", "'center' ist bei 90° nicht möglich: Eine senkrechte Facette erreicht die Steinachse nicht.", cut.span)
+                    error("GC-E044", CompilerTexts.get("GC-E044.long"), cut.span)
                     continue
                 }
                 val kind =
@@ -387,12 +392,12 @@ private class Analyzer(
                 val covered = HashSet<Int>()
                 for (indexRef in decl.indexes) {
                     if (indexChecks && indexRef.value !in 0..gear) {
-                        error("GC-E045", "Index ${indexRef.value} liegt außerhalb der Teilscheibe (1–$gear).", indexRef.span)
+                        error("GC-E045", CompilerTexts.get("GC-E045", indexRef.value, gear), indexRef.span)
                         continue
                     }
                     val positions = symmetry.orbit(indexRef.value, gear)
                     if (positions.any { it in covered }) {
-                        warning("GC-W002", "Index ${indexRef.value} ist durch die Symmetrie bereits enthalten.", indexRef.span)
+                        warning("GC-W002", CompilerTexts.get("GC-W002", indexRef.value), indexRef.span)
                         continue
                     }
                     covered += positions
@@ -432,7 +437,7 @@ private class Analyzer(
 
             is DepthCut -> {
                 if (cut.millimetres <= 0.0) {
-                    error("GC-E046", "Der Abstand muss größer als 0 mm sein.", cut.span)
+                    error("GC-E046", CompilerTexts.get("GC-E046"), cut.span)
                     null
                 } else {
                     CutRule.Depth(cut.millimetres)
@@ -441,7 +446,7 @@ private class Analyzer(
 
             is LevelCut -> {
                 if (cut.millimetres <= 0.0) {
-                    error("GC-E052", "Die Höhe muss größer als 0 mm sein; 'level' misst ab der Rondiste.", cut.span)
+                    error("GC-E052", CompilerTexts.get("GC-E052"), cut.span)
                     null
                 } else {
                     CutRule.Level(cut.millimetres)
@@ -451,12 +456,12 @@ private class Analyzer(
             is TableCut -> {
                 when {
                     tier != TierKind.CROWN -> {
-                        error("GC-E047", "Eine Tafel ist nur in der Krone möglich.", decl.span)
+                        error("GC-E047", CompilerTexts.get("GC-E047"), decl.span)
                         null
                     }
 
                     cut.percent <= 0.0 || cut.percent >= 100.0 -> {
-                        error("GC-E048", "Die Tafelgröße muss zwischen 0 % und 100 % liegen.", cut.span)
+                        error("GC-E048", CompilerTexts.get("GC-E048"), cut.span)
                         null
                     }
 
@@ -482,18 +487,18 @@ private class Analyzer(
             val group = groupByName[target.name]
             when {
                 target.name == decl.name -> {
-                    error("GC-E049", "Eine Facette kann nicht sich selbst treffen.", target.span)
+                    error("GC-E049", CompilerTexts.get("GC-E049"), target.span)
                     valid = false
                 }
 
                 group == null -> {
-                    val suggestion = closest(target.name, groupByName.keys)?.let { " Meinten Sie '$it'?" } ?: ""
-                    error("GC-E050", "Facette '${target.name}' ist nicht (oder erst später) definiert.$suggestion", target.span)
+                    val suggestion = closest(target.name, groupByName.keys)?.let { CompilerTexts.get("suggestion", it) } ?: ""
+                    error("GC-E050", CompilerTexts.get("GC-E050", target.name, suggestion), target.span)
                     valid = false
                 }
 
                 group in groups -> {
-                    warning("GC-W003", "Facette '${target.name}' ist doppelt genannt.", target.span)
+                    warning("GC-W003", CompilerTexts.get("GC-W003", target.name), target.span)
                 }
 
                 else -> {
@@ -502,7 +507,7 @@ private class Analyzer(
             }
         }
         if (valid && groups.size < 2) {
-            error("GC-E051", "Ein Treffpunkt braucht mindestens zwei verschiedene Facetten, z. B. 'meet P1, G1'.", cut.span)
+            error("GC-E051", CompilerTexts.get("GC-E051"), cut.span)
             valid = false
         }
         return if (valid) CutRule.Meet(groups) else null
@@ -519,51 +524,51 @@ private class Analyzer(
             if (problem.kind == ProblemKind.RAW_BLOCK_REMAINS) {
                 warning(
                     "GC-W012",
-                    "Der Stein ist nicht rundum geschliffen: Teile des Rohblocks sind übrig. Fehlen Rondisten-, Pavillon- oder Kronenfacetten?",
+                    CompilerTexts.get("GC-W012"),
                     stone.nameSpan,
                 )
                 continue
             }
             val facet = planned.firstOrNull { it.stepIndex == problem.stepIndex } ?: continue
             val name = facet.decl.name
-            val targets = (facet.decl.cut as? MeetCut)?.targets?.joinToString(" und ") { it.name }
+            val targets = (facet.decl.cut as? MeetCut)?.targets?.joinToString(CompilerTexts.get("meet.join")) { it.name }
             when (problem.kind) {
                 ProblemKind.RAW_BLOCK_REMAINS -> Unit
 
                 ProblemKind.NO_EFFECT -> {
-                    warning("GC-W010", "Facette '$name' trägt nichts ab.", facet.decl.nameSpan)
+                    warning("GC-W010", CompilerTexts.get("GC-W010", name), facet.decl.nameSpan)
                 }
 
                 ProblemKind.REMOVED_LATER -> {
-                    warning("GC-W011", "Facette '$name' wird durch spätere Facetten vollständig abgetragen.", facet.decl.nameSpan)
+                    warning("GC-W011", CompilerTexts.get("GC-W011", name), facet.decl.nameSpan)
                 }
 
                 ProblemKind.MEET_TARGETS_DO_NOT_TOUCH -> {
-                    error("GC-E060", "Kein Treffpunkt: Die Facetten $targets berühren sich nicht.", facet.decl.cut.span)
+                    error("GC-E060", CompilerTexts.get("GC-E060", targets), facet.decl.cut.span)
                 }
 
                 ProblemKind.MEET_NOT_REACHED -> {
                     error(
                         "GC-E061",
-                        "Treffpunkt nicht bestimmbar: Die Facetten $targets berühren sich, egal wie tief '$name' geschliffen wird.",
+                        CompilerTexts.get("GC-E061", targets, name),
                         facet.decl.cut.span,
                     )
                 }
 
                 ProblemKind.CENTER_VERTICAL -> {
-                    error("GC-E044", "'center' ist bei 90° nicht möglich.", facet.decl.cut.span)
+                    error("GC-E044", CompilerTexts.get("GC-E044.short"), facet.decl.cut.span)
                 }
 
                 ProblemKind.LEVEL_OUTSIDE_STONE -> {
-                    error("GC-E064", "Der Stein reicht nicht bis zu dieser Höhe.", facet.decl.cut.span)
+                    error("GC-E064", CompilerTexts.get("GC-E064"), facet.decl.cut.span)
                 }
 
                 ProblemKind.TABLE_RATIO_UNREACHABLE -> {
-                    error("GC-E062", "Diese Tafelgröße ist mit der Krone nicht erreichbar.", facet.decl.cut.span)
+                    error("GC-E062", CompilerTexts.get("GC-E062"), facet.decl.cut.span)
                 }
 
                 ProblemKind.STONE_EMPTY -> {
-                    error("GC-E063", "Facette '$name' schleift den ganzen Stein weg.", facet.decl.nameSpan)
+                    error("GC-E063", CompilerTexts.get("GC-E063", name), facet.decl.nameSpan)
                 }
             }
         }

@@ -59,7 +59,7 @@ class Lexer(
                 char == '×' -> single(TokenKind.TIMES, start)
                 else -> {
                     pos++
-                    diagnostics += Diagnostic.error("GC-E001", "Unerwartetes Zeichen '$char'.", Span(start, pos))
+                    diagnostics += Diagnostic.error("GC-E001", LangTexts.get("GC-E001", char), Span(start, pos))
                 }
             }
         }
@@ -117,7 +117,7 @@ class Lexer(
         if (pos < text.length && text[pos] == '"') {
             pos++
         } else {
-            diagnostics += Diagnostic.error("GC-E002", "Zeichenkette ist nicht abgeschlossen: '\"' fehlt.", Span(start, pos))
+            diagnostics += Diagnostic.error("GC-E002", LangTexts.get("GC-E002"), Span(start, pos))
         }
         tokens += Token(TokenKind.STRING, value.toString(), Span(start, pos), newlineBefore)
         newlineBefore = false

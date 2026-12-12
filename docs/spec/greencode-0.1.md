@@ -388,7 +388,7 @@ Einfacher Rundschliff – Quarz
 
 ## 12. Meldungen
 
-Meldungen haben einen festen Code. Fehler (`GC-E…`) verhindern die Berechnung des Steins, Warnungen (`GC-W…`) nicht. Format auf der Kommandozeile:
+Meldungen haben einen festen Code. Fehler (`GC-E…`) verhindern die Berechnung des Steins, Warnungen (`GC-W…`) nicht. Die Texte in diesem Abschnitt stehen auf Deutsch; GreenGemCut gibt die Meldungen auch auf Englisch aus (ADR 0018), die Codes sind in beiden Sprachen gleich. Format auf der Kommandozeile:
 
 ```text
 datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) definiert. Meinten Sie 'P2'?

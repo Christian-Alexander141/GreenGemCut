@@ -23,7 +23,7 @@ Datum: 2026-12-12
   - `Texts.language`: die aktuelle Sprache. Die Quelle ist austauschbar: Die Kommandozeile setzt sie fest, die IDE fragt die Plattform.
   - `TextBundle`: lädt eine Sprachdatei und setzt Platzhalter `{0}`, `{1}` … ein – **ohne** `MessageFormat`, damit Apostrophe und geschweifte Klammern im Text nichts Besonderes bedeuten.
   - Zahlen in Texten je Sprache (`1,5` und `1.5`).
-  - `TextBundleCheck`: prüft, dass beide Sprachdateien dieselben Schlüssel und dieselben Platzhalter haben. Jedes Modul ruft das in einem Test auf.
+  - `TextBundleCheck`: prüft, dass beide Sprachdateien dieselben Schlüssel und dieselben Platzhalter haben. Es meldet auch Leerzeichen, die beim Laden oder im Editor verloren gehen (am Anfang `\ `, am Ende `\u0020` schreiben), und einen Backslash vor einem Anführungszeichen. Jedes Modul ruft das in einem Test auf.
 - **Dateien:** je Modul `src/main/resources/org/greengemcut/<paket>/texts.properties` (Englisch, Grunddatei) und `texts_de.properties` (Deutsch), in UTF-8. Englisch ist die Grunddatei, weil die Plattform das so erwartet und weitere Sprachen dann nur Zusätze sind. Geladen wird ohne Rückfall auf die Systemsprache (`ResourceBundle.Control.getNoFallbackControl`).
 - **Welche Sprache gilt:**
   - Kommandozeile: `--lang de|en`, sonst die Systemsprache (Deutsch bei `de`, sonst Englisch).

@@ -1,5 +1,7 @@
 package org.greengemcut.compiler.export
 
+import org.greengemcut.compiler.CompilerTexts
+import org.greengemcut.texts.Texts
 import java.util.Base64
 
 /**
@@ -21,10 +23,10 @@ object CuttingGuideHtml {
         val gem = guide.gem
         val esc: (String) -> String = CuttingGuideText::htmlEscape
         return buildString {
-            append("<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n")
+            append("<!DOCTYPE html>\n<html lang=\"").append(Texts.language.tag).append("\">\n<head>\n")
             append("<meta charset=\"utf-8\">\n")
             append("<meta http-equiv=\"Content-Security-Policy\" content=\"").append(HTML_PAGE_CSP).append("\">\n")
-            append("<title>Schleifanleitung: ").append(esc(gem.name)).append("</title>\n")
+            append("<title>").append(esc(CompilerTexts.get("guide.title", gem.name))).append("</title>\n")
             append(
                 """
                 <style>
@@ -47,17 +49,33 @@ object CuttingGuideHtml {
                 """.trimIndent(),
             )
             append("\n</head>\n<body>\n")
-            append("<h1>Schleifanleitung: ").append(esc(gem.name)).append("</h1>\n")
+            append("<h1>").append(esc(CompilerTexts.get("guide.title", gem.name))).append("</h1>\n")
             append("<p class=\"meta\">").append(esc(CuttingGuideText.metaLine(gem))).append("</p>\n")
             if (overviewPng != null) {
                 append("<img src=\"data:image/png;base64,")
                     .append(Base64.getEncoder().encodeToString(overviewPng))
-                    .append("\" alt=\"Krone, Seite, Pavillon und Perspektive\">\n")
+                    .append("\" alt=\"")
+                    .append(esc(CompilerTexts.get("guide.image.alt")))
+                    .append("\">\n")
             }
             append("<table>\n<thead>\n<tr>")
-            append("<th class=\"num\">Nr.</th><th>Etage</th><th>Facette</th><th class=\"num\">Winkel</th>")
+            append("<th class=\"num\">")
+                .append(CompilerTexts.get("guide.column.number"))
+                .append("</th><th>")
+                .append(CompilerTexts.get("guide.column.tier"))
+                .append("</th><th>")
+                .append(CompilerTexts.get("guide.column.facet"))
+                .append("</th><th class=\"num\">")
+                .append(CompilerTexts.get("guide.column.angle"))
+                .append("</th>")
             // Index stays left-aligned: long index lists wrap, and right-aligned wraps are hard to read at the machine.
-            append("<th>Index</th><th>Schnittvorgabe</th><th class=\"num\">Anzahl</th>")
+            append("<th>")
+                .append(CompilerTexts.get("guide.column.index"))
+                .append("</th><th>")
+                .append(CompilerTexts.get("guide.column.cut"))
+                .append("</th><th class=\"num\">")
+                .append(CompilerTexts.get("guide.column.count"))
+                .append("</th>")
             append("</tr>\n</thead>\n<tbody>\n")
             for (step in guide.steps) {
                 append("<tr><td class=\"num\">")
@@ -78,8 +96,10 @@ object CuttingGuideHtml {
             }
             append("</tbody>\n</table>\n")
             CuttingGuideText.frostedNote(guide.steps)?.let { append("<p>").append(esc(it)).append("</p>\n") }
-            append("<h2>Maße</h2>\n<pre>").append(esc(Summary.write(gem))).append("</pre>\n")
-            append("<footer><p>Erstellt mit GreenGemCut · Maße und Lage am Dop vor dem Schleifen am Stein prüfen.</p></footer>\n")
+            append(
+                "<h2>",
+            ).append(CompilerTexts.get("guide.measurements")).append("</h2>\n<pre>").append(esc(Summary.write(gem))).append("</pre>\n")
+            append("<footer><p>").append(esc(CompilerTexts.get("guide.footer"))).append("</p></footer>\n")
             append("</body>\n</html>\n")
         }
     }

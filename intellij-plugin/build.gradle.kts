@@ -58,3 +58,8 @@ tasks.prepareSandbox {
         into(intellijPlatform.projectName)
     }
 }
+
+tasks.withType<Test>().configureEach {
+    // Tests run in German, so the core texts stay German in the plugin tests until Aufgabe 28 (ADR 0018).
+    systemProperty("greengemcut.language", "de")
+}

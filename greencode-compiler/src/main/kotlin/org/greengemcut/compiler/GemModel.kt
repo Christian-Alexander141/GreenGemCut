@@ -5,6 +5,8 @@ import org.greengemcut.materials.BodyColor
 import org.greengemcut.materials.Material
 import org.greengemcut.materials.MaterialChoice
 import org.greengemcut.materials.Variety
+import org.greengemcut.texts.Texts
+import java.util.Locale
 
 enum class FacetKind(
     val labelDe: String,
@@ -16,6 +18,10 @@ enum class FacetKind(
 
     /** Uncut surface of the raw block; only present if the stone is not closed. */
     RAW("Rohblock"),
+    ;
+
+    /** Label in the current UI language (ADR 0018); [labelDe] stays for machine formats like JSON. */
+    val label: String get() = CompilerTexts.get("facetkind.${name.lowercase(Locale.ROOT)}")
 }
 
 /** One facet of the finished stone. [index] is the position on the index gear, null for the table. */
@@ -74,6 +80,9 @@ data class GemModel(
 
     /** German name of the material, e.g. „Amethyst (Quarz)“; null without material. */
     val materialLabelDe: String? get() = material?.let { MaterialChoice(it, variety).labelDe }
+
+    /** Name of the material in the current UI language, e.g. "Amethyst (Quartz)"; null without material. */
+    val materialLabel: String? get() = material?.let { MaterialChoice(it, variety).label(Texts.language) }
 
     fun facetCount(kind: FacetKind): Int = facets.count { it.kind == kind }
 }

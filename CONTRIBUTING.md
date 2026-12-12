@@ -28,7 +28,7 @@ Der Aufbau des Projekts ist im [Projektplan](docs/projektplan.md#6-architektur) 
 
 ## Regeln für Code
 
-- **Sprache:** Code, Bezeichner und Kommentare auf Englisch; Dokumentation und Meldungen an Benutzer vorerst auf Deutsch.
+- **Sprache:** Code, Bezeichner und Kommentare auf Englisch. Texte für Anwender (Meldungen, Exporte, Doku in der IDE) gehören in **beide** Sprachdateien des Moduls (`texts.properties` = Englisch, `texts_de.properties` = Deutsch, [ADR 0018](docs/adr/0018-deutsch-und-englisch.md)); Doku-Dateien auf Deutsch.
 - **Codestil:** [ktlint](https://pinterest.github.io/ktlint/) mit dem offiziellen Kotlin-Stil; die CI prüft das.
 - **Tests:** Jede Änderung an Verhalten braucht Tests. Für Compiler-Meldungen gilt: ein Testfall, der die Meldung auslöst, und einer, der sie nicht auslöst.
 - **Entscheidungen:** Wer eine Architekturentscheidung trifft oder ändert, legt ein kurzes [ADR](docs/adr/) an.

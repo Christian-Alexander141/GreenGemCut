@@ -1,9 +1,11 @@
 package org.greengemcut.compiler.export
 
+import org.greengemcut.compiler.CompilerTexts
 import org.greengemcut.compiler.FacetKind
 import org.greengemcut.compiler.GemModel
 import org.greengemcut.geometry.Vec3
 import org.greengemcut.materials.BodyColor
+import org.greengemcut.texts.Texts
 import java.util.Locale
 
 /** Formats a coordinate compactly: at most 6 decimals (1 nm), no trailing zeros. */
@@ -168,39 +170,46 @@ object Summary {
     fun write(gem: GemModel): String {
         val m = gem.measurements
 
-        fun mm(value: Double) = String.format(Locale.GERMANY, "%.2f", value)
+        fun mm(value: Double) = Texts.number(value, 2)
 
-        fun pct(value: Double) = String.format(Locale.GERMANY, "%.1f", value)
+        fun pct(value: Double) = Texts.number(value, 1)
+
+        /** "  <label>" padded so the values line up in both languages. */
+        fun label(key: String) = "  " + CompilerTexts.get(key).padEnd(17)
         val counts =
             listOf(FacetKind.PAVILION, FacetKind.GIRDLE, FacetKind.CROWN, FacetKind.TABLE)
                 .filter { gem.facetCount(it) > 0 }
-                .joinToString(", ") { "${it.labelDe} ${gem.facetCount(it)}" }
+                .joinToString(", ") { "${it.label} ${gem.facetCount(it)}" }
         return buildString {
             append(gem.name)
-            gem.material?.let { append(" – ").append(it.nameDe) }
+            gem.material?.let { append(" – ").append(it.displayName(Texts.language)) }
             append('\n')
-            append("  Facetten:        ")
+            append(label("summary.facets"))
                 .append(gem.facetCount)
                 .append(" (")
                 .append(counts)
                 .append(")\n")
-            append(
-                "  L × B × H:       ",
-            ).append(mm(m.length)).append(" × ").append(mm(m.width)).append(" × ").append(mm(m.totalHeight)).append(" mm\n")
-            append("  Krone:           ")
+            append(label("summary.dimensions"))
+                .append(mm(m.length))
+                .append(" × ")
+                .append(mm(m.width))
+                .append(" × ")
+                .append(mm(m.totalHeight))
+                .append(" mm\n")
+            append(label("summary.crown"))
                 .append(mm(m.crownHeight))
                 .append(" mm (")
                 .append(pct(m.crownHeightPercent))
                 .append(" %)\n")
-            append("  Pavillon:        ")
+            append(label("summary.pavilion"))
                 .append(mm(m.pavilionDepth))
                 .append(" mm (")
                 .append(pct(m.pavilionDepthPercent))
                 .append(" %)\n")
-            append("  Rondiste:        ").append(mm(m.girdleThickness)).append(" mm\n")
-            m.tableRatio?.let { append("  Tafel:           ").append(pct(it * 100.0)).append(" %\n") }
-            append("  Volumen:         ").append(mm(m.volume)).append(" mm³")
-            m.caratWeight?.let { append(", ca. ").append(mm(it)).append(" ct") }
+            append(label("summary.girdle")).append(mm(m.girdleThickness)).append(" mm\n")
+            m.tableRatio?.let { append(label("summary.table")).append(pct(it * 100.0)).append(" %\n") }
+            append(label("summary.volume")).append(mm(m.volume)).append(" mm³")
+            m.caratWeight?.let { append(", ").append(CompilerTexts.get("summary.approx")).append(mm(it)).append(" ct") }
             append('\n')
         }
     }

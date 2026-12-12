@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":gem-texts"))
     api(project(":greencode-lang"))
     api(project(":gem-geometry"))
     api(project(":gem-materials"))

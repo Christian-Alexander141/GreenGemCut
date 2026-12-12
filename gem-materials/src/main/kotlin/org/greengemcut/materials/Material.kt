@@ -1,5 +1,6 @@
 package org.greengemcut.materials
 
+import org.greengemcut.texts.UiLanguage
 import kotlin.math.asin
 
 enum class Cleavage { NONE, POOR, IMPERFECT, GOOD, PERFECT }
@@ -40,6 +41,9 @@ data class Material(
 ) {
     fun variety(id: String): Variety? = varieties.firstOrNull { it.id.equals(id, ignoreCase = true) }
 
+    /** The display name in [language] (ADR 0018): German `nameDe`, otherwise `nameEn`. */
+    fun displayName(language: UiLanguage): String = if (language == UiLanguage.GERMAN) nameDe else nameEn
+
     /**
      * Critical angle of total internal reflection in degrees, from the lowest refractive index.
      * Using the lowest value is conservative: light leaks out below this angle for every specimen.
@@ -56,7 +60,10 @@ data class Variety(
     val nameDe: String,
     val nameEn: String,
     val color: BodyColor?,
-)
+) {
+    /** The display name in [language] (ADR 0018): German `nameDe`, otherwise `nameEn`. */
+    fun displayName(language: UiLanguage): String = if (language == UiLanguage.GERMAN) nameDe else nameEn
+}
 
 /** What a name after `material` stands for: a material, possibly one of its varieties. */
 data class MaterialChoice(
@@ -68,6 +75,10 @@ data class MaterialChoice(
 
     /** German name, e.g. „Amethyst (Quarz)“ or „Quarz“. */
     val labelDe: String get() = if (variety != null) "${variety.nameDe} (${material.nameDe})" else material.nameDe
+
+    /** Name in [language], e.g. "Amethyst (Quartz)" or "Quartz" (ADR 0018). */
+    fun label(language: UiLanguage): String =
+        if (variety != null) "${variety.displayName(language)} (${material.displayName(language)})" else material.displayName(language)
 
     /** Colour without an explicit one: that of the variety, else that of the material. */
     val typicalColor: BodyColor? get() = variety?.color ?: material.color

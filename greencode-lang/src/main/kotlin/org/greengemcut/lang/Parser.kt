@@ -55,7 +55,7 @@ private class Parser(
         val header = parseHeader()
         val stone = parseStone()
         if (peek.kind != TokenKind.END_OF_FILE) {
-            report("GC-E003", "Unerwarteter Text nach dem Ende des Steins.", peek.span)
+            report("GC-E003", LangTexts.get("GC-E003"), peek.span)
         }
         return ParseResult(GreencodeFile(header, stone), diagnostics)
     }
@@ -64,12 +64,12 @@ private class Parser(
 
     private fun parseHeader(): Header? {
         if (!isKeyword("greencode")) {
-            report("GC-E004", "Die Datei muss mit 'greencode <version>' beginnen, z. B. 'greencode 0.1'.", peek.span)
+            report("GC-E004", LangTexts.get("GC-E004"), peek.span)
             return null
         }
         val keyword = advance()
         if (peek.kind != TokenKind.NUMBER) {
-            report("GC-E005", "Sprachversion erwartet, z. B. 'greencode 0.1'.", peek.span)
+            report("GC-E005", LangTexts.get("GC-E005"), peek.span)
             return null
         }
         val version = advance()
@@ -78,7 +78,7 @@ private class Parser(
 
     private fun parseStone(): StoneDecl? {
         if (!isKeyword("stone")) {
-            report("GC-E006", "'stone \"Name\" { … }' erwartet.", peek.span)
+            report("GC-E006", LangTexts.get("GC-E006"), peek.span)
             return null
         }
         val start = advance().span
@@ -86,11 +86,11 @@ private class Parser(
             if (peek.kind == TokenKind.STRING) {
                 advance()
             } else {
-                report("GC-E007", "Name des Steins in Anführungszeichen erwartet, z. B. stone \"Rundschliff\".", peek.span)
+                report("GC-E007", LangTexts.get("GC-E007"), peek.span)
                 Token(TokenKind.STRING, "", peek.span, false)
             }
         if (peek.kind != TokenKind.LEFT_BRACE) {
-            report("GC-E008", "'{' erwartet.", peek.span)
+            report("GC-E008", LangTexts.get("GC-E008.brace"), peek.span)
             return StoneDecl(name.text, name.span, emptyList(), emptyList(), start.cover(name.span))
         }
         advance()
@@ -111,7 +111,7 @@ private class Parser(
 
     private fun parseStoneItem(): Any {
         val token = peek
-        if (token.kind != TokenKind.IDENTIFIER) fail("GC-E009", "Angabe erwartet, z. B. 'material', 'gear' oder 'pavilion'.", token.span)
+        if (token.kind != TokenKind.IDENTIFIER) fail("GC-E009", LangTexts.get("GC-E009"), token.span)
         return when (token.text) {
             "material" -> parseMaterial()
             "color" -> parseColor()
@@ -124,11 +124,11 @@ private class Parser(
             else -> {
                 val looksLikeFacet = tokens.getOrNull(pos + 1)?.let { it.text == "angle" || it.text == "table" } == true
                 if (looksLikeFacet) {
-                    fail("GC-E010", "Facetten gehören in einen Block 'pavilion { … }' oder 'crown { … }'.", token.span)
+                    fail("GC-E010", LangTexts.get("GC-E010"), token.span)
                 }
                 fail(
                     "GC-E011",
-                    "Unbekannte Angabe '${token.text}'. Erwartet: material, color, gear, symmetry, outline, girdle, pavilion oder crown.",
+                    LangTexts.get("GC-E011", token.text),
                     token.span,
                 )
             }
@@ -139,7 +139,7 @@ private class Parser(
 
     private fun parseMaterial(): MaterialProperty {
         val start = advance().span
-        val id = expect(TokenKind.IDENTIFIER, "GC-E012", "Material erwartet, z. B. 'material quartz'.")
+        val id = expect(TokenKind.IDENTIFIER, "GC-E012", LangTexts.get("GC-E012"))
         return MaterialProperty(id.text, start.cover(id.span))
     }
 
@@ -151,7 +151,7 @@ private class Parser(
             return ColorProperty(null, null, value.text, value.span, null, start.cover(value.span))
         }
         if (value.kind != TokenKind.IDENTIFIER || value.newlineBefore || value.text in GREENCODE_KEYWORDS) {
-            fail("GC-E028", "Farbe erwartet, z. B. 'color violet', 'color blue dark' oder 'color \"#7C42B8\"'.", value.span)
+            fail("GC-E028", LangTexts.get("GC-E028"), value.span)
         }
         val hue = advance()
         // At stone level only keywords start a statement, so another word on the line is the tone.
@@ -162,13 +162,13 @@ private class Parser(
 
     private fun parseGear(): GearProperty {
         val start = advance().span
-        val teeth = expectInt("Zahl der Teilungen erwartet, z. B. 'gear 96'.")
+        val teeth = expectInt(LangTexts.get("GC-E025.gear"))
         return GearProperty(teeth.first, start.cover(teeth.second))
     }
 
     private fun parseSymmetry(): SymmetryProperty {
         val start = advance().span
-        val fold = expectInt("Zähligkeit erwartet, z. B. 'symmetry 8' oder 'symmetry 8 mirror'.")
+        val fold = expectInt(LangTexts.get("GC-E025.symmetry"))
         var end = fold.second
         val mirror = isKeyword("mirror")
         if (mirror) end = advance().span
@@ -180,17 +180,17 @@ private class Parser(
         val shapeToken = peek
         val shape =
             OutlineShape.entries.firstOrNull { shapeToken.kind == TokenKind.IDENTIFIER && it.keyword == shapeToken.text }
-                ?: fail("GC-E013", "Umrissform erwartet: round, oval, rectangle oder square.", shapeToken.span)
+                ?: fail("GC-E013", LangTexts.get("GC-E013"), shapeToken.span)
         advance()
-        val dimensions = mutableListOf(expectNumber("Maß in mm erwartet, z. B. 'outline ${shape.keyword} 10 mm'.").first)
+        val dimensions = mutableListOf(expectNumber(LangTexts.get("GC-E025.outline", shape.keyword)).first)
         if (shape.dimensionCount == 2) {
             if (peek.kind !=
                 TokenKind.TIMES
             ) {
-                fail("GC-E014", "Zweites Maß erwartet, z. B. 'outline ${shape.keyword} 14 x 10 mm'.", peek.span)
+                fail("GC-E014", LangTexts.get("GC-E014", shape.keyword), peek.span)
             }
             advance()
-            dimensions += expectNumber("Zweites Maß in mm erwartet.").first
+            dimensions += expectNumber(LangTexts.get("GC-E025.outline2")).first
         }
         val end = expectMillimetres()
         return OutlineProperty(shape, dimensions, start.cover(end))
@@ -198,7 +198,7 @@ private class Parser(
 
     private fun parseGirdle(): GirdleProperty {
         val start = advance().span
-        val value = expectNumber("Rondistendicke erwartet, z. B. 'girdle 0.2 mm' oder 'girdle 2 %'.").first
+        val value = expectNumber(LangTexts.get("GC-E025.girdle")).first
         if (peek.kind == TokenKind.PERCENT) {
             return GirdleProperty(value, LengthUnit.PERCENT, start.cover(advance().span))
         }
@@ -209,7 +209,7 @@ private class Parser(
 
     private fun parseTier(kind: TierKind): TierBlock {
         val start = advance().span
-        if (peek.kind != TokenKind.LEFT_BRACE) fail("GC-E008", "'{' nach '${kind.keyword}' erwartet.", peek.span)
+        if (peek.kind != TokenKind.LEFT_BRACE) fail("GC-E008", LangTexts.get("GC-E008.after", kind.keyword), peek.span)
         advance()
         val facets = mutableListOf<FacetDecl>()
         while (peek.kind != TokenKind.RIGHT_BRACE && peek.kind != TokenKind.END_OF_FILE) {
@@ -221,18 +221,18 @@ private class Parser(
 
     private fun parseFacet(): FacetDecl {
         val nameToken = peek
-        if (nameToken.kind != TokenKind.IDENTIFIER) fail("GC-E015", "Facettenname erwartet, z. B. 'P1'.", nameToken.span)
+        if (nameToken.kind != TokenKind.IDENTIFIER) fail("GC-E015", LangTexts.get("GC-E015"), nameToken.span)
         if (nameToken.text in GREENCODE_KEYWORDS) {
-            fail("GC-E016", "'${nameToken.text}' ist ein Schlüsselwort und kann kein Facettenname sein.", nameToken.span)
+            fail("GC-E016", LangTexts.get("GC-E016", nameToken.text), nameToken.span)
         }
         advance()
 
         if (isKeyword("table")) {
             advance()
-            if (!isKeyword("ratio")) fail("GC-E017", "'ratio' erwartet, z. B. 'T table ratio 55 %'.", peek.span)
+            if (!isKeyword("ratio")) fail("GC-E017", LangTexts.get("GC-E017"), peek.span)
             val cutStart = advance().span
-            val percent = expectNumber("Tafelgröße in Prozent erwartet, z. B. 'ratio 55 %'.").first
-            if (peek.kind != TokenKind.PERCENT) fail("GC-E018", "'%' erwartet.", peek.span)
+            val percent = expectNumber(LangTexts.get("GC-E025.table")).first
+            if (peek.kind != TokenKind.PERCENT) fail("GC-E018", LangTexts.get("GC-E018"), peek.span)
             val end = advance().span
             val frostedSpan = parseFrosted()
             return FacetDecl(
@@ -248,21 +248,21 @@ private class Parser(
             )
         }
 
-        if (!isKeyword("angle")) fail("GC-E019", "'angle' oder 'table' nach dem Facettennamen erwartet.", peek.span)
+        if (!isKeyword("angle")) fail("GC-E019", LangTexts.get("GC-E019"), peek.span)
         advance()
-        val (angle, angleSpan) = expectNumber("Winkel in Grad erwartet, z. B. 'angle 43.0'.")
+        val (angle, angleSpan) = expectNumber(LangTexts.get("GC-E025.angle"))
         var fullAngleSpan = angleSpan
         if (peek.kind == TokenKind.DEGREE) fullAngleSpan = angleSpan.cover(advance().span)
         if (peek.kind == TokenKind.COMMA && tokens.getOrNull(pos + 1)?.kind == TokenKind.NUMBER) {
-            fail("GC-E020", "Dezimalzahlen mit Punkt schreiben, z. B. 43.5 statt 43,5.", peek.span)
+            fail("GC-E020", LangTexts.get("GC-E020"), peek.span)
         }
 
-        if (!isKeyword("index")) fail("GC-E021", "'index' erwartet, z. B. 'index 96, 12'.", peek.span)
+        if (!isKeyword("index")) fail("GC-E021", LangTexts.get("GC-E021"), peek.span)
         advance()
         val indexes = mutableListOf<IndexRef>()
         do {
             if (indexes.isNotEmpty()) advance() // comma
-            val (value, span) = expectInt("Index auf der Teilscheibe erwartet.")
+            val (value, span) = expectInt(LangTexts.get("GC-E025.index"))
             indexes += IndexRef(value, span)
         } while (peek.kind == TokenKind.COMMA)
 
@@ -294,13 +294,13 @@ private class Parser(
 
                 "depth" -> {
                     val start = advance().span
-                    val value = expectNumber("Abstand in mm erwartet, z. B. 'depth 4.5 mm'.").first
+                    val value = expectNumber(LangTexts.get("GC-E025.depth")).first
                     return DepthCut(value, start.cover(expectMillimetres()))
                 }
 
                 "level" -> {
                     val start = advance().span
-                    val value = expectNumber("Höhe in mm erwartet, z. B. 'level 1.2 mm'.").first
+                    val value = expectNumber(LangTexts.get("GC-E025.level")).first
                     return LevelCut(value, start.cover(expectMillimetres()))
                 }
 
@@ -309,14 +309,14 @@ private class Parser(
                     val targets = mutableListOf<NameRef>()
                     do {
                         if (targets.isNotEmpty()) advance() // comma
-                        val name = expect(TokenKind.IDENTIFIER, "GC-E022", "Facettenname erwartet, z. B. 'meet P1, G1'.")
+                        val name = expect(TokenKind.IDENTIFIER, "GC-E022", LangTexts.get("GC-E022"))
                         targets += NameRef(name.text, name.span)
                     } while (peek.kind == TokenKind.COMMA)
                     return MeetCut(targets, start.cover(targets.last().span))
                 }
             }
         }
-        fail("GC-E023", "Schnittvorgabe erwartet: center, girdle, level, depth oder meet.", token.span)
+        fail("GC-E023", LangTexts.get("GC-E023"), token.span)
     }
 
     // --- Helpers ----------------------------------------------------------------------------------------------
@@ -350,7 +350,7 @@ private class Parser(
 
     private fun closeBrace(what: String): Span {
         if (peek.kind == TokenKind.RIGHT_BRACE) return advance().span
-        report("GC-E024", "'}' fehlt am Ende von '$what'.", peek.span)
+        report("GC-E024", LangTexts.get("GC-E024", what), peek.span)
         return peek.span
     }
 
@@ -378,12 +378,12 @@ private class Parser(
 
     private fun expectInt(message: String): Pair<Int, Span> {
         val token = expect(TokenKind.NUMBER, "GC-E025", message)
-        val value = token.text.toIntOrNull() ?: fail("GC-E026", "Ganze Zahl erwartet, nicht '${token.text}'.", token.span)
+        val value = token.text.toIntOrNull() ?: fail("GC-E026", LangTexts.get("GC-E026", token.text), token.span)
         return value to token.span
     }
 
     private fun expectMillimetres(): Span {
-        if (!isKeyword("mm")) fail("GC-E027", "Einheit 'mm' erwartet.", peek.span)
+        if (!isKeyword("mm")) fail("GC-E027", LangTexts.get("GC-E027"), peek.span)
         return advance().span
     }
 

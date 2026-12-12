@@ -31,7 +31,7 @@ data class Diagnostic(
 
 /** Formats a diagnostic as `file:line:column: Fehler GC-E001: message`. */
 fun Diagnostic.format(source: SourceFile): String {
-    val label = if (severity == Severity.ERROR) "Fehler" else "Warnung"
+    val label = LangTexts.get(if (severity == Severity.ERROR) "diagnostic.label.error" else "diagnostic.label.warning")
     val location = span?.let { source.position(it.start) }?.let { "${source.name}:${it.line}:${it.column}" } ?: source.name
     return "$location: $label $code: $message"
 }

@@ -16,10 +16,11 @@ Alle Module stehen in [`settings.gradle.kts`](../settings.gradle.kts). `intellij
 
 | Modul | Aufgabe | Wichtigste Klassen (Pfad unter `<modul>/src/main/kotlin/`) | Hängt ab von |
 |---|---|---|---|
-| `greencode-lang` | Lexer, Parser, AST, Diagnose-Meldungen, Editor-Hilfen (Vervollständigung, Doku, Hervorhebung) | `org/greengemcut/lang/Parser.kt`, `Ast.kt`, `Lexer.kt`, `Diagnostic.kt`, `CompletionAnalyzer.kt`, `KeywordDocs.kt`, `HighlightingLexer.kt` | – |
+| `gem-texts` | Sprachwahl und Sprachdateien (Deutsch/Englisch, ADR 0018): `UiLanguage`, `Texts` (aktuelle Sprache, Zahlenformat), `TextBundle` (Platzhalter `{0}` … ohne MessageFormat), `TextBundleCheck` (prüft Paare in Tests) | `org/greengemcut/texts/UiLanguage.kt`, `Texts.kt` | – (nur JDK) |
+| `greencode-lang` | Lexer, Parser, AST, Diagnose-Meldungen, Editor-Hilfen (Vervollständigung, Doku, Hervorhebung) | `org/greengemcut/lang/Parser.kt`, `Ast.kt`, `Lexer.kt`, `Diagnostic.kt`, `CompletionAnalyzer.kt`, `KeywordDocs.kt`, `HighlightingLexer.kt`, `LangTexts.kt` (+ `texts.properties`/`texts_de.properties`) | `gem-texts` |
 | `gem-geometry` | Vektoren, konvexe Polyeder, Facettier-Maschine (Ebenenschnitte) | `org/greengemcut/geometry/Vec3.kt`, `ConvexPolyhedron.kt`, `faceting/FacetingEngine.kt`, `faceting/Faceting.kt` | – |
-| `gem-materials` | Materialdatenbank (Brechungsindex, Dichte, kritische Winkel, Farben, Varietäten) aus `materials.json` | `org/greengemcut/materials/MaterialDatabase.kt`, `Material.kt`, `BodyColor.kt`, `Json.kt` | – |
-| `greencode-compiler` | Semantik-Prüfungen (GC-…-Meldungen), Symmetrie, Aufbau des `GemModel`, Exporte | `org/greengemcut/compiler/GreencodeCompiler.kt`, `GemModel.kt`, `Symmetry.kt`, `export/Exports.kt`, `export/CuttingGuide.kt`, `export/CuttingGuideHtml.kt` | `greencode-lang`, `gem-geometry`, `gem-materials` |
+| `gem-materials` | Materialdatenbank (Brechungsindex, Dichte, kritische Winkel, Farben, Varietäten) aus `materials.json` | `org/greengemcut/materials/MaterialDatabase.kt`, `Material.kt`, `BodyColor.kt`, `Json.kt` | `gem-texts` |
+| `greencode-compiler` | Semantik-Prüfungen (GC-…-Meldungen), Symmetrie, Aufbau des `GemModel`, Exporte | `org/greengemcut/compiler/GreencodeCompiler.kt`, `GemModel.kt`, `Symmetry.kt`, `CompilerTexts.kt` (+ `texts.properties`/`texts_de.properties`), `export/Exports.kt`, `export/CuttingGuide.kt`, `export/CuttingGuideHtml.kt` | `gem-texts`, `greencode-lang`, `gem-geometry`, `gem-materials` |
 | `gem-optics` | Raytracer für die realistische Ansicht und Strahlverfolger der Schliffsuche | `org/greengemcut/optics/GemRenderer.kt`, `LightTracer.kt` | `gem-geometry` |
 | `gem-viewer` | Java2D-Zeichnung des Steins (auch PNG-Export), realistische Ansicht im Swing-Fenster | `org/greengemcut/viewer/GemView.kt`, `GemPainter.kt`, `GemProjection.kt` (enthält auch `ViewFrame`), `GemStyle.kt`, `Camera.kt`, `GemImages.kt`, `RealisticRendering.kt`, `RealisticPictureScheduler.kt`, `GemPicture.kt` (PNG mit Skript-Hash für den Commit) | `greencode-compiler`, `gem-optics` |
 | `gem-rough` | Modell des Rohsteins (Voxelgitter, Mesh-Import, `.rough.json`) | `org/greengemcut/rough/RoughStone.kt`, `VoxelGrid.kt`, `MeshImport.kt`, `RoughFile.kt` | `gem-geometry`, `gem-materials` |
@@ -37,6 +38,7 @@ Genau die `project(":…")`-Abhängigkeiten aus den `build.gradle.kts`-Dateien (
 
 ```mermaid
 graph TD
+    texts[gem-texts]
     lang[greencode-lang]
     geometry[gem-geometry]
     materials[gem-materials]
@@ -49,9 +51,12 @@ graph TD
     cli[greencode-cli]
     plugin[intellij-plugin]
 
+    lang --> texts
+    compiler --> texts
     compiler --> lang
     compiler --> geometry
     compiler --> materials
+    materials --> texts
     optics --> geometry
     viewer --> compiler
     viewer --> optics
@@ -207,6 +212,13 @@ Konventionen kommen aus `build-logic/` (Kotlin/JVM mit Java-21-Bytecode, ktlint,
 1. Eintrag in `gem-materials/src/main/resources/org/greengemcut/materials/materials.json`. Felder pro Material (am Beispiel Quarz geprüft): `id`, `name` (`de`, `en`), `aliases`, `refractiveIndex` (`min`, `max`), `birefringence`, `dispersion`, `density`, `hardnessMohs`, `cleavage`, `opticCharacter`, optional `color` und `varieties`. Der kritische Winkel wird daraus berechnet (`Material.criticalAngleDegrees` aus `refractiveIndex.min`).
 2. `MaterialDatabase` liest die Datei; ggf. Alias unter `aliases` ergänzen.
 3. Test in `gem-materials/src/test/...` (z. B. `MaterialDatabaseTest`): Material wird aufgelöst, Werte stimmen mit der JSON-Datei überein.
+
+### e) Einen Text für Anwender hinzufügen (ADR 0018)
+
+1. Beide Sprachdateien des Moduls ergänzen: `src/main/resources/org/greengemcut/<paket>/texts.properties` (Englisch, Grunddatei) und `texts_de.properties` (Deutsch), UTF-8, Umlaute direkt. Gleiche Schlüssel, gleiche Platzhalter `{0}`, `{1}` …; englische Datei ohne Umlaute (amerikanisch, Glossar in ADR 0018). Ein Leerzeichen am Anfang eines Werts als `\ ` schreiben (sonst fällt es beim Laden weg), am Ende als `\u0020` (sonst entfernt es der Editor); Anführungszeichen ohne Backslash.
+2. Schlüssel: Meldungen unter ihrem Code (`GC-E012`), sonst sprechende Namen. Aufruf über das interne `…Texts`-Objekt des Moduls, z. B. `CompilerTexts.get("GC-E012", arg)`.
+3. Zahlen in Texten nur über `Texts.number(wert, stellen)` – nie `String.format(Locale.GERMANY, …)` in Anwendertexten; `TextBundle.get` lehnt Double/Float-Argumente ab.
+4. Test: `TextsTest` des Moduls ruft `TextBundleCheck.problems(...)` auf (fängt fehlende Schlüssel/Platzhalter, verlorene Leerzeichen und `\"`), plus ein englischer Stichprobe-Test mit `Texts.use(UiLanguage.ENGLISH)` und `Texts.reset()` im `@AfterTest`.
 
 ## 11. Entscheidungen
 

@@ -23,6 +23,7 @@ dependencyResolutionManagement {
 
 // Core modules: plain Kotlin/JVM, no dependency on the IntelliJ Platform
 include(
+    "gem-texts",
     "greencode-lang",
     "gem-geometry",
     "gem-materials",

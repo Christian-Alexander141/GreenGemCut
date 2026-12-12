@@ -12,13 +12,15 @@ if [[ ! -f "$community/greengemcut/build/BUILD.bazel" ]]; then
   exit 1
 fi
 
-echo "==> Building the GreenGemCut plugin"
-(cd "$repo_root" && ./gradlew --quiet :intellij-plugin:buildPlugin)
+echo "==> Building the GreenGemCut plugin and the language pack"
+(cd "$repo_root" && ./gradlew --quiet :intellij-plugin:buildPlugin :intellij-plugin:languagePack)
 plugin_zip="$(ls -t "$repo_root"/intellij-plugin/build/distributions/GreenGemCut-*.zip | head -1)"
 plugin_stage="$work_dir/plugin"
 rm -rf "$plugin_stage"
 mkdir -p "$plugin_stage"
 unzip -q "$plugin_zip" -d "$plugin_stage"
+# Language pack plugin "GreenGemCut Deutsch" next to the main plugin; GreenGemCutProperties expects it there.
+cp -r "$repo_root/intellij-plugin/build/languagePack/GreenGemCut-Deutsch" "$plugin_stage/"
 
 echo "==> Building the GreenGemCut IDE (the first build takes hours)"
 with_bazel_home "$community/greengemcut/installers.cmd" "-Dgreengemcut.plugin.dir=$plugin_stage/GreenGemCut" "$@"

@@ -9,7 +9,7 @@ import org.greengemcut.texts.Texts
 import org.greengemcut.texts.UiLanguage
 import java.util.Locale
 
-/** Language of the plugin UI (ADR 0018, Aufgabe 28): English base bundle, German via the languageBundle entry. */
+/** Language of the plugin UI (ADR 0018, Aufgabe 28/31): English base bundle, German via the language pack plugin. */
 class LanguageTest : BasePlatformTestCase() {
     override fun setUp() {
         super.setUp()
@@ -48,11 +48,30 @@ class LanguageTest : BasePlatformTestCase() {
     }
 
     fun testGermanLanguageBundleIsRegisteredWithThePlatform() {
-        // The <languageBundle locale="de" displayName="Deutsch"/> entry from plugin.xml.
+        // The <languageBundle locale="de" displayName="Deutsch"/> entry of the language pack plugin
+        // "GreenGemCut Deutsch" (org.greengemcut.l10n.de) – not of the main plugin (its file templates would be
+        // skipped in other languages, Aufgabe 31).
         val ep = LocalizationUtil.findLanguageBundle(Locale.GERMAN)
         assertNotNull(ep)
         assertEquals("de", ep!!.locale)
         assertEquals("Deutsch", ep.displayName)
+        assertEquals("org.greengemcut.l10n.de", ep.pluginDescriptor?.pluginId?.idString)
+    }
+
+    fun testMainPluginXmlHasNoLanguageBundle() {
+        // A languageBundle entry in the main plugin.xml makes the platform treat the whole plugin as a language
+        // pack and skip its file templates while another language is active (FileTemplatesLoader), which broke
+        // "File > New > Greencode cut" in an English IDE (Aufgabe 31).
+        // Other plugins on the test class path have a META-INF/plugin.xml too, and ours is there more than once
+        // (sandbox jar, test resources): check every copy with our id.
+        val ours =
+            GreenGemCutBundle::class.java.classLoader
+                .getResources("META-INF/plugin.xml")
+                .toList()
+                .map { it.readText() }
+                .filter { it.contains("<id>org.greengemcut</id>") }
+        assertFalse("plugin.xml of org.greengemcut not found on the class path", ours.isEmpty())
+        assertTrue("main plugin.xml must not contain a languageBundle element", ours.none { it.contains("<languageBundle") })
     }
 
     fun testBundlePairIsCompleteAndConsistent() {
@@ -61,10 +80,13 @@ class LanguageTest : BasePlatformTestCase() {
     }
 
     fun testHintAppliesOnlyForGermanSystemAndEnglishIde() {
-        assertTrue(GermanHint.shouldSuggest("de", "en", alreadySuggested = false))
-        assertFalse(GermanHint.shouldSuggest("de", "en", alreadySuggested = true))
-        assertFalse(GermanHint.shouldSuggest("de", "de", alreadySuggested = false))
-        assertFalse(GermanHint.shouldSuggest("en", "en", alreadySuggested = false))
+        assertTrue(GermanHint.shouldSuggest(Locale.GERMANY, "en", alreadySuggested = false))
+        assertTrue(GermanHint.shouldSuggest(Locale("de", "AT"), "en", alreadySuggested = false))
+        assertFalse(GermanHint.shouldSuggest(Locale.GERMANY, "en", alreadySuggested = true))
+        // Exactly "de" without country: the platform shows its own hint (LanguagePluginDetectionStartupActivity).
+        assertFalse(GermanHint.shouldSuggest(Locale.GERMAN, "en", alreadySuggested = false))
+        assertFalse(GermanHint.shouldSuggest(Locale.GERMANY, "de", alreadySuggested = false))
+        assertFalse(GermanHint.shouldSuggest(Locale.US, "en", alreadySuggested = false))
     }
 
     fun testHintIsMarkedAsShownWhenTheConditionsHold() {

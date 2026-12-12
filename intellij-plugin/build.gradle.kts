@@ -1,4 +1,5 @@
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask
 
 plugins {
     id("greengemcut.kotlin-base")
@@ -56,6 +57,35 @@ intellijPlatform {
 tasks.prepareSandbox {
     from(tasks.named("legalFiles")) {
         into(intellijPlatform.projectName)
+    }
+}
+
+// Language pack plugin "GreenGemCut Deutsch" (ADR 0018, Aufgabe 31): only the languageBundle entry; the German
+// bundle files stay in the main plugin. Built as its own plugin folder so runIde, the tests and the IDE build
+// (ide/scripts/build.sh) all load it.
+val languagePackJar =
+    tasks.register<Jar>("languagePackJar") {
+        // Local val: the configuration cache cannot serialize script-object fields captured by the lambda.
+        val pluginVersion: String = version.toString()
+        archiveFileName = "greengemcut-l10n-de.jar"
+        from("src/languagePack")
+        filesMatching("META-INF/plugin.xml") {
+            expand("version" to pluginVersion)
+        }
+    }
+
+val languagePack =
+    tasks.register<Sync>("languagePack") {
+        into(layout.buildDirectory.dir("languagePack/GreenGemCut-Deutsch"))
+        into("lib") {
+            from(languagePackJar)
+        }
+    }
+
+// Every sandbox (runIde, tests): the language pack next to the main plugin, as in the built IDE.
+tasks.withType<PrepareSandboxTask>().configureEach {
+    from(languagePack) {
+        into("GreenGemCut-Deutsch")
     }
 }
 

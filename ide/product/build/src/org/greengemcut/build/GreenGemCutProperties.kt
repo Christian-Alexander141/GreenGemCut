@@ -84,16 +84,26 @@ class GreenGemCutProperties(private val communityHome: Path) : ProductProperties
   }
 
   /**
-   * The GreenGemCut plugin is built with Gradle outside of this source tree; its unpacked distribution
-   * directory (with the jar files in `lib`) is passed in with `-Dgreengemcut.plugin.dir=...`.
+   * The GreenGemCut plugin and the language pack plugin "GreenGemCut Deutsch" are built with Gradle outside of
+   * this source tree; their unpacked distribution directories (with the jar files in `lib`) are passed in with
+   * `-Dgreengemcut.plugin.dir=...` (the main plugin; the language pack is expected next to it, see
+   * ide/scripts/build.sh).
    */
-  override fun getAdditionalPluginPaths(context: BuildContext): List<Path> = listOf(greenGemCutPluginDir())
+  override fun getAdditionalPluginPaths(context: BuildContext): List<Path> = listOf(greenGemCutPluginDir(), germanLanguagePackDir())
 
   private fun greenGemCutPluginDir(): Path {
     val pluginDir = System.getProperty(PLUGIN_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let(Path::of)
       ?: error("Please pass the unpacked GreenGemCut plugin with -D$PLUGIN_DIR_PROPERTY=<dir> (see ide/scripts/build.sh)")
     check(Files.isDirectory(pluginDir.resolve("lib"))) { "No 'lib' directory in GreenGemCut plugin dir $pluginDir" }
     return pluginDir
+  }
+
+  private fun germanLanguagePackDir(): Path {
+    val packDir = greenGemCutPluginDir().resolveSibling("GreenGemCut-Deutsch")
+    check(Files.isDirectory(packDir.resolve("lib"))) {
+      "No 'lib' directory in language pack dir $packDir – run :intellij-plugin:languagePack (see ide/scripts/build.sh)"
+    }
+    return packDir
   }
 
   /**

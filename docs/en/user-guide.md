@@ -208,7 +208,7 @@ GreenGemCut computes cut suggestions from a model of the rough stone or of the s
 
 ## 13. Switching the language
 
-GreenGemCut is available in English and German. You switch the language as you would in IntelliJ IDEA: *Settings › Appearance & Behavior › System Settings › Language and Region* – next to English, **Deutsch** is available there. After restarting the IDE, all GreenGemCut texts are German; the platform's own menus (*File*, *Edit*, …) stay English as long as English is set there.
+GreenGemCut is available in English and German. You switch the language as you would in IntelliJ IDEA: *Settings › Appearance & Behavior › System Settings › Language and Region* – next to English, **Deutsch** is available there. After restarting the IDE, all GreenGemCut texts are German; the platform's own menus (*File*, *Edit*, …) stay English as long as English is set there. In *Settings › Plugins › Installed* this is the separate plugin **“GreenGemCut Deutsch”**; if you disable it, GreenGemCut runs in English.
 
 If the IDE runs for the first time in English on a computer with German system language, GreenGemCut shows a one-time notification: "GreenGemCut gibt es auch auf Deutsch." with the buttons **Auf Deutsch umstellen …** (opens the *Language and Region* page; choose "Deutsch" there and the IDE offers the restart) and **Englisch behalten**.
 

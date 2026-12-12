@@ -1,0 +1,18 @@
+<!-- GreenGemCut Deutsch: language pack plugin (ADR 0018, Aufgabe 31). Registers "Deutsch" under
+     Settings > Language and Region; the German bundle files (_de) stay in the main plugin, whose
+     DynamicBundle loads them when the platform locale is German. No code, no dependency on org.greengemcut.
+     Kept as a separate plugin because the platform treats every plugin with a languageBundle entry as a
+     language pack and then skips its file templates while another language is active. -->
+<idea-plugin>
+    <id>org.greengemcut.l10n.de</id>
+    <name>GreenGemCut Deutsch</name>
+    <vendor url="https://github.com/Christian-Alexander141/GreenGemCut">GreenGemCut</vendor>
+    <description><![CDATA[German texts for GreenGemCut: adds "Deutsch" under Settings › Appearance & Behavior › System Settings › Language and Region.]]></description>
+    <version>${version}</version>
+    <idea-version since-build="263"/>
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <languageBundle locale="de" displayName="Deutsch"/>
+    </extensions>
+</idea-plugin>

@@ -13,9 +13,10 @@ import org.greengemcut.texts.UiLanguage
 import java.util.Locale
 
 /**
- * Language of the plugin (ADR 0018): the platform decides via its `languageBundle` entry (plugin.xml) whether
- * the bundle texts are English (base file) or German (`_de` file). The core texts (gem-texts) follow the same
- * locale, so [Texts.source] asks the platform on every access.
+ * Language of the plugin (ADR 0018): the platform decides via the `languageBundle` entry of the language pack
+ * plugin "GreenGemCut Deutsch" (org.greengemcut.l10n.de) whether the bundle texts are English (base file) or
+ * German (`_de` file, kept in this plugin). The core texts (gem-texts) follow the same locale, so
+ * [Texts.source] asks the platform on every access.
  */
 internal class GreenGemCutLanguageListener : AppLifecycleListener {
     override fun appFrameCreated(commandLineArgs: List<String>) {
@@ -37,17 +38,25 @@ internal object GermanHint {
     /** The platform page Settings › Appearance & Behavior › System Settings › Language and Region. */
     const val LANGUAGE_SETTINGS_ID = "preferences.language.and.region"
 
-    /** The hint applies only if the system is German, the IDE runs in English and it was not shown yet. */
+    /**
+     * The hint applies only if the system locale is German, the IDE runs in English and it was not shown yet.
+     * Exception: a system locale of exactly `de` without country – then the platform shows its own
+     * "Deutsch is available" hint (LanguagePluginDetectionStartupActivity compares Locale("de") with the
+     * default locale), and ours would be a duplicate.
+     */
     fun shouldSuggest(
-        systemLanguage: String,
+        systemLocale: Locale,
         ideLanguage: String,
         alreadySuggested: Boolean,
-    ): Boolean = systemLanguage == "de" && ideLanguage == "en" && !alreadySuggested
+    ): Boolean {
+        if (systemLocale == Locale.GERMAN) return false
+        return systemLocale.language == "de" && ideLanguage == "en" && !alreadySuggested
+    }
 
     fun maybeSuggest() {
         val properties = PropertiesComponent.getInstance()
         val alreadySuggested = properties.getValue(SUGGESTED_KEY) != null
-        if (!shouldSuggest(Locale.getDefault().language, DynamicBundle.getLocale().language, alreadySuggested)) return
+        if (!shouldSuggest(Locale.getDefault(), DynamicBundle.getLocale().language, alreadySuggested)) return
         // Shown at most once; the key is set no matter which button is pressed.
         properties.setValue(SUGGESTED_KEY, "shown")
         val notification =

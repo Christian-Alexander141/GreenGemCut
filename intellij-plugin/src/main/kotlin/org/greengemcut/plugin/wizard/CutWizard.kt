@@ -136,10 +136,16 @@ object CutWizard {
                 val minimum = RoughEstimate.minCarats(measurements, material)
                 if (carats > maximum) {
                     problems +=
-                        WizardProblem(WizardField.CARATS, message("wizard.problem.heavy", material.nameDe, RoughFiles.format(maximum, 2)))
+                        WizardProblem(
+                            WizardField.CARATS,
+                            message("wizard.problem.heavy", material.displayName(Texts.language), RoughFiles.format(maximum, 2)),
+                        )
                 } else if (carats < minimum - RoughEstimate.WEIGHT_TOLERANCE) {
                     problems +=
-                        WizardProblem(WizardField.CARATS, message("wizard.problem.light", material.nameDe, RoughFiles.format(minimum, 2)))
+                        WizardProblem(
+                            WizardField.CARATS,
+                            message("wizard.problem.light", material.displayName(Texts.language), RoughFiles.format(minimum, 2)),
+                        )
                 }
             }
         }
@@ -269,7 +275,7 @@ object CutWizard {
                 .withName(message("wizard.save.command"))
                 .compute(
                     ThrowableComputable<VirtualFile, IOException> {
-                        val base = "${RoughFiles.fileName(plan.request.name)}-${RoughFiles.fileName(family.labelDe)}"
+                        val base = "${RoughFiles.fileName(plan.request.name)}-${RoughFiles.fileName(family.label(Texts.language))}"
                         val created = directory.createChildData(this, uniqueName(directory, base))
                         VfsUtil.saveText(created, text)
                         created
@@ -277,12 +283,12 @@ object CutWizard {
                 )
         val summary =
             if (chosen == null) {
-                message("wizard.summary.unfitted", plan.request.name, family.labelDe)
+                message("wizard.summary.unfitted", plan.request.name, family.label(Texts.language))
             } else {
                 message(
                     "wizard.summary",
                     plan.request.name,
-                    family.labelDe,
+                    family.label(Texts.language),
                     RoughFiles.format(chosen.width, 2),
                     RoughFiles.format(chosen.caratWeight, 2),
                 )
@@ -306,10 +312,10 @@ object CutWizard {
 
     /** Text above the figures on the result page. */
     fun headline(plan: CutPlan): String {
-        val wish = plan.request.desired?.labelDe ?: ""
+        val wish = plan.request.desired?.label(Texts.language) ?: ""
         val recommended = plan.recommended?.family
-        val subject = recommended?.subjectDe ?: ""
-        val obj = recommended?.objectDe ?: ""
+        val subject = recommended?.subject(Texts.language) ?: ""
+        val obj = recommended?.objectForm(Texts.language) ?: ""
         return when (plan.outcome) {
             PlanOutcome.NO_WISH -> message("wizard.result.noWish", subject)
             PlanOutcome.DESIRED_FITS -> message("wizard.result.fits", wish)

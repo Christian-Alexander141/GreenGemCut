@@ -20,6 +20,7 @@ import org.greengemcut.optimizer.OptimizerSettings
 import org.greengemcut.plugin.GreenGemCutBundle.message
 import org.greengemcut.rough.RoughFrame
 import org.greengemcut.rough.RoughStone
+import org.greengemcut.texts.Texts
 import java.awt.FlowLayout
 import javax.swing.ButtonGroup
 import javax.swing.JComponent
@@ -30,13 +31,13 @@ internal class SuggestCutDialog(
     project: Project,
     private val rough: RoughStone,
 ) : DialogWrapper(project) {
-    private val materials = MaterialDatabase.builtIn.materials.sortedBy { it.nameDe }
+    private val materials = MaterialDatabase.builtIn.materials.sortedBy { it.displayName(Texts.language) }
     private val materialBox =
         ComboBox(materials.toTypedArray()).apply {
-            renderer = SimpleListCellRenderer.create("") { it.nameDe }
+            renderer = SimpleListCellRenderer.create("") { it.displayName(Texts.language) }
             selectedItem = lastMaterial(materials)
         }
-    private val familyBoxes = CutFamily.entries.associateWith { JBCheckBox(it.labelDe, true) }
+    private val familyBoxes = CutFamily.entries.associateWith { JBCheckBox(it.label(Texts.language), true) }
     private val toleranceField = JBTextField("5")
     private val marginField = JBTextField(RoughFiles.format(0.25, 2))
     private val crownOnDop = JBRadioButton(message("suggest.dialog.dop.crown"), true)

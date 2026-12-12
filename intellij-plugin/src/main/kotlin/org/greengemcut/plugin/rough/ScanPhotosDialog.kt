@@ -40,7 +40,7 @@ internal class ScanPhotosDialog(
     val settings: ScanSettings
         get() =
             ScanSettings(
-                name = nameField.text.trim().ifEmpty { folder.fileName?.toString() ?: "Rohstein" },
+                name = nameField.text.trim().ifEmpty { folder.fileName?.toString() ?: message("scan.dialog.name.default") },
                 checkLineLength = settingsPanel.checkLineLength ?: ScanSheet.CHECK_LINE_LENGTH,
                 dopDiameter = settingsPanel.dopDiameter,
                 waxLimit = settingsPanel.waxLimit ?: ScanSettings.DEFAULT_WAX_LIMIT,

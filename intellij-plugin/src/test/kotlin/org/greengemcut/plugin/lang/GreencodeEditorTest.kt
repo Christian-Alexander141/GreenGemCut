@@ -8,10 +8,16 @@ import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.greengemcut.compiler.GreencodeCompiler
 import org.greengemcut.lang.SourceFile
+import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.plugin.emulator.TestScripts.ROUND
 import java.util.Properties
 
 class GreencodeEditorTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     private val brilliant =
         """
         greencode 0.1

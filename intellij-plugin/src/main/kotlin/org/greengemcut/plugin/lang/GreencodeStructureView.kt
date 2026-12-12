@@ -21,8 +21,9 @@ import org.greengemcut.lang.MeetCut
 import org.greengemcut.lang.Span
 import org.greengemcut.lang.TableCut
 import org.greengemcut.lang.TierKind
+import org.greengemcut.plugin.GreenGemCutBundle.message
 import org.greengemcut.plugin.GreenGemCutIcons
-import java.util.Locale
+import org.greengemcut.texts.Texts
 import javax.swing.Icon
 
 /** Structure view (Alt+7) of a Greencode file: the stone with its properties, tiers and facet lines in cutting order. */
@@ -93,11 +94,11 @@ class GreencodeStructureElement private constructor(
                 }
             val tiers =
                 stone.tiers.map { tier ->
-                    val name = if (tier.kind == TierKind.PAVILION) "Pavillon" else "Krone"
+                    val name = if (tier.kind == TierKind.PAVILION) message("tier.pavilion") else message("tier.crown")
                     GreencodeStructureElement(
                         file,
                         name,
-                        "${tier.facets.size} Zeilen",
+                        message("structure.tierLines", tier.facets.size),
                         AllIcons.Nodes.Folder,
                         tier.span,
                         { tier.facets.map { facet(file, it) } },
@@ -123,8 +124,12 @@ class GreencodeStructureElement private constructor(
         ): GreencodeStructureElement {
             val details =
                 buildList {
-                    facet.angle?.let { add(String.format(Locale.GERMANY, "%.2f°", it).replace(",00°", "°")) }
-                    if (facet.indexes.isNotEmpty()) add("Index " + facet.indexes.joinToString(", ") { it.value.toString() })
+                    facet.angle?.let { angle -> add((Texts.number(angle, 2) + "°").replace(Regex("[.,]00°"), "°")) }
+                    if (facet.indexes.isNotEmpty()) {
+                        add(
+                            message("structure.index", facet.indexes.joinToString(", ") { it.value.toString() }),
+                        )
+                    }
                     add(
                         when (val cut = facet.cut) {
                             is CenterCut -> "center"
@@ -132,7 +137,7 @@ class GreencodeStructureElement private constructor(
                             is LevelCut -> "level ${cut.millimetres} mm"
                             is DepthCut -> "depth ${cut.millimetres} mm"
                             is MeetCut -> "meet " + cut.targets.joinToString(", ") { it.name }
-                            is TableCut -> "Tafel ${cut.percent} %"
+                            is TableCut -> message("structure.tableCut", cut.percent)
                         },
                     )
                 }

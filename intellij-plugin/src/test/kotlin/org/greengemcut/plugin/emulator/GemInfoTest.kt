@@ -3,8 +3,14 @@ package org.greengemcut.plugin.emulator
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.greengemcut.compiler.GreencodeCompiler
 import org.greengemcut.lang.SourceFile
+import org.greengemcut.plugin.PluginTestLocale
 
 class GemInfoTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     private fun modelWithP1(frosted: Boolean): Pair<org.greengemcut.compiler.GemModel, Int> {
         val model =
             GreencodeCompiler

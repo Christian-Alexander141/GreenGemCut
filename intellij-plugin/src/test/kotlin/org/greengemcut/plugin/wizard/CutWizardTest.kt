@@ -24,6 +24,7 @@ import org.greengemcut.optimizer.CutFamily
 import org.greengemcut.optimizer.PlanOutcome
 import org.greengemcut.optimizer.RoughEstimate
 import org.greengemcut.optimizer.RoughMeasurements
+import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.rough.RoughFile
 
 class CutWizardTest : BasePlatformTestCase() {
@@ -46,6 +47,7 @@ class CutWizardTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
+        PluginTestLocale.useGerman()
         CutWizardState.getInstance(project).loadState(CutWizardState.Data())
     }
 

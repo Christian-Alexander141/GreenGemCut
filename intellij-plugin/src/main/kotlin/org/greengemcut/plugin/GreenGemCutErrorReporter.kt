@@ -66,19 +66,24 @@ internal data class ErrorReport(
         val title = clean(message?.lineSequence()?.firstOrNull()?.takeIf { it.isNotBlank() } ?: firstLine())
         val head =
             buildString {
-                append("**Was ist passiert?**\n\n")
+                append(GreenGemCutBundle.message("report.whatHappened")).append("\n\n")
                 append(
-                    clean(description?.takeIf { it.isNotBlank() }?.take(DESCRIPTION_LENGTH) ?: "(bitte kurz beschreiben)"),
+                    clean(
+                        description?.takeIf { it.isNotBlank() }?.take(DESCRIPTION_LENGTH)
+                            ?: GreenGemCutBundle.message("report.descriptionPlaceholder"),
+                    ),
                 ).append("\n\n")
-                append("**Versionen**\n\n")
+                append(GreenGemCutBundle.message("report.versions")).append("\n\n")
                 versions.forEach { append("- ").append(it).append('\n') }
-                append("\n**Fehlermeldung**\n\n```\n")
+                append("\n").append(GreenGemCutBundle.message("report.errorMessage")).append("\n\n```\n")
             }
         // GitHub accepts addresses up to about 8000 characters; the stack trace is cut to fit.
         val traces = clean(stackTraces.joinToString("\n\n"))
-        val encodedTitle = encode("Fehler: $title".take(TITLE_LENGTH))
+        val encodedTitle = encode(GreenGemCutBundle.message("report.title", title).take(TITLE_LENGTH))
 
-        fun body(keep: Int) = head + (if (keep >= traces.length) traces else traces.take(keep) + "\n…(gekürzt)") + "\n```\n"
+        fun body(keep: Int) =
+            head + (if (keep >= traces.length) traces else traces.take(keep) + "\n" + GreenGemCutBundle.message("report.truncated")) +
+                "\n```\n"
         var keep = traces.length
         while (keep > 0 && encodedTitle.length + encode(body(keep)).length > MAX_ENCODED_LENGTH) keep = keep * 4 / 5
         return "$NEW_ISSUE?title=$encodedTitle&body=${encode(body(keep))}"
@@ -86,7 +91,7 @@ internal data class ErrorReport(
 
     private fun firstLine(): String =
         stackTraces.firstOrNull()?.lineSequence()?.firstOrNull()?.trim().orEmpty().ifEmpty {
-            "Unbekannter Fehler"
+            GreenGemCutBundle.message("report.unknown")
         }
 
     private fun encode(text: String) = URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20")

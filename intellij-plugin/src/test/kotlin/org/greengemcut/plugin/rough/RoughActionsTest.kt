@@ -12,6 +12,7 @@ import org.greengemcut.materials.MaterialDatabase
 import org.greengemcut.optimizer.CutFamily
 import org.greengemcut.optimizer.CutOptimizer
 import org.greengemcut.optimizer.OptimizerSettings
+import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.rough.RoughFile
 import org.greengemcut.rough.RoughFrame
 import org.greengemcut.rough.RoughStone
@@ -20,6 +21,11 @@ import org.greengemcut.scan.ScanSheet
 import java.nio.file.Files
 
 class RoughActionsTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     private fun visibleInProjectView(
         id: String,
         fileName: String,

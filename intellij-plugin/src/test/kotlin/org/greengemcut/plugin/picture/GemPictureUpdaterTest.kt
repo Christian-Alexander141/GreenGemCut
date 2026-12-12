@@ -3,9 +3,15 @@ package org.greengemcut.plugin.picture
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.viewer.GemPicture
 
 class GemPictureUpdaterTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     private val script =
         """
         greencode 0.1

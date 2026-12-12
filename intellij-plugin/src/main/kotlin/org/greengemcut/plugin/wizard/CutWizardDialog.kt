@@ -41,6 +41,7 @@ import org.greengemcut.materials.MaterialChoice
 import org.greengemcut.materials.MaterialDatabase
 import org.greengemcut.materials.Tone
 import org.greengemcut.materials.Variety
+import org.greengemcut.materials.label
 import org.greengemcut.optimizer.Clarity
 import org.greengemcut.optimizer.CutFamily
 import org.greengemcut.optimizer.CutPlan
@@ -55,6 +56,7 @@ import org.greengemcut.scan.PhotoCheckResult
 import org.greengemcut.scan.PhotoMetadata
 import org.greengemcut.scan.ScanSettings
 import org.greengemcut.scan.ScanSheet
+import org.greengemcut.texts.Texts
 import org.greengemcut.viewer.GemView
 import java.awt.BorderLayout
 import java.awt.Color
@@ -272,10 +274,10 @@ private class RoughStep(
     initial: WizardAnswers,
 ) : StepAdapter() {
     private val nameField = JBTextField(initial.stoneName.ifBlank { project.name })
-    private val materials = MaterialDatabase.builtIn.materials.sortedBy { it.nameDe }
+    private val materials = MaterialDatabase.builtIn.materials.sortedBy { it.displayName(Texts.language) }
     private val materialBox =
         ComboBox(materials.toTypedArray()).apply {
-            renderer = SimpleListCellRenderer.create("") { it.nameDe }
+            renderer = SimpleListCellRenderer.create("") { it.displayName(Texts.language) }
             selectedItem = materials.firstOrNull { it.id == initial.materialId } ?: materials.first()
         }
 
@@ -291,7 +293,7 @@ private class RoughStep(
 
     private val varietyBox =
         ComboBox<VarietyItem>().apply {
-            renderer = SimpleListCellRenderer.create("") { it.variety?.nameDe ?: message("wizard.rough.variety.none") }
+            renderer = SimpleListCellRenderer.create("") { it.variety?.displayName(Texts.language) ?: message("wizard.rough.variety.none") }
         }
     private val hueBox =
         ComboBox((listOf(HueItem(null)) + Hue.entries.map { HueItem(it) }).toTypedArray()).apply {
@@ -299,7 +301,7 @@ private class RoughStep(
         }
     private val toneBox =
         ComboBox(Tone.entries.toTypedArray()).apply {
-            renderer = SimpleListCellRenderer.create("") { it.labelDe }
+            renderer = SimpleListCellRenderer.create("") { it.label(Texts.language) }
             selectedItem = Tone.find(initial.colorTone) ?: Tone.MEDIUM
         }
     private val swatch = JBLabel()
@@ -314,7 +316,7 @@ private class RoughStep(
     private val caratsField = JBTextField(initial.carats, 6)
     private val clarityBox =
         ComboBox(Clarity.entries.toTypedArray()).apply {
-            renderer = SimpleListCellRenderer.create("") { it.labelDe }
+            renderer = SimpleListCellRenderer.create("") { it.label(Texts.language) }
             selectedItem = initial.clarity
         }
     private val clarityHint = hint()
@@ -390,14 +392,14 @@ private class RoughStep(
         val typical = MaterialChoice(material, variety).typicalColor
         hueBox.renderer =
             SimpleListCellRenderer.create("") { item: HueItem ->
-                item.hue?.labelDe ?: typical?.let { message("wizard.rough.color.open.typical", it.labelDe) }
+                item.hue?.label(Texts.language) ?: typical?.let { message("wizard.rough.color.open.typical", it.label(Texts.language)) }
                     ?: message("wizard.rough.color.open")
             }
         val chosen = hue
         toneBox.isEnabled = chosen?.hasTone == true
         val shown = chosen?.let { BodyColor.Named(it, toneBox.selectedItem as Tone) } ?: typical
         swatch.icon = shown?.let { ColorIcon(JBUI.scale(SWATCH_SIZE), Color(it.rgb)) }
-        swatch.text = shown?.labelDe ?: ""
+        swatch.text = shown?.label(Texts.language) ?: ""
         swatch.foreground = if (chosen == null) UIUtil.getContextHelpForeground() else UIUtil.getLabelForeground()
         hueBox.repaint()
     }
@@ -483,7 +485,7 @@ private class CutStep(
     initial: WizardAnswers,
 ) : StepAdapter() {
     private val noWish = JBRadioButton(message("wizard.cut.none"))
-    private val familyButtons = CutFamily.entries.associateWith { JBRadioButton(it.labelDe) }
+    private val familyButtons = CutFamily.entries.associateWith { JBRadioButton(it.label(Texts.language)) }
     private val marginField = JBTextField(initial.safetyMargin, 5)
     private val component: JComponent
 
@@ -580,8 +582,8 @@ private class ResultStep : StepAdapter() {
         reasons.text = if (plan.reasons.isEmpty()) "" else html(plan.reasons.joinToString("<br>") { "• ${HtmlChunk.text(it)}" }, raw = true)
         question.isVisible = plan.needsDecision
         if (plan.needsDecision) {
-            keep.text = message("wizard.result.keep", plan.request.desired?.labelDe ?: "")
-            takeRecommended.text = message("wizard.result.switch", plan.recommended?.family?.objectDe ?: "")
+            keep.text = message("wizard.result.keep", plan.request.desired?.label(Texts.language) ?: "")
+            takeRecommended.text = message("wizard.result.switch", plan.recommended?.family?.objectForm(Texts.language) ?: "")
             keep.isSelected = true
         }
         notes.text =
@@ -599,7 +601,7 @@ private class ResultStep : StepAdapter() {
                 } else {
                     message(
                         "wizard.result.figures",
-                        chosen.family.labelDe,
+                        chosen.family.label(Texts.language),
                         RoughFiles.format(chosen.width, 2),
                         RoughFiles.format(chosen.caratWeight, 2),
                         RoughFiles.format(chosen.light.lightReturn * 100, 0),
@@ -846,7 +848,7 @@ private class PhotosStep(
         addressLabel.isVisible = true
     }
 
-    /** Stops the phone receiver (page left, wizard closed or "Handy trennen"). */
+    /** Stops the phone receiver (page left, wizard closed or the disconnect button). */
     fun stopReceiver() {
         phoneConnection.stop()
         nameField.isEnabled = true
@@ -899,7 +901,7 @@ private class PhotosStep(
         LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target)?.refresh(false, true)
         checkAll()
         for (dest in unreadable) {
-            val check = PhotoCheckResult(false, 0, "Bild kann nicht gelesen werden.")
+            val check = PhotoCheckResult(false, 0, message("wizard.capture.photoUnreadable"))
             checks[dest] = check
             listModel.addElement("✗ ${dest.fileName} – ${check.message}")
         }

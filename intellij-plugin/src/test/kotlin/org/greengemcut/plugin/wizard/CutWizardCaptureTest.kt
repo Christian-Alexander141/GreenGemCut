@@ -2,6 +2,7 @@ package org.greengemcut.plugin.wizard
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.greengemcut.geometry.Vec3
+import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.rough.RoughFrame
 import org.greengemcut.rough.RoughStone
 import org.greengemcut.rough.VoxelGrid
@@ -9,6 +10,7 @@ import org.greengemcut.rough.VoxelGrid
 class CutWizardCaptureTest : BasePlatformTestCase() {
     override fun setUp() {
         super.setUp()
+        PluginTestLocale.useGerman()
         CutWizardState.getInstance(project).loadState(CutWizardState.Data())
     }
 

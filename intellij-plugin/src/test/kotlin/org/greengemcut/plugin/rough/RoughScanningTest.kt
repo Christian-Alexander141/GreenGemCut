@@ -2,6 +2,7 @@ package org.greengemcut.plugin.rough
 
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.scan.ScanSettings
 import org.greengemcut.scan.SyntheticScene
 import java.awt.image.BufferedImage
@@ -11,6 +12,11 @@ import kotlin.io.path.name
 
 /** The shared scan core of the rough-stone action and the cut wizard, with a small synthetic photo set. */
 class RoughScanningTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     fun testSyntheticPhotosGiveTheRoughModelAndControlImages() {
         val folder = Files.createTempDirectory("fotos")
         try {

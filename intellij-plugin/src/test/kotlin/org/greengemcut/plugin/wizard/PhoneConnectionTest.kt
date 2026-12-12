@@ -1,11 +1,17 @@
 package org.greengemcut.plugin.wizard
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import org.greengemcut.plugin.PluginTestLocale
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.file.Files
 
 class PhoneConnectionTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     private fun portReachable(port: Int): Boolean =
         try {
             Socket().use {

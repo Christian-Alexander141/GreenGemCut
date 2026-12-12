@@ -44,6 +44,7 @@ import org.greengemcut.lang.Severity
 import org.greengemcut.lang.SourceFile
 import org.greengemcut.plugin.GreenGemCutBundle.message
 import org.greengemcut.plugin.GreencodeFileType
+import org.greengemcut.texts.Texts
 import org.greengemcut.viewer.Camera
 import org.greengemcut.viewer.GemColor
 import org.greengemcut.viewer.GemSelection
@@ -345,9 +346,9 @@ internal class GemEmulatorPanel(
 
     private inner class ViewAction(
         private val standardView: StandardView,
-    ) : PanelToggleAction({ standardView.labelDe }) {
+    ) : PanelToggleAction({ standardView.label(Texts.language) }) {
         init {
-            templatePresentation.description = message("emulator.action.view.description", standardView.labelDe)
+            templatePresentation.description = message("emulator.action.view.description", standardView.label(Texts.language))
             templatePresentation.putClientProperty(ActionUtil.SHOW_TEXT_IN_TOOLBAR, true)
         }
 
@@ -400,7 +401,13 @@ internal class GemEmulatorPanel(
             super.update(e)
             val own = gem?.bodyColor
             e.presentation.text =
-                if (own == null) message("emulator.action.color.script") else message("emulator.action.color.scriptNamed", own.labelDe)
+                if (own ==
+                    null
+                ) {
+                    message("emulator.action.color.script")
+                } else {
+                    message("emulator.action.color.scriptNamed", own.label(Texts.language))
+                }
             e.presentation.icon = ColorIcon(ICON_SIZE, GemStyle().bodyColor(gem))
         }
 
@@ -416,7 +423,7 @@ internal class GemEmulatorPanel(
 
     private inner class ColorAction(
         private val color: GemColor,
-    ) : PanelToggleAction({ color.labelDe }) {
+    ) : PanelToggleAction({ color.label(Texts.language) }) {
         init {
             templatePresentation.icon = ColorIcon(ICON_SIZE, color.color)
         }

@@ -3,7 +3,7 @@ package org.greengemcut.plugin.emulator
 import com.intellij.openapi.util.text.StringUtil
 import org.greengemcut.compiler.GemModel
 import org.greengemcut.plugin.GreenGemCutBundle.message
-import java.util.Locale
+import org.greengemcut.texts.Texts
 
 /** The measurements of a stone and the values of the selected facet, as HTML for the tool window. */
 internal object GemInfo {
@@ -30,14 +30,20 @@ internal object GemInfo {
                 gem.bodyColor?.let {
                     add(
                         message("emulator.info.color") to
-                            if (gem.color != null) it.labelDe else message("emulator.info.color.typical", it.labelDe),
+                            if (gem.color !=
+                                null
+                            ) {
+                                it.label(Texts.language)
+                            } else {
+                                message("emulator.info.color.typical", it.label(Texts.language))
+                            },
                     )
                 }
             }
         val subtitle =
             message(
                 "emulator.info.subtitle",
-                gem.materialLabelDe ?: message("emulator.info.noMaterial"),
+                gem.materialLabel ?: message("emulator.info.noMaterial"),
                 gem.gear,
                 gem.symmetry.toString(),
             )
@@ -67,7 +73,7 @@ internal object GemInfo {
                 append("<b>").append(escape(title)).append("</b>")
                 appendTable(
                     buildList {
-                        add(message("emulator.info.facet.tier") to facet.kind.labelDe)
+                        add(message("emulator.info.facet.tier") to facet.kind.label)
                         add(
                             message("emulator.info.facet.angle") to
                                 (facet.angle?.let { "${number(it)}°" } ?: message("emulator.info.facet.tableAngle")),
@@ -103,7 +109,7 @@ internal object GemInfo {
     private fun number(
         value: Double,
         digits: Int = 2,
-    ): String = String.format(Locale.GERMANY, "%.${digits}f", value)
+    ): String = Texts.number(value, digits)
 
     private fun escape(text: String): String = StringUtil.escapeXmlEntities(text)
 }

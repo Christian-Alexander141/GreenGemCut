@@ -12,11 +12,17 @@ import org.greengemcut.compiler.GreencodeCompiler
 import org.greengemcut.lang.SourceFile
 import org.greengemcut.materials.Hue
 import org.greengemcut.plugin.GreencodeFileType
+import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.plugin.emulator.TestScripts.ROUND
 import org.greengemcut.plugin.emulator.TestScripts.lineStart
 import java.awt.Color
 
 class GemEmulatorPanelTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     fun testGreencodeFilesHaveTheirOwnType() {
         assertSame(GreencodeFileType, FileTypeManager.getInstance().getFileTypeByFileName("rund.grcode"))
     }

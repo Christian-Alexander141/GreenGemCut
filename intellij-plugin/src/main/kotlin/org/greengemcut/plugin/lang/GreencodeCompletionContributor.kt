@@ -20,8 +20,9 @@ import org.greengemcut.lang.KeywordDocs
 import org.greengemcut.materials.Hue
 import org.greengemcut.materials.MaterialDatabase
 import org.greengemcut.materials.Tone
+import org.greengemcut.materials.label
+import org.greengemcut.texts.Texts
 import java.awt.Color
-import java.util.Locale
 
 /**
  * Completion for Greencode: keywords that fit at the caret, materials after `material` and the facet names
@@ -53,9 +54,9 @@ class GreencodeCompletionContributor : CompletionContributor() {
                                 .create(material.id)
                                 .withLookupStrings(material.aliases)
                                 .withIcon(AllIcons.Nodes.Constant)
-                                .withTailText(" " + material.nameDe, true)
+                                .withTailText(" " + material.displayName(Texts.language), true)
                                 .withTypeText(
-                                    "n = " + String.format(Locale.GERMANY, "%.3f", material.refractiveIndex.min),
+                                    "n = " + Texts.number(material.refractiveIndex.min, 3),
                                     true,
                                 ),
                         )
@@ -65,8 +66,8 @@ class GreencodeCompletionContributor : CompletionContributor() {
                                 LookupElementBuilder
                                     .create(variety.id)
                                     .withIcon(variety.color?.let { ColorIcon(ICON_SIZE, Color(it.rgb)) } ?: AllIcons.Nodes.Constant)
-                                    .withTailText(" " + variety.nameDe, true)
-                                    .withTypeText(material.nameDe, true),
+                                    .withTailText(" " + variety.displayName(Texts.language), true)
+                                    .withTypeText(material.displayName(Texts.language), true),
                             )
                         }
                     }
@@ -77,14 +78,14 @@ class GreencodeCompletionContributor : CompletionContributor() {
                             LookupElementBuilder
                                 .create(hue.id)
                                 .withIcon(ColorIcon(ICON_SIZE, Color(hue.rgb)))
-                                .withTailText(" " + hue.labelDe, true)
+                                .withTailText(" " + hue.label(Texts.language), true)
                                 .withInsertHandler(if (hue.hasTone) SPACE_AND_POPUP else null),
                         )
                     }
 
                 CompletionSlot.TONE ->
                     Tone.entries.forEach { tone ->
-                        results.addElement(LookupElementBuilder.create(tone.id).withTailText(" " + tone.labelDe, true))
+                        results.addElement(LookupElementBuilder.create(tone.id).withTailText(" " + tone.label(Texts.language), true))
                     }
 
                 CompletionSlot.FACET_NAME ->

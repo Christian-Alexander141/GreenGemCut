@@ -12,7 +12,9 @@ import org.greengemcut.lang.KeywordDocs
 import org.greengemcut.lang.TierKind
 import org.greengemcut.materials.MaterialChoice
 import org.greengemcut.materials.MaterialDatabase
-import java.util.Locale
+import org.greengemcut.plugin.GreenGemCutBundle.message
+import org.greengemcut.texts.Texts
+import org.greengemcut.texts.UiLanguage
 
 /**
  * Quick documentation (Ctrl+Q, and on mouse hover) for keywords, materials and facet names:
@@ -59,8 +61,8 @@ class GreencodeDocumentationProvider : AbstractDocumentationProvider() {
                 DocumentationMarkup.CONTENT_START,
             ).append(StringUtil.escapeXmlEntities(doc.description)).append(DocumentationMarkup.CONTENT_END)
             append(DocumentationMarkup.SECTIONS_START)
-            section("Beispiel", "<code>" + StringUtil.escapeXmlEntities(doc.example).replace("\n", "<br>") + "</code>")
-            section("Spezifikation", "Greencode 0.1, Abschnitt ${doc.section}")
+            section(message("doc.example"), "<code>" + StringUtil.escapeXmlEntities(doc.example).replace("\n", "<br>") + "</code>")
+            section(message("doc.specification"), message("doc.specificationRef", doc.section))
             append(DocumentationMarkup.SECTIONS_END)
         }
 
@@ -68,48 +70,53 @@ class GreencodeDocumentationProvider : AbstractDocumentationProvider() {
         buildString {
             val material = choice.material
             val variety = choice.variety
+            val language = Texts.language
+            val german = language == UiLanguage.GERMAN
 
-            fun number(
-                value: Double,
-                digits: Int,
-            ) = String.format(Locale.GERMANY, "%.${digits}f", value)
+            // The name in the UI language first, the other language in brackets.
+            fun nameOf(
+                nameDe: String,
+                nameEn: String,
+            ) = if (german) nameDe to nameEn else nameEn to nameDe
+
             append(DocumentationMarkup.DEFINITION_START)
             if (variety != null) {
-                append(StringUtil.escapeXmlEntities("${variety.nameDe} (${variety.nameEn}) – Varietät von ${material.nameDe}"))
+                val (varietyName, varietyNameOther) = nameOf(variety.nameDe, variety.nameEn)
+                val (materialName, _) = nameOf(material.nameDe, material.nameEn)
+                append(StringUtil.escapeXmlEntities(message("doc.varietyOf", varietyName, varietyNameOther, materialName)))
             } else {
-                append(StringUtil.escapeXmlEntities("${material.nameDe} (${material.nameEn})"))
+                val (materialName, materialNameOther) = nameOf(material.nameDe, material.nameEn)
+                append(StringUtil.escapeXmlEntities(message("doc.material", materialName, materialNameOther)))
             }
             append(DocumentationMarkup.DEFINITION_END)
             append(DocumentationMarkup.SECTIONS_START)
-            section("Kennung", "<code>${choice.id}</code>")
-            choice.typicalColor?.let { section("Typische Farbe", StringUtil.escapeXmlEntities(it.labelDe)) }
+            section(message("doc.identifier"), "<code>${choice.id}</code>")
+            choice.typicalColor?.let { section(message("doc.typicalColor"), StringUtil.escapeXmlEntities(it.label(language))) }
             if (variety == null && material.varieties.isNotEmpty()) {
                 section(
-                    "Varietäten",
+                    message("doc.varieties"),
                     material.varieties.joinToString(", ") {
-                        "<code>${it.id}</code> " +
-                            StringUtil.escapeXmlEntities(it.nameDe)
+                        val (name) = nameOf(it.nameDe, it.nameEn)
+                        "<code>${it.id}</code> " + StringUtil.escapeXmlEntities(name)
                     },
                 )
             }
-            if (material.aliases.isNotEmpty()) section("Auch", material.aliases.joinToString(", "))
+            if (material.aliases.isNotEmpty()) section(message("doc.aliases"), material.aliases.joinToString(", "))
             section(
-                "Brechungsindex",
-                number(material.refractiveIndex.min, 3) +
-                    if (material.refractiveIndex.max >
-                        material.refractiveIndex.min
-                    ) {
-                        " – " + number(material.refractiveIndex.max, 3)
+                message("doc.refractiveIndex"),
+                Texts.number(material.refractiveIndex.min, 3) +
+                    if (material.refractiveIndex.max > material.refractiveIndex.min) {
+                        " – " + Texts.number(material.refractiveIndex.max, 3)
                     } else {
                         ""
                     },
             )
-            section("Kritischer Winkel", number(material.criticalAngleDegrees, 1) + "°")
-            section("Doppelbrechung", number(material.birefringence, 3))
-            section("Dispersion", number(material.dispersion, 3))
-            section("Härte (Mohs)", number(material.hardnessMohs, 1))
-            section("Dichte", number(material.density, 2) + " g/cm³")
-            section("Spaltbarkeit", CLEAVAGE[material.cleavage.name] ?: material.cleavage.name)
+            section(message("doc.criticalAngle"), Texts.number(material.criticalAngleDegrees, 1) + "°")
+            section(message("doc.birefringence"), Texts.number(material.birefringence, 3))
+            section(message("doc.dispersion"), Texts.number(material.dispersion, 3))
+            section(message("doc.hardness"), Texts.number(material.hardnessMohs, 1))
+            section(message("doc.density"), Texts.number(material.density, 2) + " g/cm³")
+            section(message("doc.cleavage"), CLEAVAGE[material.cleavage.name]?.let { message(it) } ?: material.cleavage.name)
             append(DocumentationMarkup.SECTIONS_END)
         }
 
@@ -120,8 +127,8 @@ class GreencodeDocumentationProvider : AbstractDocumentationProvider() {
     ): String =
         buildString {
             append(DocumentationMarkup.DEFINITION_START)
-            append("Facette <b>").append(StringUtil.escapeXmlEntities(facet.name)).append("</b> · ")
-            append(if (tier == TierKind.PAVILION) "Pavillon" else "Krone")
+            append(message("doc.facet")).append(" <b>").append(StringUtil.escapeXmlEntities(facet.name)).append("</b> · ")
+            append(if (tier == TierKind.PAVILION) message("tier.pavilion") else message("tier.crown"))
             append(DocumentationMarkup.DEFINITION_END)
             append(DocumentationMarkup.CONTENT_START)
             append("<code>").append(StringUtil.escapeXmlEntities(text.substring(facet.span.start, facet.span.end))).append("</code>")
@@ -138,6 +145,12 @@ class GreencodeDocumentationProvider : AbstractDocumentationProvider() {
 
     private companion object {
         val CLEAVAGE =
-            mapOf("NONE" to "keine", "POOR" to "undeutlich", "IMPERFECT" to "unvollkommen", "GOOD" to "gut", "PERFECT" to "vollkommen")
+            mapOf(
+                "NONE" to "doc.cleavage.none",
+                "POOR" to "doc.cleavage.poor",
+                "IMPERFECT" to "doc.cleavage.imperfect",
+                "GOOD" to "doc.cleavage.good",
+                "PERFECT" to "doc.cleavage.perfect",
+            )
     }
 }

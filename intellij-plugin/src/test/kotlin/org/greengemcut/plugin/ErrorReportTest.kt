@@ -1,13 +1,22 @@
 package org.greengemcut.plugin
 
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
-class ErrorReportTest {
+/**
+ * The report texts come from the plugin bundle; the tests run with the platform language German
+ * (see [PluginTestLocale]), so the German texts are asserted.
+ */
+class ErrorReportTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        PluginTestLocale.useGerman()
+    }
+
     private fun report(
         trace: String = "java.lang.IllegalStateException: kaputt\n\tat org.greengemcut.X.y(X.kt:1)",
         description: String? = "Beim Öffnen der Datei",
@@ -22,8 +31,7 @@ class ErrorReportTest {
             StandardCharsets.UTF_8,
         )
 
-    @Test
-    fun `opens a new issue in the GreenGemCut repository`() {
+    fun testOpensANewIssueInTheGreenGemCutRepository() {
         val url = report().issueUrl("/home/anna")
 
         assertTrue(url, url.startsWith(ErrorReport.NEW_ISSUE + "?"))
@@ -34,8 +42,7 @@ class ErrorReportTest {
         assertTrue(body, body.contains("at org.greengemcut.X.y(X.kt:1)"))
     }
 
-    @Test
-    fun `paths in the home folder are shortened`() {
+    fun testPathsInTheHomeFolderAreShortened() {
         val url = report(trace = "java.io.IOException: /home/anna/steine/a.grcode").issueUrl("/home/anna")
 
         val body = parameter(url, "body")
@@ -43,8 +50,7 @@ class ErrorReportTest {
         assertTrue(body, body.contains("~/steine/a.grcode"))
     }
 
-    @Test
-    fun `long stack traces are cut to fit into the address`() {
+    fun testLongStackTracesAreCutToFitIntoTheAddress() {
         val trace = "java.lang.Error: tief\n" + (1..2000).joinToString("\n") { "\tat org.greengemcut.Deep.f$it(Deep.kt:$it)" }
 
         val url = report(trace = trace, description = "x".repeat(10_000)).issueUrl(null)
@@ -53,8 +59,7 @@ class ErrorReportTest {
         assertTrue(parameter(url, "body").contains("…(gekürzt)"))
     }
 
-    @Test
-    fun `without a description the user is asked for one`() {
+    fun testWithoutADescriptionTheUserIsAskedForOne() {
         assertTrue(parameter(report(description = null).issueUrl(null), "body").contains("(bitte kurz beschreiben)"))
     }
 }

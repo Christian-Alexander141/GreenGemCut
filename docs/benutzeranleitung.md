@@ -203,3 +203,11 @@ Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der
 ## 12. Grenzen und Haftung
 
 GreenGemCut berechnet Schliffvorschläge aus einem Modell des Rohsteins bzw. des Skripts. Es ersetzt nicht das fachliche Urteil: **Miss Maße und Lage am Dop vor dem Schleifen am Stein nach.** Die Rohstein-Funktion aus Fotos wurde noch nicht mit echten Steinen geprüft. Für Schäden an Steinen übernimmt das Projekt keine Haftung (Abschnitte 7 und 8 der [Lizenz](../LICENSE)). Details zu Lizenzen, Datenschutz und Marken stehen im [README](../README.md).
+
+## 13. Sprache umstellen
+
+GreenGemCut gibt es auf Deutsch und auf Englisch. Die Sprache stellst du wie bei IntelliJ IDEA um: *Settings › Appearance & Behavior › System Settings › Language and Region* – dort steht neben Englisch **Deutsch** zur Wahl. Nach einem Neustart der IDE sind alle Texte von GreenGemCut deutsch; die Menüs der Plattform selbst (*File*, *Edit*, …) bleiben englisch, solange dort Englisch eingestellt ist.
+
+Läuft die IDE auf einem Rechner mit deutscher Systemsprache zum ersten Mal auf Englisch, zeigt GreenGemCut einmalig eine Benachrichtigung: „GreenGemCut gibt es auch auf Deutsch.“ mit den Knöpfen **Auf Deutsch umstellen …** (öffnet die Seite *Language and Region*; dort „Deutsch“ wählen, die IDE bietet dann den Neustart an) und **Englisch behalten**.
+
+Die Kommandozeile hat eine eigene Spracheinstellung (`--lang de` bzw. `--lang en`), siehe Abschnitt 10.

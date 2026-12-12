@@ -14,6 +14,7 @@ import com.intellij.util.ui.UIUtil
 import org.greengemcut.optimizer.CutSuggestion
 import org.greengemcut.optimizer.OptimizerResult
 import org.greengemcut.plugin.GreenGemCutBundle.message
+import org.greengemcut.texts.Texts
 import org.greengemcut.viewer.GemView
 import java.awt.BorderLayout
 import java.awt.Dimension
@@ -51,7 +52,13 @@ internal class CutSuggestionsDialog(
         }
 
     init {
-        title = message("suggestions.title", result.rough.name, RoughFiles.format(result.roughCarats, 2), result.material.nameDe)
+        title =
+            message(
+                "suggestions.title",
+                result.rough.name,
+                RoughFiles.format(result.roughCarats, 2),
+                result.material.displayName(Texts.language),
+            )
         setOKButtonText(message("suggestions.save"))
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
         table.selectionModel.addListSelectionListener { if (!it.valueIsAdjusting) show(selected) }
@@ -71,7 +78,7 @@ internal class CutSuggestionsDialog(
         val values = suggestion.values.entries.joinToString(" · ") { (id, value) -> "$id ${RoughFiles.format(value, 1)}" }
         val lines =
             buildList {
-                add("<b>${suggestion.family.labelDe}</b>")
+                add("<b>${suggestion.family.label(Texts.language)}</b>")
                 add(values)
                 add(
                     message(
@@ -131,7 +138,7 @@ internal class CutSuggestionsDialog(
         try {
             Files.createDirectories(directory)
             for (suggestion in chosen) {
-                val file = RoughFiles.newScript(directory, result.rough.name, suggestion.family.labelDe)
+                val file = RoughFiles.newScript(directory, result.rough.name, suggestion.family.label(Texts.language))
                 Files.writeString(file, suggestion.script)
                 written.add(file)
             }
@@ -170,7 +177,7 @@ internal class CutSuggestionsDialog(
             val s = suggestions[row]
             return when (column) {
                 0 -> if (s.recommended) "→" else ""
-                1 -> s.family.labelDe
+                1 -> s.family.label(Texts.language)
                 2 -> "${RoughFiles.format(s.light.lightReturn * 100, 1)} %"
                 3 -> "${RoughFiles.format(s.caratWeight, 2)} ct"
                 4 -> "${RoughFiles.format(s.yield * 100, 1)} %"

@@ -139,7 +139,9 @@ Registriert in [`intellij-plugin/src/main/resources/META-INF/plugin.xml`](../int
 | Schleifanleitung drucken (Editor-/Projekt-Popup, *Tools*-Menü) | Aktion `GreenGemCut.PrintCuttingGuide` (`guide/PrintCuttingGuideAction`); die Seite baut `PrintableGuide` in `gem-viewer`, dieselbe Funktion wie CLI `--export anleitung` |
 | Fehlerbericht | `GreenGemCutErrorReporter` |
 
-Der Editor basiert auf dem Kern-Parser, nicht auf einer eigenen PSI-Grammatik (ADR 0013): `lang/` baut eine leichte PSI um `GreencodeParser` auf. Texte für Menüs und Dialoge stehen in `intellij-plugin/src/main/resources/messages/GreenGemCutBundle.properties`.
+Der Editor basiert auf dem Kern-Parser, nicht auf einer eigenen PSI-Grammatik (ADR 0013): `lang/` baut eine leichte PSI um `GreencodeParser` auf. Texte für Menüs und Dialoge stehen in `intellij-plugin/src/main/resources/messages/GreenGemCutBundle.properties` (Englisch) und `GreenGemCutBundle_de.properties` (Deutsch).
+
+**Sprache (ADR 0018):** In `plugin.xml` meldet der Eintrag `<languageBundle locale="de" displayName="Deutsch"/>` der Plattform die deutsche Sprachdatei an; unter *Settings › Appearance & Behavior › System Settings › Language and Region* steht „Deutsch“ dann zur Wahl. Der `AppLifecycleListener` `GreenGemCutLanguageListener` (in `<applicationListeners>`) setzt in `appFrameCreated` `Texts.source = { UiLanguage.fromLocale(DynamicBundle.getLocale()) }`, sodass die Kerntexte (gem-texts) derselben Sprache folgen wie die Plugin-Texte. Läuft die IDE auf einem deutschen System zum ersten Mal auf Englisch, zeigt derselbe Listener einmalig die Benachrichtigung „GreenGemCut gibt es auch auf Deutsch.“ (`PropertiesComponent`-Schlüssel `greengemcut.language.suggested`); der Knopf öffnet die Einstellungsseite `preferences.language.and.region` über `ShowSettingsUtil`, weil `LocalizationStateService` interne API ist. Nur in den Plugin-Tests stellt `PluginTestLocale` die Plattformsprache über `LocalizationStateService` ein.
 
 ## 7. Zusammenspiel in der laufenden IDE
 

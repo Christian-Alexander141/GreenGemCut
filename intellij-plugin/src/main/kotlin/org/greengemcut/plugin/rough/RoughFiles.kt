@@ -2,9 +2,11 @@ package org.greengemcut.plugin.rough
 
 import com.intellij.openapi.vfs.VirtualFile
 import org.greengemcut.lang.GreencodeLanguage
+import org.greengemcut.plugin.GreenGemCutBundle.message
 import org.greengemcut.rough.MeshImport
 import org.greengemcut.rough.RoughFile
 import org.greengemcut.rough.RoughStone
+import org.greengemcut.texts.Texts
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
@@ -21,7 +23,7 @@ internal object RoughFiles {
         return lower.endsWith(".${RoughFile.EXTENSION}") || lower.endsWith(".stl")
     }
 
-    /** Reads a rough stone file; throws [IllegalArgumentException] with a German message if it is not valid. */
+    /** Reads a rough stone file; throws [IllegalArgumentException] with a localized message if it is not valid. */
     fun read(path: Path): RoughStone = read(path.name, path.readBytes())
 
     /** Reads a rough stone from the content of a file called [fileName]; see [read]. */
@@ -45,7 +47,7 @@ internal object RoughFiles {
             .replace("ß", "ss")
             .replace(Regex("[^a-z0-9]+"), "-")
             .trim('-')
-            .ifEmpty { "schliff" }
+            .ifEmpty { message("rough.fileName.fallback") }
 
     /** A path for a new script in [directory] that does not overwrite an existing file. */
     fun newScript(
@@ -68,5 +70,5 @@ internal object RoughFiles {
     fun format(
         value: Double,
         decimals: Int,
-    ): String = String.format(Locale.GERMANY, "%.${decimals}f", value)
+    ): String = Texts.number(value, decimals)
 }

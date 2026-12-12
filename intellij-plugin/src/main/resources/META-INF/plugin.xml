@@ -53,6 +53,10 @@
 
         <notificationGroup id="GreenGemCut" displayType="BALLOON" key="notification.group"/>
 
+        <!-- German texts of the plugin: Settings › Appearance & Behavior › System Settings › Language and Region
+             offers "Deutsch" next to the platform English; the base bundle file is English. -->
+        <languageBundle locale="de" displayName="Deutsch"/>
+
         <!-- Cut wizard: rough stone, clarity and desired cut in, Greencode skeleton out. Starts by itself in a new
              project; File › Schliff-Assistent and the tool window on the left start it again. -->
         <toolWindow id="GreenGemCut.CutWizard"
@@ -105,4 +109,11 @@
         <listener class="org.greengemcut.plugin.picture.GemPictureSaveListener"
                   topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
     </projectListeners>
+
+    <applicationListeners>
+        <!-- Core texts follow the platform language; on first start in an English IDE on a German system,
+             a one-time hint offers the German plugin texts. -->
+        <listener class="org.greengemcut.plugin.GreenGemCutLanguageListener"
+                  topic="com.intellij.ide.AppLifecycleListener"/>
+    </applicationListeners>
 </idea-plugin>

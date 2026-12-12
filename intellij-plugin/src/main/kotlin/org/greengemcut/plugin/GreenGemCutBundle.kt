@@ -8,7 +8,7 @@ import org.jetbrains.annotations.PropertyKey
 @NonNls
 private const val BUNDLE = "messages.GreenGemCutBundle"
 
-/** Texts of the plugin user interface (German for now, translatable later). */
+/** Texts of the plugin user interface: English base file, German via the `languageBundle` entry in plugin.xml (ADR 0018). */
 object GreenGemCutBundle : DynamicBundle(GreenGemCutBundle::class.java, BUNDLE) {
     @Nls
     fun message(

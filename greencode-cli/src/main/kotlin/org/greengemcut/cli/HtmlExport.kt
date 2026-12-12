@@ -3,6 +3,7 @@ package org.greengemcut.cli
 import org.greengemcut.compiler.GemModel
 import org.greengemcut.compiler.export.HTML_PAGE_CSP
 import org.greengemcut.compiler.export.JsonExport
+import org.greengemcut.texts.Texts
 
 /**
  * Self-contained HTML page with the 3D emulator and the stone data embedded.
@@ -15,15 +16,19 @@ import org.greengemcut.compiler.export.JsonExport
 object HtmlExport {
     private const val SCRIPT_TAG = """<script src="viewer.js"></script>"""
     private const val CHARSET_TAG = """<meta charset="utf-8">"""
+    private const val LANG_TAG = """<html lang="de">"""
 
     /** Only the inline script and styles of the page itself; no requests to any server. Shared with the printable cutting guide (ADR 0012). */
     const val CONTENT_SECURITY_POLICY = HTML_PAGE_CSP
 
     fun write(gem: GemModel): String {
-        val page = resource("index.html")
+        var page = resource("index.html")
         val viewer = resource("viewer.js")
         check(SCRIPT_TAG in page) { "emulator/index.html: '$SCRIPT_TAG' nicht gefunden" }
         check(CHARSET_TAG in page) { "emulator/index.html: '$CHARSET_TAG' nicht gefunden" }
+        check(LANG_TAG in page) { "emulator/index.html: '$LANG_TAG' nicht gefunden" }
+        // The page language follows the UI language (ADR 0018); viewer.js picks its texts by document lang.
+        page = page.replace(LANG_TAG, """<html lang="${Texts.language.tag}">""")
         val embedded =
             buildString {
                 append("<script>window.GEM_DATA = ").append(scriptSafe(JsonExport.write(gem).trim())).append(";</script>\n")

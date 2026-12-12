@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- GreenGemCut – Schliff-Emulator. Licensed under Apache-2.0, see LICENSE in the GreenGemCut repository. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GreenGemCut – Schliff-Emulator</title>
+  <title>GreenGemCut</title>
   <style>
     :root { color-scheme: light dark; --bg: #f3f6f4; --panel: #ffffffee; --text: #1d2b24; --muted: #5d6f66; --accent: #2e9e5b; --border: #d5dfd9; }
     @media (prefers-color-scheme: dark) { :root { --bg: #151b18; --panel: #1f2723ee; --text: #e3ece7; --muted: #9db0a6; --border: #33413a; } }
@@ -37,14 +37,14 @@
     <h1 id="title"></h1>
     <div class="sub" id="subtitle"></div>
     <table id="measurements"></table>
-    <div class="hint">Ziehen: drehen · Mausrad: zoomen · Klick: Facette anzeigen</div>
+    <div class="hint" id="hint"></div>
   </div>
 
   <div id="views" class="panel" hidden>
-    <button data-view="crown">Krone</button>
-    <button data-view="pavilion">Pavillon</button>
-    <button data-view="side">Seite</button>
-    <button data-view="perspective">Schräg</button>
+    <button data-view="crown"></button>
+    <button data-view="pavilion"></button>
+    <button data-view="side"></button>
+    <button data-view="perspective"></button>
   </div>
 
   <div id="facet" class="panel">
@@ -54,8 +54,8 @@
 
   <div id="drop">
     <div class="box">
-      <p><strong>GreenGemCut – Schliff-Emulator</strong></p>
-      <p>JSON-Datei hierher ziehen<br>(erstellt mit <code>greencode build schliff.grcode --export json</code>)</p>
+      <p><strong id="drop-title"></strong></p>
+      <p><span id="drop-hint"></span><br>(<span id="drop-made"></span> <code id="drop-cmd"></code>)</p>
       <p><input type="file" id="file" accept=".json,application/json"></p>
       <p id="error"></p>
     </div>

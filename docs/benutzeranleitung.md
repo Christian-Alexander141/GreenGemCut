@@ -169,6 +169,7 @@ Vom Rohstein zum Schliff:
 Optionen:
   --help, -h                    Diese Hilfe anzeigen
   --version                     Version anzeigen
+  --lang de|en                  Sprache wählen (Standard: Systemsprache)
 
 Greencode-Dateien haben die Endung .grcode.
 Die HTML-Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen;
@@ -178,6 +179,8 @@ mit Bild der vier Ansichten, „anleitung-md“ dieselbe Tabelle als Markdown.
 ```
 
 Die Formate von `build`: `html` (3D-Ansicht im Browser, eigenständig, ohne Internet), `json` (Maschinendaten), `obj`/`stl` (3D-Modelle für CAD und 3D-Druck), `png` (Bild mit Krone, Seite, Pavillon und Perspektive), `anleitung` (druckbare HTML-Seite mit Bild, siehe Abschnitt 8), `anleitung-md` (Schleifanleitung als Markdown).
+
+**Sprache:** Mit `--lang de|en` (an beliebiger Stelle im Aufruf) stellt die Kommandozeile die Sprache um, z. B. `greencode --lang en --help`. Ohne `--lang` gilt die Systemsprache. Alle Befehle und Optionen gibt es auch auf Englisch – die deutschen Namen bleiben gültig: `scanbogen` = `scan-sheet`, `--linie` = `--line`, `--kitt` = `--wax`, `--kontrolle` = `--check-images`, `--familien` = `--families`, `--toleranz` = `--tolerance`, `--abstand` = `--margin`, `--dop-seite` = `--dop-side` (`krone`/`pavillon` = `crown`/`pavilion`), `--alle` = `--all`, `--export anleitung`/`anleitung-md` = `guide`/`guide-md`. Die Schliff-Familien heißen auf Englisch `round`, `brilliant`, `oval`, `cushion`, `step`. Dateinamen folgen dem Namen, mit dem das Format gewählt wurde (`guide` → `.guide.html`, voreingestellte Scanbogen-Datei auf Englisch `scan-sheet.pdf`); die HTML-Ansicht bekommt `<html lang="en">` und englische Texte.
 
 ## 11. Häufige Meldungen und was zu tun ist
 

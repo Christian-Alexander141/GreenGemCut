@@ -19,9 +19,78 @@
   const OTHER_COLOR = [0x88, 0x88, 0x88];
   const HIGHLIGHT = [0xff, 0xc8, 0x57];
   const EDGE_COLOR = '#14402a';
-  const KIND_LABELS = { pavilion: 'Pavillon', girdle: 'Rondiste', crown: 'Krone', table: 'Tafel', raw: 'Rohblock' };
   const FIELD_OF_VIEW = (35 * Math.PI) / 180;
   const MAX_ELEVATION = (89.9 * Math.PI) / 180;
+
+  // All visible texts in both languages (ADR 0018); chosen by <html lang>.
+  const STRINGS = {
+    de: {
+      title: 'GreenGemCut – Schliff-Emulator',
+      hint: 'Ziehen: drehen · Mausrad: zoomen · Klick: Facette anzeigen',
+      viewCrown: 'Krone',
+      viewPavilion: 'Pavillon',
+      viewSide: 'Seite',
+      viewPerspective: 'Schräg',
+      dropTitle: 'GreenGemCut – Schliff-Emulator',
+      dropHint: 'JSON-Datei hierher ziehen',
+      dropMade: 'erstellt mit',
+      dropCmd: 'greencode build schliff.grcode --export json',
+      materialUnknown: 'Material unbekannt',
+      gear: 'Teilscheibe',
+      symmetry: 'Symmetrie',
+      facets: 'Facetten',
+      size: 'L × B × H',
+      crownHeight: 'Kronenhöhe',
+      pavilionDepth: 'Pavillontiefe',
+      girdle: 'Rondiste',
+      table: 'Tafel',
+      volume: 'Volumen',
+      weight: 'Gewicht',
+      criticalAngle: 'Kritischer Winkel',
+      tier: 'Etage',
+      angle: 'Winkel',
+      area: 'Fläche',
+      corners: 'Ecken',
+      tableAngle: '0° (Tafel)',
+      kindLabels: { pavilion: 'Pavillon', girdle: 'Rondiste', crown: 'Krone', table: 'Tafel', raw: 'Rohblock' },
+      noFile: 'Keine GreenGemCut-Datei (format "greengemcut-gem" erwartet).',
+      badVersion: (v) => `Dateiversion ${v} wird nicht unterstützt.`,
+    },
+    en: {
+      title: 'GreenGemCut – cut emulator',
+      hint: 'Drag: rotate · mouse wheel: zoom · click: show facet',
+      viewCrown: 'Crown',
+      viewPavilion: 'Pavilion',
+      viewSide: 'Side',
+      viewPerspective: 'Perspective',
+      dropTitle: 'GreenGemCut – cut emulator',
+      dropHint: 'Drag a JSON file here',
+      dropMade: 'created with',
+      dropCmd: 'greencode build stone.grcode --export json',
+      materialUnknown: 'Material unknown',
+      gear: 'index gear',
+      symmetry: 'symmetry',
+      facets: 'Facets',
+      size: 'L × W × H',
+      crownHeight: 'Crown height',
+      pavilionDepth: 'Pavilion depth',
+      girdle: 'Girdle',
+      table: 'Table',
+      volume: 'Volume',
+      weight: 'Weight',
+      criticalAngle: 'Critical angle',
+      tier: 'Section',
+      angle: 'Angle',
+      area: 'Area',
+      corners: 'Corners',
+      tableAngle: '0° (table)',
+      kindLabels: { pavilion: 'Pavilion', girdle: 'Girdle', crown: 'Crown', table: 'Table', raw: 'Raw block' },
+      noFile: 'Not a GreenGemCut file (format "greengemcut-gem" expected).',
+      badVersion: (v) => `File version ${v} is not supported.`,
+    },
+  };
+  const lang = (document.documentElement.lang || 'de').toLowerCase().startsWith('en') ? 'en' : 'de';
+  const T = STRINGS[lang];
 
   // Lights in model coordinates: a sky/ground hemisphere along the stone axis and three directional lights.
   const SKY = [1, 1, 1];
@@ -33,7 +102,7 @@
   ];
 
   const fmt = (value, digits = 2) =>
-    value == null ? '–' : value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    value == null ? '–' : value.toLocaleString(lang === 'en' ? 'en-US' : 'de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
   function sub(a, b) {
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -196,8 +265,8 @@
   }
 
   function showGem(data) {
-    if (data?.format !== 'greengemcut-gem') throw new Error('Keine GreenGemCut-Datei (format "greengemcut-gem" erwartet).');
-    if (data.version !== 1) throw new Error(`Dateiversion ${data.version} wird nicht unterstützt.`);
+    if (data?.format !== 'greengemcut-gem') throw new Error(T.noFile);
+    if (data.version !== 1) throw new Error(T.badVersion(data.version));
     gem = { data, ...buildGem(data) };
     selected = -1;
     document.getElementById('facet').style.display = 'none';
@@ -229,18 +298,18 @@
     const pct = (part) => fmt((part / m.width) * 100, 1);
     document.getElementById('title').textContent = data.name;
     document.getElementById('subtitle').textContent =
-      `${data.material?.name ?? 'Material unbekannt'} · Teilscheibe ${data.gear} · Symmetrie ${data.symmetry}`;
+      `${data.material?.name ?? T.materialUnknown} · ${T.gear} ${data.gear} · ${T.symmetry} ${data.symmetry}`;
     const rows = [
-      ['Facetten', `${m.facetCount}`],
-      ['L × B × H', `${fmt(m.length)} × ${fmt(m.width)} × ${fmt(m.totalHeight)} mm`],
-      ['Kronenhöhe', `${fmt(m.crownHeight)} mm (${pct(m.crownHeight)} %)`],
-      ['Pavillontiefe', `${fmt(m.pavilionDepth)} mm (${pct(m.pavilionDepth)} %)`],
-      ['Rondiste', `${fmt(m.girdleThickness)} mm`],
-      ['Tafel', m.tableRatio == null ? '–' : `${fmt(m.tableRatio * 100, 1)} %`],
-      ['Volumen', `${fmt(m.volume)} mm³`],
-      ['Gewicht', m.caratWeight == null ? '–' : `ca. ${fmt(m.caratWeight)} ct`],
+      [T.facets, `${m.facetCount}`],
+      [T.size, `${fmt(m.length)} × ${fmt(m.width)} × ${fmt(m.totalHeight)} mm`],
+      [T.crownHeight, `${fmt(m.crownHeight)} mm (${pct(m.crownHeight)} %)`],
+      [T.pavilionDepth, `${fmt(m.pavilionDepth)} mm (${pct(m.pavilionDepth)} %)`],
+      [T.girdle, `${fmt(m.girdleThickness)} mm`],
+      [T.table, m.tableRatio == null ? '–' : `${fmt(m.tableRatio * 100, 1)} %`],
+      [T.volume, `${fmt(m.volume)} mm³`],
+      [T.weight, m.caratWeight == null ? '–' : `${lang === 'en' ? 'approx. ' : 'ca. '}${fmt(m.caratWeight)} ct`],
     ];
-    if (data.material) rows.push(['Kritischer Winkel', `${fmt(data.material.criticalAngle, 1)}°`]);
+    if (data.material) rows.push([T.criticalAngle, `${fmt(data.material.criticalAngle, 1)}°`]);
     table(document.getElementById('measurements'), rows);
   }
 
@@ -253,10 +322,10 @@
       const facet = gem.data.facets[facetIndex];
       document.getElementById('facet-title').textContent = facet.index == null ? facet.name : `${facet.name} · Index ${facet.index}`;
       table(document.getElementById('facet-details'), [
-        ['Etage', KIND_LABELS[facet.kind] ?? facet.kind],
-        ['Winkel', facet.angle == null ? '0° (Tafel)' : `${fmt(facet.angle)}°`],
-        ['Fläche', `${fmt(facet.area, 3)} mm²`],
-        ['Ecken', `${facet.vertices.length}`],
+        [T.tier, T.kindLabels[facet.kind] ?? facet.kind],
+        [T.angle, facet.angle == null ? T.tableAngle : `${fmt(facet.angle)}°`],
+        [T.area, `${fmt(facet.area, 3)} mm²`],
+        [T.corners, `${facet.vertices.length}`],
       ]);
       panel.style.display = 'block';
     }
@@ -325,7 +394,16 @@
     { passive: false },
   );
 
-  document.querySelectorAll('#views button').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
+  document.querySelectorAll('#views button').forEach((button) => {
+    button.textContent = T['view' + button.dataset.view[0].toUpperCase() + button.dataset.view.slice(1)];
+    button.addEventListener('click', () => setView(button.dataset.view));
+  });
+  document.getElementById('hint').textContent = T.hint;
+  document.getElementById('drop-title').textContent = T.dropTitle;
+  document.getElementById('drop-hint').textContent = T.dropHint;
+  document.getElementById('drop-made').textContent = T.dropMade;
+  document.getElementById('drop-cmd').textContent = T.dropCmd;
+  document.title = T.title;
 
   // Loading a JSON file when no data is embedded
   async function loadFile(file) {

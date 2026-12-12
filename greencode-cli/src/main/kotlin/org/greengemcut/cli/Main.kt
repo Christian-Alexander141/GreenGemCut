@@ -12,6 +12,8 @@ import org.greengemcut.lang.GreencodeLanguage
 import org.greengemcut.lang.Severity
 import org.greengemcut.lang.SourceFile
 import org.greengemcut.lang.format
+import org.greengemcut.texts.Texts
+import org.greengemcut.texts.UiLanguage
 import org.greengemcut.viewer.GemImages
 import org.greengemcut.viewer.PrintableGuide
 import java.io.IOException
@@ -37,11 +39,41 @@ class GreencodeCli(
     private val err: PrintStream,
 ) {
     fun run(args: Array<String>): Int {
-        if (args.isEmpty()) {
+        // --lang may stand anywhere and is taken out of the arguments before the command is evaluated (ADR 0018).
+        Texts.reset()
+        val rest = ArrayList<String>()
+        var i = 0
+        while (i < args.size) {
+            val arg = args[i]
+            val value =
+                when {
+                    arg == "--lang" -> args.getOrNull(++i)
+                    arg.startsWith("--lang=") -> arg.removePrefix("--lang=")
+                    else -> {
+                        rest.add(arg)
+                        i++
+                        continue
+                    }
+                }
+            if (value == null) {
+                err.println(CliTexts.get("error.langMissing"))
+                return EXIT_USAGE
+            }
+            val language = UiLanguage.fromTag(value)
+            if (language == null) {
+                // The error text appears in the system language: Texts was just reset to fromSystem().
+                err.println(CliTexts.get("error.lang", value))
+                return EXIT_USAGE
+            }
+            Texts.use(language)
+            i++
+        }
+        val commandArgs = rest.toTypedArray()
+        if (commandArgs.isEmpty()) {
             err.println(usage())
             return EXIT_USAGE
         }
-        return when (val command = args.first()) {
+        return when (val command = commandArgs.first()) {
             "--help", "-h" -> {
                 out.println(usage())
                 EXIT_OK
@@ -53,28 +85,29 @@ class GreencodeCli(
             }
 
             "check" -> {
-                check(args.drop(1))
+                check(commandArgs.drop(1))
             }
 
             "build" -> {
-                build(args.drop(1))
+                build(commandArgs.drop(1))
             }
 
-            "scanbogen" -> {
-                RoughCommands(out, err).scanSheet(args.drop(1))
+            "scanbogen", "scan-sheet" -> {
+                RoughCommands(out, err).scanSheet(commandArgs.drop(1))
             }
 
             "scan" -> {
-                RoughCommands(out, err).scan(args.drop(1))
+                RoughCommands(out, err).scan(commandArgs.drop(1))
             }
 
             "optimize" -> {
-                RoughCommands(out, err).optimize(args.drop(1))
+                RoughCommands(out, err).optimize(commandArgs.drop(1))
             }
 
             else -> {
-                err.println(if (command.startsWith("-")) "Unbekannte Option: $command" else "Unbekannter Befehl: $command")
-                err.println("Hilfe: greencode --help")
+                val key = if (command.startsWith("-")) "error.unknownOption" else "error.unknownCommand"
+                err.println(CliTexts.get(key, command))
+                err.println(CliTexts.get("error.helpHint"))
                 EXIT_USAGE
             }
         }
@@ -85,10 +118,10 @@ class GreencodeCli(
     // --- check ------------------------------------------------------------------------------------------------
 
     private fun check(args: List<String>): Int {
-        val file = args.singleOrNull() ?: return usageError("Aufruf: greencode check <datei.${GreencodeLanguage.FILE_EXTENSION}>")
+        val file = args.singleOrNull() ?: return usageError(CliTexts.get("usage.check", GreencodeLanguage.FILE_EXTENSION))
         val result = compile(file) ?: return EXIT_IO
         printDiagnostics(result)
-        if (!result.hasErrors) out.println("${result.source.name}: in Ordnung.")
+        if (!result.hasErrors) out.println(CliTexts.get("check.ok", result.source.name))
         return if (result.hasErrors) EXIT_ERRORS else EXIT_OK
     }
 
@@ -97,28 +130,34 @@ class GreencodeCli(
     private fun build(args: List<String>): Int {
         var file: String? = null
         var outDir: String? = null
-        val formats = LinkedHashSet<ExportFormat>()
+        // Format with the name it was chosen by: the output file name follows that name (guide -> .guide.html).
+        val formats = LinkedHashMap<ExportFormat, String>()
         var i = 0
         while (i < args.size) {
             when (val arg = args[i]) {
                 "--export", "-e" -> {
-                    val value = args.getOrNull(++i) ?: return usageError("Nach $arg fehlt das Format, z. B. '$arg obj'.")
+                    val value = args.getOrNull(++i) ?: return usageError(CliTexts.get("usage.missingExport", arg))
                     for (name in value.split(',').map { it.trim() }.filter { it.isNotEmpty() }) {
-                        formats +=
+                        val format =
                             ExportFormat.parse(name)
                                 ?: return usageError(
-                                    "Unbekanntes Format '$name'. Möglich: ${ExportFormat.entries.joinToString { it.extension }}.",
+                                    CliTexts.get(
+                                        "error.unknownFormat",
+                                        name,
+                                        ExportFormat.entries.joinToString { it.name(Texts.language) },
+                                    ),
                                 )
+                        formats[format] = name
                     }
                 }
 
                 "--out", "-o" -> {
-                    outDir = args.getOrNull(++i) ?: return usageError("Nach $arg fehlt das Verzeichnis.")
+                    outDir = args.getOrNull(++i) ?: return usageError(CliTexts.get("usage.missingDir", arg))
                 }
 
                 else -> {
-                    if (arg.startsWith("-")) return usageError("Unbekannte Option: $arg")
-                    if (file != null) return usageError("Bitte nur eine Datei angeben.")
+                    if (arg.startsWith("-")) return usageError(CliTexts.get("error.unknownOption", arg))
+                    if (file != null) return usageError(CliTexts.get("error.oneFile"))
                     file = arg
                 }
             }
@@ -128,10 +167,14 @@ class GreencodeCli(
             null
         ) {
             return usageError(
-                "Aufruf: greencode build <datei.${GreencodeLanguage.FILE_EXTENSION}> [--export html,json,obj,stl,png,anleitung,anleitung-md] [--out <verzeichnis>]",
+                CliTexts.get(
+                    "usage.build",
+                    GreencodeLanguage.FILE_EXTENSION,
+                    ExportFormat.entries.joinToString(",") { it.name(Texts.language) },
+                ),
             )
         }
-        if (formats.isEmpty()) formats += ExportFormat.HTML
+        if (formats.isEmpty()) formats[ExportFormat.HTML] = ExportFormat.HTML.name(Texts.language)
 
         val result = compile(file) ?: return EXIT_IO
         printDiagnostics(result)
@@ -143,8 +186,8 @@ class GreencodeCli(
         val baseName = input.name.substringBeforeLast('.')
         return try {
             directory.createDirectories()
-            for (format in formats) {
-                val target = directory.resolve("$baseName.${format.fileSuffix}")
+            for ((format, usedName) in formats) {
+                val target = directory.resolve("$baseName.${format.fileSuffix(usedName)}")
                 when (format) {
                     ExportFormat.HTML -> target.writeText(HtmlExport.write(gem))
                     ExportFormat.JSON -> target.writeText(JsonExport.write(gem))
@@ -155,7 +198,7 @@ class GreencodeCli(
                         when (val outcome = PrintableGuide.render(result)) {
                             is PrintableGuide.Outcome.Page -> target.writeText(outcome.html)
                             is PrintableGuide.Outcome.Failed -> {
-                                err.println("Schleifanleitung nicht möglich: ${outcome.message}")
+                                err.println(CliTexts.get("build.guideFailed", outcome.message))
                                 return EXIT_ERRORS
                             }
                         }
@@ -164,17 +207,17 @@ class GreencodeCli(
                         val guide =
                             CuttingGuideBuilder.build(result)
                                 ?: run {
-                                    err.println("Schleifanleitung nicht möglich: Das Skript hat keine fehlerfreie Geometrie.")
+                                    err.println(CliTexts.get("build.guideFailed", CliTexts.get("build.guideNoGeometry")))
                                     return EXIT_ERRORS
                                 }
                         target.writeText(CuttingGuideMarkdown.write(guide))
                     }
                 }
-                out.println("Geschrieben: $target")
+                out.println(CliTexts.get("io.written", target))
             }
             EXIT_OK
         } catch (e: IOException) {
-            err.println("Fehler beim Schreiben: ${e.message}")
+            err.println(CliTexts.get("io.writeError", e.message))
             EXIT_IO
         }
     }
@@ -184,14 +227,14 @@ class GreencodeCli(
     private fun compile(file: String): CompilationResult? {
         val path = Path.of(file)
         if (!Files.isRegularFile(path)) {
-            err.println("Datei nicht gefunden: $file")
+            err.println(CliTexts.get("io.fileNotFound", file))
             return null
         }
         val text =
             try {
                 path.readText()
             } catch (e: IOException) {
-                err.println("Datei kann nicht gelesen werden: ${e.message}")
+                err.println(CliTexts.get("io.unreadable", e.message))
                 return null
             }
         return GreencodeCompiler.compile(SourceFile(file, text))
@@ -201,7 +244,7 @@ class GreencodeCli(
         for (diagnostic in result.diagnostics) err.println(diagnostic.format(result.source))
         val errors = result.diagnostics.count { it.severity == Severity.ERROR }
         val warnings = result.diagnostics.size - errors
-        if (result.diagnostics.isNotEmpty()) err.println("$errors Fehler, $warnings Warnungen")
+        if (result.diagnostics.isNotEmpty()) err.println(CliTexts.get("diag.summary", errors, warnings))
     }
 
     private fun usageError(message: String): Int {
@@ -209,46 +252,7 @@ class GreencodeCli(
         return EXIT_USAGE
     }
 
-    private fun usage(): String =
-        """
-        Aufruf: greencode <befehl> [optionen]
-
-        Befehle:
-          check <datei>                 Greencode-Skript prüfen
-          build <datei> [optionen]      Skript prüfen, Stein berechnen und exportieren
-            --export, -e <formate>      html, json, obj, stl, png, anleitung, anleitung-md (kommagetrennt; Standard: html)
-            --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben der Datei)
-
-        Vom Rohstein zum Schliff:
-          scanbogen [--out <datei.pdf>] Scanbogen zum Ausdrucken schreiben (Standard: scanbogen.pdf)
-          scan <fotoordner> [optionen]  Rohstein aus Handyfotos auf dem Scanbogen berechnen
-            --out, -o <datei>           Zieldatei (Standard: <ordner>.rough.json neben dem Ordner)
-            --name <text>               Name des Rohsteins (Standard: Name des Ordners)
-            --linie <mm>                gemessene Länge der 150-mm-Linie, falls der Drucker skaliert hat
-            --dop <mm>                  Durchmesser des Dops (hilft beim Finden und dient als Kontrolle)
-            --kitt <mm>                 Kittgrenze über dem Ende des Dop-Schafts (Standard: 3)
-            --kontrolle <verzeichnis>   Kontrollbilder mit erkannten Umrissen schreiben
-          optimize <rohstein> --material <material> [optionen]
-                                        besten Schliff suchen und als Greencode speichern;
-                                        Rohstein als .rough.json (aus scan) oder .stl
-            --out, -o <verzeichnis>     Zielverzeichnis (Standard: neben dem Rohstein)
-            --familien <liste>          rund, brillant, oval, kissen, treppe (Standard: alle)
-            --toleranz <prozent>        so viel weniger Licht als der beste Schliff ist erlaubt,
-                                        wenn der Stein dafür schwerer wird (Standard: 5)
-            --abstand <mm>              Sicherheitsabstand zur Oberfläche des Rohsteins (Standard: 0,25)
-            --dop-seite krone|pavillon  welche Seite am Dop sitzt (Standard: krone)
-            --alle                      alle Vorschläge speichern, nicht nur den empfohlenen
-
-        Optionen:
-          --help, -h                    Diese Hilfe anzeigen
-          --version                     Version anzeigen
-
-        Greencode-Dateien haben die Endung .${GreencodeLanguage.FILE_EXTENSION}.
-        Die HTML-Datei zeigt den Stein in 3D und lässt sich in jedem Browser öffnen;
-        das PNG-Bild zeigt Krone, Seite, Pavillon und Perspektive.
-        Schleifanleitung: „anleitung“ schreibt eine druckbare HTML-Seite (A4, im Browser mit Strg+P)
-        mit Bild der vier Ansichten, „anleitung-md“ dieselbe Tabelle als Markdown.
-        """.trimIndent()
+    private fun usage(): String = CliTexts.get("usage.text")
 
     companion object {
         const val EXIT_OK = 0
@@ -260,7 +264,8 @@ class GreencodeCli(
 
 enum class ExportFormat(
     val extension: String,
-    val fileSuffix: String = extension,
+    /** English name (ADR 0018); the German name stays valid as an alias. */
+    val nameEn: String = extension,
 ) {
     HTML("html"),
     JSON("json"),
@@ -271,14 +276,29 @@ enum class ExportFormat(
     PNG("png"),
 
     /** Printable cutting guide: a self-contained HTML page (A4) with the four views embedded as PNG. */
-    GUIDE("anleitung", "anleitung.html"),
+    GUIDE("anleitung", "guide"),
 
     /** Cutting guide as Markdown: one row per facet line of the script, in cutting order. */
-    GUIDE_MD("anleitung-md", "anleitung.md"),
+    GUIDE_MD("anleitung-md", "guide-md"),
     ;
 
+    /** The name in [language] (ADR 0018). */
+    fun name(language: UiLanguage): String = if (language == UiLanguage.GERMAN) extension else nameEn
+
+    /**
+     * File suffix for an export chosen by [usedName]: `anleitung` → `anleitung.html`, `guide` → `guide.html`
+     * (the file name follows the name the format was chosen with).
+     */
+    fun fileSuffix(usedName: String): String =
+        when (this) {
+            GUIDE -> if (usedName.equals(nameEn, ignoreCase = true)) "guide.html" else "anleitung.html"
+            GUIDE_MD -> if (usedName.equals(nameEn, ignoreCase = true)) "guide.md" else "anleitung.md"
+            else -> extension
+        }
+
     companion object {
-        fun parse(name: String): ExportFormat? = entries.firstOrNull { it.extension.equals(name, ignoreCase = true) }
+        fun parse(name: String): ExportFormat? =
+            entries.firstOrNull { it.extension.equals(name, ignoreCase = true) || it.nameEn.equals(name, ignoreCase = true) }
     }
 }
 

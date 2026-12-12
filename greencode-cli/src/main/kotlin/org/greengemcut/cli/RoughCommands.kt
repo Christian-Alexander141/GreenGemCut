@@ -16,6 +16,8 @@ import org.greengemcut.scan.ScanException
 import org.greengemcut.scan.ScanProgress
 import org.greengemcut.scan.ScanSettings
 import org.greengemcut.scan.ScanSheet
+import org.greengemcut.texts.Texts
+import org.greengemcut.texts.UiLanguage
 import java.io.IOException
 import java.io.PrintStream
 import java.nio.file.Files
@@ -39,20 +41,20 @@ internal class RoughCommands(
     // --- scanbogen ---------------------------------------------------------------------------------------------
 
     fun scanSheet(args: List<String>): Int {
-        var target = Path.of("scanbogen.pdf")
+        var target = Path.of(CliTexts.get("file.scanSheet"))
         var i = 0
         while (i < args.size) {
             when (val arg = args[i]) {
-                "--out", "-o" -> target = Path.of(args.getOrNull(++i) ?: return usage("Nach $arg fehlt die Datei."))
-                else -> return usage("Unbekannte Option: $arg")
+                "--out", "-o" -> target = Path.of(args.getOrNull(++i) ?: return usage(CliTexts.get("usage.missingFile", arg)))
+                else -> return usage(CliTexts.get("error.unknownOption", arg))
             }
             i++
         }
         return write {
             target.absolute().parent?.createDirectories()
             target.writeBytes(ScanSheet.pdf())
-            out.println("Geschrieben: $target")
-            out.println("In Originalgröße drucken (100 %) und die 150-mm-Linie nachmessen.")
+            out.println(CliTexts.get("io.written", target))
+            out.println(CliTexts.get("scanSheet.hint"))
         }
     }
 
@@ -72,76 +74,83 @@ internal class RoughCommands(
 
             fun value() = args.getOrNull(++i)
             when (arg) {
-                "--out", "-o" -> target = Path.of(value() ?: return usage("Nach $arg fehlt die Datei."))
-                "--name" -> name = value() ?: return usage("Nach $arg fehlt der Name.")
-                "--linie" -> line = number(value()) ?: return usage("Nach $arg fehlt die gemessene Länge in mm, z. B. 149,5.")
-                "--dop" -> dop = number(value()) ?: return usage("Nach $arg fehlt der Durchmesser des Dops in mm.")
-                "--kitt" -> wax = number(value()) ?: return usage("Nach $arg fehlt die Höhe der Kittgrenze in mm.")
-                "--kontrolle" -> control = Path.of(value() ?: return usage("Nach $arg fehlt das Verzeichnis."))
+                "--out", "-o" -> target = Path.of(value() ?: return usage(CliTexts.get("usage.missingFile", arg)))
+                "--name" -> name = value() ?: return usage(CliTexts.get("usage.missingName", arg))
+                "--linie", "--line" -> line = number(value()) ?: return usage(CliTexts.get("scan.lineValue", arg))
+                "--dop" -> dop = number(value()) ?: return usage(CliTexts.get("scan.dopValue", arg))
+                "--kitt", "--wax" -> wax = number(value()) ?: return usage(CliTexts.get("scan.waxValue", arg))
+                "--kontrolle", "--check-images" -> control = Path.of(value() ?: return usage(CliTexts.get("usage.missingDir", arg)))
                 else -> {
-                    if (arg.startsWith("-")) return usage("Unbekannte Option: $arg")
+                    if (arg.startsWith("-")) return usage(CliTexts.get("error.unknownOption", arg))
                     inputs.add(Path.of(arg))
                 }
             }
             i++
         }
-        if (inputs.isEmpty()) return usage("Aufruf: greencode scan <fotoordner | fotos …> [--out <rohstein.rough.json>] [optionen]")
+        if (inputs.isEmpty()) return usage(CliTexts.get("usage.scan"))
         val photos =
             try {
                 inputs.flatMap { input ->
                     when {
                         input.isDirectory() -> PhotoSource.folder(input)
                         input.isRegularFile() -> listOf(PhotoSource.file(input))
-                        else -> throw ScanException("Nicht gefunden: $input")
+                        else -> throw ScanException(CliTexts.get("scan.notFound", input))
                     }
                 }
             } catch (e: ScanException) {
                 err.println(e.message)
                 return GreencodeCli.EXIT_IO
             } catch (e: IOException) {
-                err.println("Fotos nicht lesbar: ${e.message}")
+                err.println(CliTexts.get("scan.photosUnreadable", e.message))
                 return GreencodeCli.EXIT_IO
             }
         val first = inputs.first().absolute()
-        val baseName = name ?: (if (first.isDirectory()) first.name else first.parent?.name ?: "rohstein")
+        val baseName = name ?: (if (first.isDirectory()) first.name else first.parent?.name ?: CliTexts.get("scan.defaultName"))
         val file = target ?: (if (first.isDirectory()) first else first.parent).resolve("$baseName.${RoughFile.EXTENSION}")
         val settings = ScanSettings(name = baseName, checkLineLength = line, dopDiameter = dop, waxLimit = wax)
-        out.println("${photos.size} Fotos werden ausgewertet …")
+        out.println(CliTexts.get("scan.running", photos.size))
         val result =
             try {
                 PhotoScan.scan(photos, settings, ScanProgress { fraction, text -> progress(fraction, text) })
             } catch (e: ScanException) {
                 err.println()
-                err.println("Scan nicht möglich: ${e.message}")
+                err.println(CliTexts.get("scan.failed", e.message))
                 return GreencodeCli.EXIT_ERRORS
             }
         err.println()
         for (photo in result.photos) {
-            val status = if (photo.used) "verwendet" else "nicht verwendet"
-            val error = photo.reprojectionError?.let { ", Fehler ${format(it, 2)} px" } ?: ""
-            out.println("  ${photo.name}: $status, ${photo.markers} Markierungen$error${photo.note?.let { " – $it" } ?: ""}")
+            val status = if (photo.used) CliTexts.get("scan.used") else CliTexts.get("scan.notUsed")
+            val error = photo.reprojectionError?.let { CliTexts.get("scan.errorPx", format(it, 2)) } ?: ""
+            out.println(
+                "  ${photo.name}: $status, ${CliTexts.get("scan.markers", photo.markers)}$error${photo.note?.let { " – $it" } ?: ""}",
+            )
         }
         val stone = result.stone
-        out.println("Rohstein „${stone.name}“:")
+        out.println(CliTexts.get("scan.roughHead", stone.name))
         for ((key, value) in stone.info) out.println("  $key: $value")
         stone.grid.occupiedBox()?.let { (low, high) ->
             out.println(
-                "  Maße über der Kittgrenze: ${format(high.x - low.x, 2)} × ${format(high.y - low.y, 2)} × " +
-                    "${format(high.z, 2)} mm, Volumen ${format(stone.volume, 1)} mm³",
+                CliTexts.get(
+                    "scan.sizeAboveWax",
+                    format(high.x - low.x, 2),
+                    format(high.y - low.y, 2),
+                    format(high.z, 2),
+                    format(stone.volume, 1),
+                ),
             )
         }
-        for (note in result.notes) out.println("Hinweis: $note")
+        for (note in result.notes) out.println(CliTexts.get("note.hint", note))
         return write {
             file.absolute().parent?.createDirectories()
             file.writeText(RoughFile.write(stone))
-            out.println("Geschrieben: $file")
+            out.println(CliTexts.get("io.written", file))
             control?.let { directory ->
                 directory.createDirectories()
                 for (photo in photos) {
                     val image = result.controlImage(photo.name, photo.load()) ?: continue
                     PhotoScan.writePng(image, directory.resolve(photo.name.substringBeforeLast('.') + "-kontrolle.png"))
                 }
-                out.println("Kontrollbilder: $directory")
+                out.println(CliTexts.get("scan.controlImages", directory))
             }
         }
     }
@@ -163,10 +172,10 @@ internal class RoughCommands(
 
             fun value() = args.getOrNull(++i)
             when (arg) {
-                "--material", "-m" -> materialName = value() ?: return usage("Nach $arg fehlt das Material, z. B. quartz.")
-                "--out", "-o" -> directory = Path.of(value() ?: return usage("Nach $arg fehlt das Verzeichnis."))
-                "--familien" -> {
-                    val list = value() ?: return usage("Nach $arg fehlen die Schliff-Familien.")
+                "--material", "-m" -> materialName = value() ?: return usage(CliTexts.get("optimize.missingMaterial", arg))
+                "--out", "-o" -> directory = Path.of(value() ?: return usage(CliTexts.get("usage.missingDir", arg)))
+                "--familien", "--families" -> {
+                    val list = value() ?: return usage(CliTexts.get("usage.missingFamilies", arg))
                     families =
                         list
                             .split(',')
@@ -175,36 +184,40 @@ internal class RoughCommands(
                             .map {
                                 family(
                                     it,
-                                ) ?: return usage("Unbekannte Schliff-Familie '$it'. Möglich: ${FAMILIES.keys.joinToString()}.")
+                                ) ?: return usage(
+                                    CliTexts.get("optimize.unknownFamily", it, familyNames().joinToString()),
+                                )
                             }.toSet()
                 }
-                "--toleranz" -> tolerance = number(value()) ?: return usage("Nach $arg fehlt die Licht-Toleranz in Prozent.")
-                "--abstand" -> margin = number(value()) ?: return usage("Nach $arg fehlt der Sicherheitsabstand in mm.")
-                "--dop-seite" ->
+                "--toleranz", "--tolerance" -> tolerance = number(value()) ?: return usage(CliTexts.get("optimize.missingTolerance", arg))
+                "--abstand", "--margin" -> margin = number(value()) ?: return usage(CliTexts.get("optimize.missingMargin", arg))
+                "--dop-seite", "--dop-side" ->
                     dopSide =
                         when (value()?.lowercase(Locale.ROOT)) {
-                            "krone" -> DopSide.CROWN
-                            "pavillon" -> DopSide.PAVILION
-                            else -> return usage("Nach $arg folgt 'krone' oder 'pavillon'.")
+                            "krone", "crown" -> DopSide.CROWN
+                            "pavillon", "pavilion" -> DopSide.PAVILION
+                            else -> return usage(CliTexts.get("optimize.dopSideValue", arg))
                         }
-                "--alle" -> all = true
+                "--alle", "--all" -> all = true
                 else -> {
-                    if (arg.startsWith("-")) return usage("Unbekannte Option: $arg")
-                    if (input != null) return usage("Bitte nur einen Rohstein angeben.")
+                    if (arg.startsWith("-")) return usage(CliTexts.get("error.unknownOption", arg))
+                    if (input != null) return usage(CliTexts.get("error.oneFile"))
                     input = Path.of(arg)
                 }
             }
             i++
         }
         if (input == null || materialName == null) {
-            return usage("Aufruf: greencode optimize <rohstein.${RoughFile.EXTENSION} | rohstein.stl> --material <material> [optionen]")
+            return usage(CliTexts.get("usage.optimize", RoughFile.EXTENSION))
         }
         val material =
             MaterialDatabase.builtIn.find(materialName)
                 ?: return usage(
-                    "Unbekanntes Material '$materialName'. Bekannt sind z. B.: ${MaterialDatabase.builtIn.materials.joinToString {
-                        it.id
-                    }}.",
+                    CliTexts.get(
+                        "optimize.unknownMaterial",
+                        materialName,
+                        MaterialDatabase.builtIn.materials.joinToString { it.id },
+                    ),
                 )
         val rough = readRough(input) ?: return GreencodeCli.EXIT_IO
         val settings =
@@ -215,23 +228,36 @@ internal class RoughCommands(
                 safetyMargin = margin,
                 dopSide = dopSide,
             )
-        out.println("Rohstein „${rough.name}“: ${format(rough.caratWeight(material), 2)} ct ${material.nameDe}")
+        out.println(
+            CliTexts.get("optimize.roughHead", rough.name, format(rough.caratWeight(material), 2), material.displayName(Texts.language)),
+        )
         val result = CutOptimizer.optimize(rough, settings, OptimizerProgress { fraction, text -> progress(fraction, text) })
         err.println()
-        for (note in result.notes) out.println("Hinweis: $note")
+        for (note in result.notes) out.println(CliTexts.get("note.hint", note))
         if (result.suggestions.isEmpty()) {
-            err.println("Kein Schliff passt in diesen Rohstein.")
+            err.println(CliTexts.get("optimize.nothingFits"))
             return GreencodeCli.EXIT_ERRORS
         }
         out.println()
-        out.println(String.format(Locale.GERMANY, "  %-24s %8s %8s %8s %7s", "Schliff", "Licht", "Gewicht", "Ausbeute", "Breite"))
+        val locale = Texts.language.locale
+        out.println(
+            String.format(
+                locale,
+                "  %-24s %8s %8s %8s %7s",
+                CliTexts.get("table.cut"),
+                CliTexts.get("table.light"),
+                CliTexts.get("table.weight"),
+                CliTexts.get("table.yield"),
+                CliTexts.get("table.width"),
+            ),
+        )
         for (suggestion in result.suggestions) {
             out.println(
                 String.format(
-                    Locale.GERMANY,
+                    locale,
                     "%s %-24s %7.1f %% %6.2f ct %6.1f %% %5.2f mm",
                     if (suggestion.recommended) "→" else " ",
-                    suggestion.family.labelDe,
+                    suggestion.family.label(Texts.language),
                     suggestion.light.lightReturn * 100,
                     suggestion.caratWeight,
                     suggestion.yield * 100,
@@ -239,7 +265,7 @@ internal class RoughCommands(
                 ),
             )
         }
-        out.println("→ empfohlen (Lichtleistung vor Gewicht)")
+        out.println(CliTexts.get("optimize.recommended"))
         val target = directory ?: input.absolute().parent
         val chosen = if (all) result.suggestions else result.suggestions.take(1)
         return write {
@@ -247,10 +273,10 @@ internal class RoughCommands(
             for (suggestion in chosen) {
                 val file =
                     target.resolve(
-                        "${fileName(rough.name)}-${fileName(suggestion.family.labelDe)}.${GreencodeLanguage.FILE_EXTENSION}",
+                        "${fileName(rough.name)}-${fileName(suggestion.family.label(Texts.language))}.${GreencodeLanguage.FILE_EXTENSION}",
                     )
                 file.writeText(suggestion.script)
-                out.println("Geschrieben: $file")
+                out.println(CliTexts.get("io.written", file))
             }
             val recommended = result.suggestions.first()
             for (line in recommended.placement) out.println("  $line")
@@ -259,7 +285,7 @@ internal class RoughCommands(
 
     private fun readRough(input: Path): RoughStone? {
         if (!Files.isRegularFile(input)) {
-            err.println("Datei nicht gefunden: $input")
+            err.println(CliTexts.get("io.fileNotFound", input))
             return null
         }
         val name = input.name.substringBefore('.')
@@ -268,15 +294,15 @@ internal class RoughCommands(
                 input.name.endsWith(".${RoughFile.EXTENSION}", ignoreCase = true) -> RoughFile.read(input.readText())
                 input.name.endsWith(".stl", ignoreCase = true) -> MeshImport.roughStone(name, MeshImport.readStl(input.readBytes()))
                 else -> {
-                    err.println("Unbekanntes Format: ${input.name} (erwartet .${RoughFile.EXTENSION} oder .stl)")
+                    err.println(CliTexts.get("error.unknownFormatFile", input.name, RoughFile.EXTENSION))
                     null
                 }
             }
         } catch (e: IOException) {
-            err.println("Datei kann nicht gelesen werden: ${e.message}")
+            err.println(CliTexts.get("io.unreadable", e.message))
             null
         } catch (e: IllegalArgumentException) {
-            err.println("${input.name}: ${e.message}")
+            err.println(CliTexts.get("error.fileMessage", input.name, e.message))
             null
         }
     }
@@ -306,7 +332,7 @@ internal class RoughCommands(
             block()
             GreencodeCli.EXIT_OK
         } catch (e: IOException) {
-            err.println("Fehler beim Schreiben: ${e.message}")
+            err.println(CliTexts.get("io.writeError", e.message))
             GreencodeCli.EXIT_IO
         }
 
@@ -316,22 +342,32 @@ internal class RoughCommands(
     private fun format(
         value: Double,
         decimals: Int,
-    ) = String.format(Locale.GERMANY, "%.${decimals}f", value)
+    ) = Texts.number(value, decimals)
 
-    private fun family(name: String): CutFamily? =
-        FAMILIES[name.lowercase(Locale.ROOT)] ?: CutFamily.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    private fun family(name: String): CutFamily? {
+        val key = name.lowercase(Locale.ROOT)
+        return familyMap().entries.firstOrNull { it.key == key }?.value
+            ?: CutFamily.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    }
+
+    /** The family names of the current language, for messages; both languages are accepted. */
+    private fun familyNames(): List<String> = (if (Texts.language == UiLanguage.GERMAN) FAMILIES else FAMILIES_EN).keys.toList()
+
+    /** German and English family names (ADR 0018); the names of the current language first. */
+    private fun familyMap(): Map<String, CutFamily> =
+        if (Texts.language == UiLanguage.GERMAN) FAMILIES + FAMILIES_EN else FAMILIES_EN + FAMILIES
 
     /** A file name from a label: letters, digits and dashes. */
     private fun fileName(label: String): String =
         label
-            .lowercase(Locale.GERMANY)
+            .lowercase(Locale.ROOT)
             .replace("ä", "ae")
             .replace("ö", "oe")
             .replace("ü", "ue")
             .replace("ß", "ss")
             .replace(Regex("[^a-z0-9]+"), "-")
             .trim('-')
-            .ifEmpty { "schliff" }
+            .ifEmpty { CliTexts.get("fileName.fallback") }
 
     companion object {
         val FAMILIES =
@@ -341,6 +377,16 @@ internal class RoughCommands(
                 "oval" to CutFamily.OVAL,
                 "kissen" to CutFamily.CUSHION,
                 "treppe" to CutFamily.STEP,
+            )
+
+        /** English names of the cut families (ADR 0018 glossary), valid in addition to the German ones. */
+        val FAMILIES_EN =
+            linkedMapOf(
+                "round" to CutFamily.SIMPLE_ROUND,
+                "brilliant" to CutFamily.BRILLIANT,
+                "oval" to CutFamily.OVAL,
+                "cushion" to CutFamily.CUSHION,
+                "step" to CutFamily.STEP,
             )
     }
 }

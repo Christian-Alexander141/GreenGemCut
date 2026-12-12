@@ -299,6 +299,11 @@
     // German name in "name", English in "nameEn" (if present); English page shows the English name.
     const nameOf = (entry) => (lang === 'en' && entry?.nameEn != null ? entry.nameEn : entry?.name);
     document.getElementById('title').textContent = data.name;
+    // Design metadata from the script (designer/date as written), under the name when present.
+    const designParts = [data.designer, data.date].filter((part) => part != null && part !== '');
+    const designEl = document.getElementById('design');
+    designEl.textContent = designParts.join(' · ');
+    designEl.hidden = designParts.length === 0;
     document.getElementById('subtitle').textContent =
       `${nameOf(data.material) ?? T.materialUnknown} · ${T.gear} ${data.gear} · ${T.symmetry} ${data.symmetry}`;
     const rows = [

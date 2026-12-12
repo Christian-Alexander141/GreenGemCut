@@ -115,3 +115,50 @@ class ExportsTest {
         assertTrue(summary.contains(" mm (17,0 %)"), summary)
     }
 }
+
+/** Design metadata in the JSON export: `designer`, `date` (as written) and `notes` (list), each omitted when absent. */
+class JsonDesignTest {
+    private val script =
+        """
+        greencode 0.1
+        stone "Probe" {
+            material quartz
+            gear 96
+            symmetry 8 mirror
+            outline round 10 mm
+            designer "Alex Schmitt"
+            date "2026-12"
+            notes "Eins"
+            notes "Zwei"
+            pavilion {
+                G1 angle 90 index 96 girdle
+                P1 angle 43 index 96 center
+            }
+            crown {
+                C1 angle 37 index 96 girdle
+                T table ratio 55 %
+            }
+        }
+        """.trimIndent()
+
+    private fun gem(text: String = script) = assertNotNull(GreencodeCompiler.compile(SourceFile("probe.grcode", text)).gem)
+
+    @Test
+    fun `json contains designer date and notes and stays version 1`() {
+        val json = JsonExport.write(gem())
+        assertTrue(json.contains("\"designer\": \"Alex Schmitt\",\n"), json.lineSequence().take(8).joinToString("\n"))
+        assertTrue(json.contains("\"date\": \"2026-12\",\n"), json)
+        assertTrue(json.contains("\"notes\": [\"Eins\", \"Zwei\"],\n"), json)
+        assertTrue(json.contains("\"version\": 1"), json)
+    }
+
+    @Test
+    fun `json without design metadata omits the fields`() {
+        val withoutDesign = script.lineSequence().filterNot { "designer" in it || "date " in it || "notes " in it }.joinToString("\n")
+        val plain = gem(withoutDesign)
+        val json = JsonExport.write(plain)
+        assertFalse(json.contains("designer"), json)
+        assertFalse(json.contains("\"date\""), json)
+        assertFalse(json.contains("notes"), json)
+    }
+}

@@ -3,6 +3,8 @@ package org.greengemcut.compiler.export
 import org.greengemcut.compiler.GreencodeCompiler
 import org.greengemcut.lang.GreencodeParser
 import org.greengemcut.lang.SourceFile
+import org.greengemcut.texts.Texts
+import org.greengemcut.texts.UiLanguage
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -136,5 +138,96 @@ class CuttingGuideTest {
         assertNotNull(result.gem)
         val markdown = CuttingGuideMarkdown.write(assertNotNull(CuttingGuideBuilder.build(result)))
         assertTrue(markdown.contains("# Schleifanleitung: Rohr \\| Test"), markdown.take(100))
+    }
+}
+
+/** Design metadata (`designer`, `date`, `notes`) in the Markdown and the printable HTML guide. */
+class CuttingGuideDesignTest {
+    private val script =
+        """
+        greencode 0.1
+        stone "Probe" {
+            material  quartz
+            gear      96
+            symmetry  8 mirror
+            outline   round 10 mm
+            designer  "Alex Schmitt"
+            date      "2026-12-12"
+            notes     "Für kleine Steine unter 6 mm."
+            notes     "Rondiste matt lassen."
+            pavilion {
+                G1  angle 90.0  index 96  girdle
+                P1  angle 43.0  index 96  center
+            }
+            crown {
+                C1  angle 37.0  index 96  girdle
+                T   table ratio 55 %
+            }
+        }
+        """.trimIndent()
+
+    private fun guide(text: String = script) =
+        assertNotNull(CuttingGuideBuilder.build(GreencodeCompiler.compile(SourceFile("probe.grcode", text))))
+
+    @Test
+    fun `markdown shows the design line under the name and the notes before the table`() {
+        val markdown = CuttingGuideMarkdown.write(guide())
+        assertTrue(markdown.contains("Entwurf: Alex Schmitt · 12.12.2026\n"), markdown.lineSequence().take(4).joinToString("\n"))
+        assertTrue(markdown.contains("## Hinweise\n\nFür kleine Steine unter 6 mm.\n\nRondiste matt lassen.\n"), markdown)
+        // Notes come before the facet table.
+        assertTrue(markdown.indexOf("## Hinweise") < markdown.indexOf("| Nr. |"))
+    }
+
+    @Test
+    fun `markdown in english shows the design line and the notes in english`() {
+        Texts.use(UiLanguage.ENGLISH)
+        try {
+            val markdown = CuttingGuideMarkdown.write(guide())
+            assertTrue(markdown.contains("Design: Alex Schmitt · 2026-12-12\n"), markdown.lineSequence().take(4).joinToString("\n"))
+            // The notes come from the script and stay as written; only the heading is translated.
+            assertTrue(markdown.contains("## Notes\n\nFür kleine Steine unter 6 mm.\n"), markdown)
+        } finally {
+            Texts.reset()
+        }
+    }
+
+    @Test
+    fun `partial date stays as written and missing parts are left out`() {
+        val partial = guide(script.replace("date      \"2026-12-12\"", "date      \"2026-12\"").replace("designer  \"Alex Schmitt\"\n", ""))
+        assertTrue(CuttingGuideMarkdown.write(partial).contains("Entwurf: 2026-12\n"))
+        val onlyDesigner =
+            guide(
+                script
+                    .replace(
+                        "date      \"2026-12-12\"\n",
+                        "",
+                    ).replace("notes     \"Für kleine Steine unter 6 mm.\"\n", "")
+                    .replace("notes     \"Rondiste matt lassen.\"\n", ""),
+            )
+        val markdown = CuttingGuideMarkdown.write(onlyDesigner)
+        assertTrue(markdown.contains("Entwurf: Alex Schmitt\n"), markdown.lineSequence().take(4).joinToString("\n"))
+        assertTrue(!markdown.contains("Hinweise"), markdown)
+    }
+
+    @Test
+    fun `without design metadata there is no design line and no notes section`() {
+        val withoutDesign = script.lineSequence().filterNot { "designer" in it || "date " in it || "notes " in it }.joinToString("\n")
+        val plain = guide(withoutDesign)
+        val markdown = CuttingGuideMarkdown.write(plain)
+        assertTrue(!markdown.contains("Entwurf"), markdown.lineSequence().take(4).joinToString("\n"))
+        assertTrue(!markdown.contains("Hinweise"), markdown)
+    }
+
+    @Test
+    fun `html shows the design line and the notes as paragraphs`() {
+        val html = CuttingGuideHtml.write(guide())
+        assertTrue(
+            html.contains("<p class=\"meta\">Entwurf: Alex Schmitt · 12.12.2026</p>"),
+            html.lineSequence().take(60).joinToString("\n"),
+        )
+        assertTrue(html.contains("<h2>Hinweise</h2>"), html)
+        assertTrue(html.contains("<p>Für kleine Steine unter 6 mm.</p>"), html)
+        assertTrue(html.contains("<p>Rondiste matt lassen.</p>"), html)
+        assertTrue(html.indexOf("<h2>Hinweise</h2>") < html.indexOf("<table>"), html)
     }
 }

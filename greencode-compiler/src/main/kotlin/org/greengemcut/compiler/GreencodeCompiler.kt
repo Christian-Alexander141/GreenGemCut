@@ -14,7 +14,9 @@ import org.greengemcut.geometry.faceting.RAW_BLOCK_TAG
 import org.greengemcut.geometry.faceting.Tier
 import org.greengemcut.lang.CenterCut
 import org.greengemcut.lang.ColorProperty
+import org.greengemcut.lang.DateProperty
 import org.greengemcut.lang.DepthCut
+import org.greengemcut.lang.DesignerProperty
 import org.greengemcut.lang.Diagnostic
 import org.greengemcut.lang.FacetDecl
 import org.greengemcut.lang.GearProperty
@@ -26,6 +28,7 @@ import org.greengemcut.lang.LengthUnit
 import org.greengemcut.lang.LevelCut
 import org.greengemcut.lang.MaterialProperty
 import org.greengemcut.lang.MeetCut
+import org.greengemcut.lang.NotesProperty
 import org.greengemcut.lang.OutlineProperty
 import org.greengemcut.lang.OutlineShape
 import org.greengemcut.lang.Property
@@ -43,6 +46,8 @@ import org.greengemcut.materials.MaterialChoice
 import org.greengemcut.materials.MaterialDatabase
 import org.greengemcut.materials.Tone
 import org.greengemcut.texts.Texts
+import java.time.DateTimeException
+import java.time.LocalDate
 import kotlin.math.max
 
 data class CompilationResult(
@@ -127,6 +132,7 @@ private class Analyzer(
         val choice = material(properties)
         val material = choice?.material
         val color = color(properties)
+        val design = design(properties)
 
         if (gear == null || outline == null || girdleThickness == null) {
             checkFacetsWithoutGeometry()
@@ -138,7 +144,7 @@ private class Analyzer(
         val result = FacetingEngine(FacetingSettings(outline, girdleThickness)).run(steps)
         reportProblems(result, planned)
         if (diagnostics.hasErrors()) return null
-        val gem = buildModel(result, tagInfo, choice, color, gear, symmetry, girdleThickness)
+        val gem = buildModel(result, tagInfo, choice, color, gear, symmetry, girdleThickness, design)
         if (material != null) checkCriticalAngle(gem, planned, material)
         return gem
     }
@@ -183,12 +189,44 @@ private class Analyzer(
 
     private fun uniqueProperties(): List<Property> {
         val seen = HashMap<Class<*>, Property>()
+        val result = mutableListOf<Property>()
         for (property in stone.properties) {
-            if (seen.putIfAbsent(property.javaClass, property) != null) {
+            // Exception to "each property only once" (specification section 5.2): notes may appear several times.
+            if (property is NotesProperty) {
+                result += property
+            } else if (seen.putIfAbsent(property.javaClass, property) != null) {
                 error("GC-E031", CompilerTexts.get("GC-E031"), property.span)
+            } else {
+                result += property
             }
         }
-        return seen.values.toList()
+        return result
+    }
+
+    /** `designer`, `date` and all `notes` lines; an invalid date is GC-E056. */
+    private fun design(properties: List<Property>): DesignInfo {
+        val designer = properties.firstOrNull { it is DesignerProperty } as DesignerProperty?
+        val date = properties.firstOrNull { it is DateProperty } as DateProperty?
+        val notes = properties.filterIsInstance<NotesProperty>().map { it.text }
+        if (date != null && !isValidDate(date.text)) {
+            error("GC-E056", CompilerTexts.get("GC-E056"), date.span)
+        }
+        return DesignInfo(designer?.text, date?.text, notes)
+    }
+
+    /** YYYY, YYYY-MM or YYYY-MM-DD with a real calendar date. */
+    private fun isValidDate(text: String): Boolean {
+        val match = Regex("^(\\d{4})(?:-(\\d{2})(?:-(\\d{2}))?)?$").matchEntire(text) ?: return false
+        val year = match.groupValues[1].toInt()
+        val month = match.groupValues[2].toIntOrNull() ?: return true
+        if (month !in 1..12) return false
+        val day = match.groupValues[3].toIntOrNull() ?: return true
+        return try {
+            LocalDate.of(year, month, day)
+            true
+        } catch (_: DateTimeException) {
+            false
+        }
     }
 
     private fun gear(properties: List<Property>): Int? {
@@ -584,6 +622,7 @@ private class Analyzer(
         gear: Int,
         symmetry: Symmetry,
         girdleThickness: Double,
+        design: DesignInfo,
     ): GemModel {
         val material = choice?.material
         val stoneShape = result.stone
@@ -630,7 +669,7 @@ private class Analyzer(
                 volume = volume,
                 caratWeight = material?.caratWeight(volume),
             )
-        return GemModel(stone.name, material, gear, symmetry, facets, measurements, choice?.variety, color)
+        return GemModel(stone.name, material, gear, symmetry, facets, measurements, choice?.variety, color, design)
     }
 }
 

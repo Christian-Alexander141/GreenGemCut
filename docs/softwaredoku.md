@@ -105,7 +105,7 @@ Schritt für Schritt:
 2. `GreencodeParser` (`greencode-lang`) lexet und parst in den AST (`Ast.kt`).
 3. `GreencodeCompiler.compile` (`greencode-compiler`) führt die semantischen Prüfungen aus (`Analyzer`: doppelte Angaben, Winkel, Indizes, Treffpunkte, Material, kritischer Winkel) und meldet `GC-E…`/`GC-W…`.
 4. `FacetingEngine` (`gem-geometry`) schneidet die Facettenebenen in den konvexen Rohkörper und meldet Probleme (z. B. „Facette trägt nichts ab“).
-5. Daraus baut der Compiler das `GemModel` (`GemModel.kt`): Facetten mit Ecken, Flächen, Winkeln, Etagen (`FacetKind`), Maße (`Measurements`), Material/Varietät/Farbe.
+5. Daraus baut der Compiler das `GemModel` (`GemModel.kt`): Facetten mit Ecken, Flächen, Winkeln, Etagen (`FacetKind`), Maße (`Measurements`), Material/Varietät/Farbe und die Entwurfsangaben (`DesignInfo`: `designer`, `date` wie geschrieben, `notes`-Liste; leer ohne die Angaben).
 6. Verbraucher des `GemModel`: Exporte in `greencode-compiler/.../export/` und `greencode-cli` (`Main.kt`, `HtmlExport.kt`), die Swing-Ansicht `GemView` mit `RealisticRendering` (`gem-viewer`) und der Raytracer `GemRenderer` (`gem-optics`).
 
 ## 5. Datenfluss: vom Rohstein zum Schliff

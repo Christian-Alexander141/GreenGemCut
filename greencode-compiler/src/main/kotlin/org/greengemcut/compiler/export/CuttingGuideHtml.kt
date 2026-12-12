@@ -6,7 +6,8 @@ import java.util.Base64
 
 /**
  * The cutting guide as a self-contained, printable HTML page (A4, print with Ctrl+P in the browser):
- * heading, material/gear/symmetry, the four standard views as an embedded PNG, the facet table with the same
+ * heading, design line (designer/date, specification section 5.2), material/gear/symmetry, notes paragraphs,
+ * the four standard views as an embedded PNG, the facet table with the same
  * columns and texts as [CuttingGuideMarkdown] (shared in [CuttingGuideText]), the frosted note, the
  * measurements and a footer.
  *
@@ -50,6 +51,7 @@ object CuttingGuideHtml {
             )
             append("\n</head>\n<body>\n")
             append("<h1>").append(esc(CompilerTexts.get("guide.title", gem.name))).append("</h1>\n")
+            CuttingGuideText.designLine(gem)?.let { append("<p class=\"meta\">").append(esc(it)).append("</p>\n") }
             append("<p class=\"meta\">").append(esc(CuttingGuideText.metaLine(gem))).append("</p>\n")
             if (overviewPng != null) {
                 append("<img src=\"data:image/png;base64,")
@@ -57,6 +59,12 @@ object CuttingGuideHtml {
                     .append("\" alt=\"")
                     .append(esc(CompilerTexts.get("guide.image.alt")))
                     .append("\">\n")
+            }
+            if (gem.design.notes.isNotEmpty()) {
+                append("<h2>").append(esc(CompilerTexts.get("guide.notes.heading"))).append("</h2>\n")
+                for (note in CuttingGuideText.notes(gem)) {
+                    append("<p>").append(esc(note)).append("</p>\n")
+                }
             }
             append("<table>\n<thead>\n<tr>")
             append("<th class=\"num\">")

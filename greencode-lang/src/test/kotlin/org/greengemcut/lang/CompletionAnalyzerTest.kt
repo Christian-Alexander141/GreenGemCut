@@ -22,12 +22,24 @@ class CompletionAnalyzerTest {
     @Test
     fun `stone block offers the unused properties and the tiers`() {
         assertEquals(
-            listOf("material", "color", "gear", "symmetry", "outline", "girdle", "pavilion", "crown"),
+            listOf("material", "color", "gear", "symmetry", "outline", "girdle", "designer", "date", "notes", "pavilion", "crown"),
             at("$head    |\n}").keywords,
         )
         assertEquals(
-            listOf("color", "symmetry", "outline", "girdle", "pavilion", "crown"),
+            listOf("color", "symmetry", "outline", "girdle", "designer", "date", "notes", "pavilion", "crown"),
             at("$head    material quartz\n    gear 96\n    |\n}").keywords,
+        )
+    }
+
+    @Test
+    fun `notes is offered again after it was used, designer and date are not`() {
+        assertEquals(
+            listOf("material", "color", "gear", "symmetry", "outline", "girdle", "notes", "pavilion", "crown"),
+            at("$head    designer \"A\"\n    date \"2026\"\n    notes \"x\"\n    |\n}").keywords,
+        )
+        assertEquals(
+            listOf("material", "color", "gear", "symmetry", "outline", "girdle", "notes", "pavilion", "crown"),
+            at("$head    designer \"A\"\n    date \"2026-12-12\"\n    notes \"x\"\n    notes \"y\"\n    |\n}").keywords,
         )
     }
 

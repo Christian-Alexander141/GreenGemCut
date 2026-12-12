@@ -65,6 +65,9 @@ The properties at a glance:
 | `symmetry` | Symmetry, optionally with `mirror` | `symmetry 8 mirror` |
 | `outline` | Outline and size in mm | `outline round 10 mm`, `outline oval 14 x 10 mm` |
 | `girdle` | Girdle thickness in mm or % of the width (default 2 %) | `girdle 0.2 mm` |
+| `designer` | Who designed the cut (at most once) | `designer "Alex Schmitt"` |
+| `date` | Date of the design as `YYYY`, `YYYY-MM` or `YYYY-MM-DD` | `date "2026-12-12"` |
+| `notes` | Note about the design, may appear several times (each line its own paragraph in the cutting instructions) | `notes "For small stones under 6 mm."` |
 | Tier | `<name> angle <angle> index <i1>[, <i2>…] <cut rule>` or `<name> table ratio <p> %` | `P1 angle 43.0 index 96 center` |
 | Cut rule | `center` (to the middle), `girdle` (to the girdle), `level <h> mm` (height above the girdle), `depth <d> mm` (distance to the stone center), `meet A, B` (meetpoint), `table ratio <p> %` (table) | `meet P1, G1` |
 | `frosted` | optional at the end of the line: facet stays matte (not polished) | `G1 angle 90.0 index 96 girdle frosted` |
@@ -105,6 +108,8 @@ From 20–40 phone photos of the rough stone on the scan sheet, GreenGemCut make
 ## 8. Printing the cutting instructions
 
 **In the IDE:** right-click the `.grcode` file (in the editor or in the project view) or menu *Tools › Print cutting guide …*. GreenGemCut saves the script, writes `my-stone.guide.html` next to the file and opens it in the browser. There print on A4 with **Ctrl+P** and take the printout to the machine.
+
+At the top of the page – if given in the script – `designer` and `date` appear as a "Design: …" line under the stone name, and the `notes` as their own paragraphs under "Notes" before the table.
 
 **On the command line:**
 
@@ -193,7 +198,10 @@ The messages have a code `GC-…`; the complete lists are in the [specification,
 | GC-E032 | `gear` missing | add the line `gear 96` (index gear of the machine) |
 | GC-E036 | `outline` missing | add the outline, e.g. `outline round 10 mm` |
 | GC-E040 | Unknown material (with suggestion) | fix the typo or choose the material from the list |
-| GC-E011 | Unknown property in the stone | check the keyword (e.g. `material`, `gear`, `symmetry`, `outline`, `girdle`) |
+| GC-E011 | Unknown property in the stone | check the keyword (e.g. `material`, `gear`, `symmetry`, `outline`, `girdle`, `designer`, `date`, `notes`) |
+| GC-E029 | String missing after `designer`, `date` or `notes` | add the text in quotes, e.g. `designer "Name"` |
+| GC-E031 | Stone property duplicated (except `notes`) | only the first one counts; remove the duplicate line |
+| GC-E056 | Date not `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, or an impossible day | correct the date, e.g. `date "2026-12-12"` |
 | GC-E043 | Angle not between 0° and 90° | correct the angle |
 | GC-E045 | Index outside the index gear | choose an index between 1 and `gear` |
 | GC-E041 | Facet name duplicated | assign each facet name only once |

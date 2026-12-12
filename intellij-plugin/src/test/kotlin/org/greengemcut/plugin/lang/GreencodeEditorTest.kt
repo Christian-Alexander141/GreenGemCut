@@ -10,7 +10,6 @@ import org.greengemcut.compiler.GreencodeCompiler
 import org.greengemcut.lang.SourceFile
 import org.greengemcut.plugin.PluginTestLocale
 import org.greengemcut.plugin.emulator.TestScripts.ROUND
-import java.util.Properties
 
 class GreencodeEditorTest : BasePlatformTestCase() {
     override fun setUp() {
@@ -124,7 +123,7 @@ class GreencodeEditorTest : BasePlatformTestCase() {
 
         val items = myFixture.completeBasic().map { it.lookupString }
 
-        assertEquals(listOf("color", "gear", "symmetry", "outline", "girdle", "pavilion", "crown"), items)
+        assertEquals(listOf("color", "gear", "symmetry", "outline", "girdle", "designer", "date", "notes", "pavilion", "crown"), items)
     }
 
     fun testCompletingAKeywordAddsASpace() {
@@ -214,7 +213,10 @@ class GreencodeEditorTest : BasePlatformTestCase() {
     fun testFileTemplatesCompileWithoutFindings() {
         for (name in listOf(NewGreencodeFileAction.TEMPLATE_ROUND, NewGreencodeFileAction.TEMPLATE_EMPTY)) {
             val template = FileTemplateManager.getInstance(project).getInternalTemplate(name)
-            val text = template.getText(Properties().apply { setProperty("NAME", "Probe") })
+            // Render like the IDE does: NAME from the dialog plus the platform defaults (YEAR, MONTH, DAY …).
+            val attributes = FileTemplateManager.getInstance(project).defaultProperties
+            attributes.setProperty("NAME", "Probe")
+            val text = template.getText(attributes)
             val result = GreencodeCompiler.compile(SourceFile("$name.grcode", text))
             if (name == NewGreencodeFileAction.TEMPLATE_ROUND) {
                 assertEmpty(result.diagnostics.map { it.code + " " + it.message })

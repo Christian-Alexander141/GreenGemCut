@@ -70,9 +70,10 @@ object StlExport {
 
 /**
  * JSON for the 3D emulator. Format `greengemcut-gem`, version 1:
- * name, material, gear, symmetry, measurements and a list of facets with polygon corners.
+ * name, design metadata (`designer`, `date` as written, `notes` list; each omitted when absent),
+ * material, gear, symmetry, measurements and a list of facets with polygon corners.
  * `name` fields of material, variety and color hold the German name; `nameEn` (added later, version stays 1)
- * holds the English one – old readers ignore the extra field.
+ * holds the English one – old readers ignore the extra fields.
  */
 object JsonExport {
     const val FORMAT = "greengemcut-gem"
@@ -85,6 +86,12 @@ object JsonExport {
             append("  \"format\": ").append(quote(FORMAT)).append(",\n")
             append("  \"version\": ").append(VERSION).append(",\n")
             append("  \"name\": ").append(quote(gem.name)).append(",\n")
+            val design = gem.design
+            if (design.designer != null) append("  \"designer\": ").append(quote(design.designer)).append(",\n")
+            if (design.date != null) append("  \"date\": ").append(quote(design.date)).append(",\n")
+            if (design.notes.isNotEmpty()) {
+                append("  \"notes\": [").append(design.notes.joinToString(", ") { quote(it) }).append("],\n")
+            }
             append("  \"material\": ")
             val material = gem.material
             if (material == null) {

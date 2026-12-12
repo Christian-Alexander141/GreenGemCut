@@ -37,7 +37,10 @@ data class CompletionAnalysis(
  * caret is in and at the words before the caret on the same line (Greencode has one statement per line).
  */
 object CompletionAnalyzer {
-    private val STONE_PROPERTIES = listOf("material", "color", "gear", "symmetry", "outline", "girdle")
+    private val STONE_PROPERTIES = listOf("material", "color", "gear", "symmetry", "outline", "girdle", "designer", "date")
+
+    /** May be given several times (specification §5.2), so always offered. */
+    private val REPEATABLE_PROPERTIES = listOf("notes")
     private val TIERS = listOf("pavilion", "crown")
     private val CUTS = listOf("center", "girdle", "level", "depth", "meet")
 
@@ -137,7 +140,7 @@ object CompletionAnalyzer {
                         ?.map { text.substring(it.span.start, it.span.end).substringBefore(' ').trim() }
                         .orEmpty()
                         .toSet()
-                keywords(STONE_PROPERTIES.filter { it !in used } + TIERS)
+                keywords(STONE_PROPERTIES.filter { it !in used } + REPEATABLE_PROPERTIES + TIERS)
             }
 
             texts == listOf("material") -> CompletionAnalysis(CompletionSlot.MATERIAL, prefixStart)

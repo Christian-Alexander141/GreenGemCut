@@ -85,6 +85,24 @@ data class GirdleProperty(
     override val span: Span,
 ) : Property
 
+/** `designer "Alex Schmitt"` – who designed the cut (specification §5.2). */
+data class DesignerProperty(
+    val text: String,
+    override val span: Span,
+) : Property
+
+/** `date "2026-12-12"` – date of the design, as written: YYYY, YYYY-MM or YYYY-MM-DD. */
+data class DateProperty(
+    val text: String,
+    override val span: Span,
+) : Property
+
+/** `notes "…"` – one paragraph of notes about the design; may appear several times, in file order. */
+data class NotesProperty(
+    val text: String,
+    override val span: Span,
+) : Property
+
 enum class TierKind(
     val keyword: String,
 ) {

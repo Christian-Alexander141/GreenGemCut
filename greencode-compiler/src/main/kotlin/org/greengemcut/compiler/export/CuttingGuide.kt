@@ -14,6 +14,7 @@ import org.greengemcut.lang.MeetCut
 import org.greengemcut.lang.TableCut
 import org.greengemcut.lang.TierKind
 import org.greengemcut.texts.Texts
+import java.time.LocalDate
 
 /**
  * One line of the cutting guide = one facet line of the script, in script order.
@@ -128,6 +129,22 @@ internal object CuttingGuideText {
         }
     }
 
+    /** "Entwurf: Alex Schmitt · 12.12.2026" from the parts that are present; null without designer and date. */
+    fun designLine(gem: GemModel): String? {
+        val parts = mutableListOf<String>()
+        gem.design.designer?.let { parts += it }
+        gem.design.date?.let { parts += designDate(it) }
+        if (parts.isEmpty()) return null
+        return CompilerTexts.get("guide.design", parts.joinToString(CompilerTexts.get("guide.meta.separator")))
+    }
+
+    /** A full date is shown in the UI language (12.12.2026); "2026-12" and "2026" stay as written. */
+    private fun designDate(text: String): String =
+        if (Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(text)) Texts.date(LocalDate.parse(text)) else text
+
+    /** The `notes` lines of the script; each one becomes its own paragraph. */
+    fun notes(gem: GemModel): List<String> = gem.design.notes
+
     /** Angle with the UI-language decimal separator and degree sign; "–" for the table. */
     fun angleText(step: CuttingStep): String = step.angle?.let { Texts.number(it, 2) + "°" } ?: "–"
 
@@ -159,7 +176,14 @@ object CuttingGuideMarkdown {
         val gem = guide.gem
         return buildString {
             append("# ").append(CompilerTexts.get("guide.title", escape(gem.name))).append("\n\n")
+            CuttingGuideText.designLine(gem)?.let { append(escape(it)).append("\n\n") }
             append(CuttingGuideText.metaLine(gem)).append("\n\n")
+            if (gem.design.notes.isNotEmpty()) {
+                append("## ").append(CompilerTexts.get("guide.notes.heading")).append("\n\n")
+                for (note in CuttingGuideText.notes(gem)) {
+                    append(escape(note)).append("\n\n")
+                }
+            }
             append("| ")
                 .append(CompilerTexts.get("guide.column.number"))
                 .append(" | ")

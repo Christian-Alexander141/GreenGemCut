@@ -60,6 +60,15 @@ data class Measurements(
     val pavilionDepthPercent get() = pavilionDepth / width * 100.0
 }
 
+/** Design metadata of the cut (specification §5.2): `designer`, `date` (as written) and `notes`. */
+data class DesignInfo(
+    val designer: String? = null,
+    val date: String? = null,
+    val notes: List<String> = emptyList(),
+) {
+    val isEmpty: Boolean get() = designer == null && date == null && notes.isEmpty()
+}
+
 /** The compiled stone: what the emulator shows and what exports are made from. */
 data class GemModel(
     val name: String,
@@ -72,6 +81,8 @@ data class GemModel(
     val variety: Variety? = null,
     /** The colour given with `color`; null if the script gives none. */
     val color: BodyColor? = null,
+    /** `designer`/`date`/`notes` from the script; empty without them. */
+    val design: DesignInfo = DesignInfo(),
 ) {
     val facetCount: Int get() = facets.count { it.kind != FacetKind.RAW }
 

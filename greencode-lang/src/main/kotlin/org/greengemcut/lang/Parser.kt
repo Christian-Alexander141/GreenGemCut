@@ -26,6 +26,9 @@ val GREENCODE_KEYWORDS: Set<String> =
         "mirror",
         "outline",
         "girdle",
+        "designer",
+        "date",
+        "notes",
         "pavilion",
         "crown",
         "angle",
@@ -119,6 +122,9 @@ private class Parser(
             "symmetry" -> parseSymmetry()
             "outline" -> parseOutline()
             "girdle" -> parseGirdle()
+            "designer" -> parseTextProperty(token.text) { text, span -> DesignerProperty(text, span) }
+            "date" -> parseTextProperty(token.text) { text, span -> DateProperty(text, span) }
+            "notes" -> parseTextProperty(token.text) { text, span -> NotesProperty(text, span) }
             "pavilion" -> parseTier(TierKind.PAVILION)
             "crown" -> parseTier(TierKind.CROWN)
             else -> {
@@ -194,6 +200,17 @@ private class Parser(
         }
         val end = expectMillimetres()
         return OutlineProperty(shape, dimensions, start.cover(end))
+    }
+
+    /** `designer "…"`, `date "…"` or `notes "…"`: keyword, then a string; GC-E029 if it is missing. */
+    private fun parseTextProperty(
+        keyword: String,
+        make: (String, Span) -> Property,
+    ): Property {
+        val start = advance().span
+        if (peek.kind != TokenKind.STRING) fail("GC-E029", LangTexts.get("GC-E029", keyword), peek.span)
+        val value = advance()
+        return make(value.text, start.cover(value.span))
     }
 
     private fun parseGirdle(): GirdleProperty {

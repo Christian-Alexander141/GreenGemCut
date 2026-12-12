@@ -96,7 +96,7 @@ Bei α = 90° ist die Normale waagerecht (Rondistenfacette), unabhängig von der
 
 ## 5. Steinangaben
 
-Steinangaben stehen direkt im `stone`-Block, vor oder zwischen den Ebenenblöcken. Jede Angabe darf nur einmal vorkommen.
+Steinangaben stehen direkt im `stone`-Block, vor oder zwischen den Ebenenblöcken. Jede Angabe darf nur einmal vorkommen – außer `notes` (Abschnitt 5.2).
 
 | Angabe | Pflicht | Beispiel | Bedeutung |
 |---|---|---|---|
@@ -106,6 +106,9 @@ Steinangaben stehen direkt im `stone`-Block, vor oder zwischen den Ebenenblöcke
 | `symmetry <n> [mirror]` | nein | `symmetry 8 mirror` | n-zählige Symmetrie, n muss `gear` teilen. Ohne Angabe: keine Symmetrie (jede Facette einzeln). |
 | `outline …` | ja | siehe unten | Sollumriss der Rondiste. |
 | `girdle <d> mm` oder `girdle <p> %` | nein | `girdle 0.2 mm` | Rondistendicke; in Prozent bezogen auf die Steinbreite. Standard: **2 % der Breite**. **[Frage F1-4]** |
+| `designer "<name>"` | nein | `designer "Alex Schmitt"` | Wer den Schliff entworfen hat (Abschnitt 5.2). |
+| `date "<datum>"` | nein | `date "2026-12-12"` | Datum des Entwurfs als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` (Abschnitt 5.2). |
+| `notes "<text>"` | nein | `notes "Für kleine Steine."` | Hinweis zum Entwurf; darf mehrfach vorkommen, jede Zeile ist ein eigener Absatz (Abschnitt 5.2). |
 
 **Umrissformen:**
 
@@ -144,6 +147,25 @@ color "#7C42B8"       // genauer Farbcode im sRGB-Format #RRGGBB
 - `colorless` und `black` haben keinen helleren oder dunkleren Ton; ein Ton dahinter wird mit GC-W004 ignoriert.
 - **Ohne `color`** gilt die typische Farbe der Varietät (`material amethyst` → violett), sonst die des Materials (Quarz → farblos). Hat auch das Material keine typische Farbe (z. B. Beryll, Korund), ist die Farbe offen.
 - Die Farbe ändert weder Geometrie noch Gewicht. Programme verwenden sie für die Darstellung, z. B. für eine realistische Ansicht des fertigen Steins. Die Farbwerte der Farbtöne legt diese Spezifikation nicht fest.
+
+### 5.2 Angaben zum Entwurf
+
+Optionale Metadaten zum Entwurf. `designer` und `date` dürfen höchstens einmal vorkommen (ein zweites Mal → GC-E031); `notes` darf mehrfach vorkommen – das ist die Ausnahme von „jede Angabe nur einmal“ in Abschnitt 5. Jede `notes`-Zeile wird zu einem eigenen Absatz in der Schleifanleitung.
+
+```text
+designer "Alex Schmitt"
+date "2026-12-12"
+notes "Für kleine Steine unter 6 mm."
+notes "Dop auf der Tafel kleben."
+```
+
+| Angabe | Pflicht | Beispiel | Bedeutung |
+|---|---|---|---|
+| `designer "…"` | nein | `designer "Alex Schmitt"` | Wer den Schliff entworfen hat. Fehlt die Zeichenkette → GC-E029. |
+| `date "…"` | nein | `date "2026-12"` | Datum des Entwurfs als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT`. Ein anderes Format oder ein unmöglicher Tag (z. B. `2026-02-30`, `2026-13`) → GC-E056. Fehlt die Zeichenkette → GC-E029. |
+| `notes "…"` | nein | `notes "…"` | Hinweis zum Entwurf, darf mehrfach vorkommen. Fehlt die Zeichenkette → GC-E029. |
+
+Die Angaben ändern weder Geometrie noch Gewicht. Die Schleifanleitung zeigt `designer` und `date` in einer Zeile unter dem Namen des Steins (ein vollständiges Datum in der Sprache der Oberfläche, `JJJJ-MM` und `JJJJ` so wie geschrieben) und die `notes` als eigene Absätze unter der Überschrift „Hinweise“ vor der Tabelle. Der JSON-Export enthält sie als `designer`, `date` und `notes` (Liste), jeweils nur, wenn vorhanden.
 
 ---
 
@@ -308,7 +330,7 @@ Die Grammatik in EBNF. Leerzeichen, Zeilenumbrüche und Kommentare dürfen zwisc
 file        = header , stone ;
 header      = "greencode" , NUMBER ;
 stone       = "stone" , STRING , "{" , { stone-item } , "}" ;
-stone-item  = material | color | gear | symmetry | outline | girdle | tier ;
+stone-item  = material | color | gear | symmetry | outline | girdle | designer | date | notes | tier ;
 
 material    = "material" , IDENTIFIER ;
 color       = "color" , ( STRING | IDENTIFIER , [ IDENTIFIER ] ) ;   (* Farbe und Ton auf derselben Zeile *)
@@ -317,6 +339,9 @@ symmetry    = "symmetry" , INTEGER , [ "mirror" ] ;
 outline     = "outline" , ( ( "round" | "square" ) , NUMBER
                           | ( "oval" | "rectangle" ) , NUMBER , TIMES , NUMBER ) , "mm" ;
 girdle      = "girdle" , NUMBER , ( "mm" | "%" ) ;
+designer    = "designer" , STRING ;
+date        = "date" , STRING ;
+notes       = "notes" , STRING ;
 
 tier        = ( "pavilion" | "crown" ) , "{" , { facet } , "}" ;
 facet       = NAME , ( table | angled ) , [ "frosted" ] ;
@@ -341,7 +366,7 @@ cut         = "center"
 | `TIMES` | `x` direkt nach einer Zahl (gefolgt von Ziffer, Leerzeichen oder Dateiende) oder `×` |
 | Kommentar | `//` bis zum Zeilenende |
 
-**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `frosted`, `mm`.
+**Schlüsselwörter:** `greencode`, `stone`, `material`, `color`, `gear`, `symmetry`, `mirror`, `outline`, `round`, `oval`, `rectangle`, `square`, `girdle`, `designer`, `date`, `notes`, `pavilion`, `crown`, `angle`, `index`, `center`, `level`, `depth`, `meet`, `table`, `ratio`, `frosted`, `mm`.
 
 ---
 
@@ -394,7 +419,7 @@ Meldungen haben einen festen Code. Fehler (`GC-E…`) verhindern die Berechnung 
 datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) definiert. Meinten Sie 'P2'?
 ```
 
-### 12.1 Syntax (GC-E001 bis GC-E028)
+### 12.1 Syntax (GC-E001 bis GC-E029)
 
 | Code | Bedeutung |
 |---|---|
@@ -426,10 +451,11 @@ datei.grcode:12:35: Fehler GC-E050: Facette 'P3' ist nicht (oder erst später) d
 | GC-E026 | Ganze Zahl erwartet |
 | GC-E027 | Einheit `mm` fehlt |
 | GC-E028 | Farbe fehlt nach `color` |
+| GC-E029 | Zeichenkette fehlt nach `designer`, `date` oder `notes` |
 
 Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit alle Syntaxfehler auf einmal gemeldet werden.
 
-### 12.2 Bedeutung (GC-E030 bis GC-E055, GC-W001 bis GC-W004)
+### 12.2 Bedeutung (GC-E030 bis GC-E056, GC-W001 bis GC-W004)
 
 | Code | Bedeutung |
 |---|---|
@@ -459,6 +485,7 @@ Nach einem Syntaxfehler liest der Parser ab der nächsten Zeile weiter, damit al
 | GC-E053 | Unbekannter Farbton (mit Vorschlag) |
 | GC-E054 | Unbekannter Ton (erlaubt: `light`, `medium`, `dark`) |
 | GC-E055 | Farbcode nicht im Format `#RRGGBB` |
+| GC-E056 | Datum nicht als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` bzw. unmöglicher Tag |
 | GC-W001 | Kein Material angegeben |
 | GC-W002 | Index durch die Symmetrie schon enthalten |
 | GC-W003 | Facette im Treffpunkt doppelt genannt |

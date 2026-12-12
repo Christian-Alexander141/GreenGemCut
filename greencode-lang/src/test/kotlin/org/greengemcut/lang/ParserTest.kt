@@ -249,3 +249,42 @@ class ColorPropertyTest {
         )
     }
 }
+
+class DesignPropertyTest {
+    private fun stone(lines: String) = "greencode 0.1\nstone \"A\" {\n$lines\n    gear 96\n}"
+
+    private fun properties(lines: String) =
+        GreencodeParser
+            .parse(stone(lines))
+            .file.stone!!
+            .properties
+
+    @Test
+    fun `designer date and notes are parsed with their text`() {
+        val properties = properties("    designer \"Alex Schmitt\"\n    date \"2026-12-12\"\n    notes \"Kleine Steine\"")
+        assertEquals("Alex Schmitt", properties.filterIsInstance<DesignerProperty>().single().text)
+        assertEquals("2026-12-12", properties.filterIsInstance<DateProperty>().single().text)
+        assertEquals("Kleine Steine", properties.filterIsInstance<NotesProperty>().single().text)
+    }
+
+    @Test
+    fun `notes may appear several times and keeps the file order`() {
+        val result = GreencodeParser.parse(stone("    notes \"Eins\"\n    notes \"Zwei\"\n    notes \"Drei\""))
+        assertEquals(emptyList(), result.diagnostics.map { it.code })
+        assertEquals(
+            listOf("Eins", "Zwei", "Drei"),
+            result.file.stone!!
+                .properties
+                .filterIsInstance<NotesProperty>()
+                .map { it.text },
+        )
+    }
+
+    @Test
+    fun `a missing string after designer date or notes is GC-E029`() {
+        for (keyword in listOf("designer", "date", "notes")) {
+            val result = GreencodeParser.parse(stone("    $keyword"))
+            assertEquals(listOf("GC-E029"), result.diagnostics.map { it.code }, keyword)
+        }
+    }
+}

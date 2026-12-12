@@ -65,6 +65,9 @@ Die Angaben im Überblick:
 | `symmetry` | Symmetrie, optional mit `mirror` | `symmetry 8 mirror` |
 | `outline` | Umriss und Maß in mm | `outline round 10 mm`, `outline oval 14 x 10 mm` |
 | `girdle` | Rondistendicke in mm oder % der Breite (Standard 2 %) | `girdle 0.2 mm` |
+| `designer` | Wer den Schliff entworfen hat (höchstens einmal) | `designer "Alex Schmitt"` |
+| `date` | Datum des Entwurfs als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` | `date "2026-12-12"` |
+| `notes` | Hinweis zum Entwurf, darf mehrfach vorkommen (jede Zeile ein Absatz in der Schleifanleitung) | `notes "Für kleine Steine unter 6 mm."` |
 | Facettenzeile | `<Name> angle <Winkel> index <i1>[, <i2>…] <Schnittvorgabe>` bzw. `<Name> table ratio <p> %` | `P1 angle 43.0 index 96 center` |
 | Schnittvorgabe | `center` (bis zur Mitte), `girdle` (bis zur Rondiste), `level <h> mm` (Höhe ab Rondiste), `depth <s> mm` (Abstand zur Steinmitte), `meet A, B` (Treffpunkt), `table ratio <p> %` (Tafel) | `meet P1, G1` |
 | `frosted` | optional am Zeilenende: Facette bleibt matt (nicht poliert) | `G1 angle 90.0 index 96 girdle frosted` |
@@ -105,6 +108,8 @@ Aus 20–40 Handyfotos des Rohsteins auf dem Scanbogen macht GreenGemCut ein 3D-
 ## 8. Schleifanleitung drucken
 
 **In der IDE:** Rechtsklick auf die `.grcode`-Datei (im Editor oder in der Projektansicht) bzw. Menü *Tools › Schleifanleitung drucken …*. GreenGemCut speichert das Skript, schreibt `mein-stein.anleitung.html` neben die Datei und öffnet sie im Browser. Dort mit **Strg+P** auf A4 drucken und ausgedruckt an die Maschine mitnehmen.
+
+Oben auf der Seite stehen – falls im Skript angegeben – `designer` und `date` als Zeile „Entwurf: …“ unter dem Steinnamen sowie die `notes` als eigene Absätze unter „Hinweise“ vor der Tabelle.
 
 **Auf der Kommandozeile:**
 
@@ -193,7 +198,10 @@ Die Meldungen haben einen Code `GC-…`; die vollständigen Listen stehen in der
 | GC-E032 | `gear` fehlt | Zeile `gear 96` ergänzen (Teilscheibe der Maschine) |
 | GC-E036 | `outline` fehlt | Umriss ergänzen, z. B. `outline round 10 mm` |
 | GC-E040 | Unbekanntes Material (mit Vorschlag) | Schreibfehler korrigieren oder Material aus der Liste wählen |
-| GC-E011 | Unbekannte Angabe im Stein | Schlüsselwort prüfen (z. B. `material`, `gear`, `symmetry`, `outline`, `girdle`) |
+| GC-E011 | Unbekannte Angabe im Stein | Schlüsselwort prüfen (z. B. `material`, `gear`, `symmetry`, `outline`, `girdle`, `designer`, `date`, `notes`) |
+| GC-E029 | Zeichenkette fehlt nach `designer`, `date` oder `notes` | Text in Anführungszeichen ergänzen, z. B. `designer "Name"` |
+| GC-E031 | Steinangabe doppelt (außer `notes`) | Nur die erste Angabe gilt; die doppelte Zeile entfernen |
+| GC-E056 | Datum nicht als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT` bzw. unmöglicher Tag | Datum korrigieren, z. B. `date "2026-12-12"` |
 | GC-E043 | Winkel nicht zwischen 0° und 90° | Winkel korrigieren |
 | GC-E045 | Index außerhalb der Teilscheibe | Index zwischen 1 und `gear` wählen |
 | GC-E041 | Facettenname doppelt | Jede Facette nur einmal vergeben |

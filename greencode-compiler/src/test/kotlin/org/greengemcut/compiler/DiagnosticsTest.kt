@@ -125,6 +125,40 @@ class DiagnosticsTest {
     }
 
     @Test
+    fun `duplicate designer is GC-E031 but several notes lines are fine`() {
+        assertEquals(
+            listOf("GC-E031"),
+            codes(variant("gear      96", "gear      96\n    designer \"A\"\n    designer \"B\"")),
+        )
+        val result = compile(variant("gear      96", "gear      96\n    notes \"Eins\"\n    notes \"Zwei\""))
+        assertEquals(emptyList(), result.diagnostics)
+        assertEquals(listOf("Eins", "Zwei"), assertNotNull(result.gem).design.notes)
+    }
+
+    @Test
+    fun `design date must be YYYY, YYYY-MM or a real YYYY-MM-DD`() {
+        for (invalid in listOf("2026-13-01", "12.12.2026", "26", "2026-02-30", "2026-1-1")) {
+            assertEquals(listOf("GC-E056"), codes(variant("gear      96", "gear      96\n    date \"$invalid\"")), invalid)
+        }
+        for (valid in listOf("2026", "2026-02", "2026-12-12", "2024-02-29")) {
+            assertEquals(emptyList(), codes(variant("gear      96", "gear      96\n    date \"$valid\"")), valid)
+        }
+    }
+
+    @Test
+    fun `designer date and notes end up in the model`() {
+        val result =
+            compile(
+                variant("gear      96", "gear      96\n    designer \"Alex Schmitt\"\n    date \"2026-12\"\n    notes \"Eins\""),
+            )
+        assertEquals(emptyList(), result.diagnostics)
+        val design = assertNotNull(result.gem).design
+        assertEquals("Alex Schmitt", design.designer)
+        assertEquals("2026-12", design.date)
+        assertEquals(listOf("Eins"), design.notes)
+    }
+
+    @Test
     fun `unsupported language version`() {
         assertEquals(listOf("GC-E030"), codes(base.replace("greencode 0.1", "greencode 0.2")))
     }

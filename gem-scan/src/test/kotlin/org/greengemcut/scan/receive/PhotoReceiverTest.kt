@@ -58,6 +58,44 @@ class PhotoReceiverTest {
         return ByteArrayOutputStream().also { ImageIO.write(image, "jpg", it) }.toByteArray()
     }
 
+    /** A JPEG with an APP1 Exif segment that contains GPS text, inserted after SOI. */
+    private fun jpegWithExifGps(): ByteArray {
+        val jpeg = jpegBytes()
+        val payload = "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1) + "GPS-Latitude".toByteArray() + ByteArray(32)
+        val app1 =
+            ByteArrayOutputStream()
+                .apply {
+                    write(0xFF)
+                    write(0xE1)
+                    val length = payload.size + 2
+                    write(length shr 8)
+                    write(length and 0xFF)
+                    write(payload)
+                }.toByteArray()
+        return jpeg.copyOf(2) + app1 + jpeg.copyOfRange(2, jpeg.size)
+    }
+
+    /** Names of the photos in [folder], without the `.gitignore` the receiver creates there. */
+    private fun photosInFolder(): List<String> =
+        folder
+            .toFile()
+            .listFiles { f -> f.name != ".gitignore" }!!
+            .map { it.name }
+            .sorted()
+
+    private fun contains(
+        haystack: ByteArray,
+        needle: ByteArray,
+    ): Boolean {
+        outer@ for (i in 0..haystack.size - needle.size) {
+            for (j in needle.indices) {
+                if (haystack[i + j] != needle[j]) continue@outer
+            }
+            return true
+        }
+        return false
+    }
+
     @Test
     fun `the page with the token answers html with the buttons and without modern js`() {
         val (receiver, _) = start()
@@ -121,7 +159,7 @@ class PhotoReceiverTest {
 
             val second = post(receiver, "/${receiver.token}/foto", jpeg)
             assertTrue(second.body().contains("\"datei\":\"foto-002.jpg\""), second.body())
-            assertEquals(listOf("foto-001.jpg", "foto-002.jpg"), folder.toFile().list()!!.sorted(), "no temporary files left")
+            assertEquals(listOf("foto-001.jpg", "foto-002.jpg"), photosInFolder(), "no temporary files left")
             assertEquals(2, received.size)
         } finally {
             receiver.close()
@@ -135,7 +173,7 @@ class PhotoReceiverTest {
             val response = post(receiver, "/${receiver.token}/foto", "hallo welt".toByteArray())
 
             assertEquals(415, response.statusCode())
-            assertTrue(folder.toFile().list().isEmpty(), "no file written")
+            assertTrue(photosInFolder().isEmpty(), "no file written")
             assertTrue(received.isEmpty())
         } finally {
             receiver.close()
@@ -153,10 +191,122 @@ class PhotoReceiverTest {
             val response = post(receiver, "/${receiver.token}/foto", big)
 
             assertEquals(413, response.statusCode())
-            assertTrue(folder.toFile().list().isEmpty(), "no file written")
+            assertTrue(photosInFolder().isEmpty(), "no file written")
             assertTrue(received.isEmpty())
         } finally {
             receiver.close()
+        }
+    }
+
+    @Test
+    fun `an upload with exif is saved without exif and with the same pixels`() {
+        val (receiver, received) = start()
+        try {
+            val jpeg = jpegWithExifGps()
+            val response = post(receiver, "/${receiver.token}/foto", jpeg)
+
+            assertEquals(200, response.statusCode())
+            val saved = folder.resolve("foto-001.jpg")
+            val savedBytes =
+                java.nio.file.Files
+                    .readAllBytes(saved)
+            assertFalse(contains(savedBytes, "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1)), "no Exif left")
+            assertFalse(contains(savedBytes, "GPS-Latitude".toByteArray()), "no GPS text left")
+            val original = ImageIO.read(jpeg.inputStream())
+            val stripped = ImageIO.read(saved.toFile())
+            assertEquals(original.width, stripped.width)
+            assertEquals(original.height, stripped.height)
+            assertEquals(original.getRGB(10, 10), stripped.getRGB(10, 10))
+            assertEquals(1, received.size)
+        } finally {
+            receiver.close()
+        }
+    }
+
+    @Test
+    fun `an unreadable image structure is rejected with 415 and the message`() {
+        val (receiver, received) = start()
+        try {
+            // JPEG magic, but the first segment length runs past the end of the file.
+            val broken = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0x7F.toByte(), 0x10.toByte(), 1, 2, 3)
+            val response = post(receiver, "/${receiver.token}/foto", broken)
+
+            assertEquals(415, response.statusCode())
+            assertTrue(response.body().contains("Bild kann nicht gelesen werden."), response.body())
+            assertTrue(photosInFolder().isEmpty(), "no file written")
+            assertTrue(received.isEmpty())
+        } finally {
+            receiver.close()
+        }
+    }
+
+    @Test
+    fun `the 101st photo is rejected with 409`() {
+        val (receiver, _) = start()
+        try {
+            val jpeg = jpegBytes()
+            for (i in 1..PhotoReceiver.MAX_PHOTOS) {
+                assertEquals(200, post(receiver, "/${receiver.token}/foto", jpeg).statusCode(), "photo $i")
+            }
+            val response = post(receiver, "/${receiver.token}/foto", jpeg)
+
+            assertEquals(409, response.statusCode())
+            assertTrue(response.body().contains("Genug Fotos"), response.body())
+            assertEquals(PhotoReceiver.MAX_PHOTOS, folder.toFile().listFiles { f -> f.name.startsWith("foto-") }!!.size)
+        } finally {
+            receiver.close()
+        }
+    }
+
+    @Test
+    fun `responses carry nosniff and no-referrer headers, the page also the csp`() {
+        val (receiver, _) = start()
+        try {
+            val page = get(receiver, "/${receiver.token}/")
+            assertEquals("nosniff", page.headers().firstValue("X-Content-Type-Options").orElse(""))
+            assertEquals("no-referrer", page.headers().firstValue("Referrer-Policy").orElse(""))
+            assertEquals(PhotoReceiver.PAGE_CSP, page.headers().firstValue("Content-Security-Policy").orElse(""))
+
+            val missing = get(receiver, "/falschertoken/")
+            assertEquals(404, missing.statusCode())
+            assertEquals("nosniff", missing.headers().firstValue("X-Content-Type-Options").orElse(""))
+            assertEquals("no-referrer", missing.headers().firstValue("Referrer-Policy").orElse(""))
+        } finally {
+            receiver.close()
+        }
+    }
+
+    @Test
+    fun `only loopback and private ipv4 senders are allowed`() {
+        for (allowed in listOf("127.0.0.1", "::1", "192.168.1.5", "10.0.0.2", "172.16.0.1", "172.31.255.255")) {
+            assertTrue(PhotoReceiver.isAllowedSender(java.net.InetAddress.getByName(allowed)), allowed)
+        }
+        for (denied in listOf("8.8.8.8", "172.32.0.1", "169.254.1.1", "100.64.0.1", "2001:db8::1")) {
+            assertFalse(PhotoReceiver.isAllowedSender(java.net.InetAddress.getByName(denied)), denied)
+        }
+    }
+
+    @Test
+    fun `start creates the ignore file and keeps an existing one`() {
+        val (receiver, _) = start()
+        try {
+            val ignore = folder.resolve(".gitignore")
+            assertTrue(
+                java.nio.file.Files
+                    .exists(ignore),
+            )
+            assertTrue(ignore.toFile().readText().contains("*.jpg"))
+        } finally {
+            receiver.close()
+        }
+
+        java.nio.file.Files
+            .writeString(folder.resolve(".gitignore"), "# meine eigene Datei\n")
+        val (second, _) = start()
+        try {
+            assertEquals("# meine eigene Datei\n", folder.resolve(".gitignore").toFile().readText())
+        } finally {
+            second.close()
         }
     }
 

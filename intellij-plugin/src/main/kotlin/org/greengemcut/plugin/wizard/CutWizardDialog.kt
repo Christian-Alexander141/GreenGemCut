@@ -52,6 +52,7 @@ import org.greengemcut.plugin.rough.RoughScanning
 import org.greengemcut.plugin.rough.ScanSettingsPanel
 import org.greengemcut.scan.PhotoCheck
 import org.greengemcut.scan.PhotoCheckResult
+import org.greengemcut.scan.PhotoMetadata
 import org.greengemcut.scan.ScanSettings
 import org.greengemcut.scan.ScanSheet
 import org.greengemcut.viewer.GemView
@@ -76,6 +77,8 @@ import javax.swing.JPanel
 import javax.swing.event.DocumentEvent
 import kotlin.io.path.extension
 import kotlin.io.path.name
+import kotlin.io.path.readBytes
+import org.greengemcut.scan.RoughFiles as ScanRoughFiles
 
 /**
  * The cut wizard in three pages: the rough stone, the desired cut, and the result of the check. "Next" on the
@@ -855,7 +858,7 @@ private class PhotosStep(
         noNetworkLabel.isVisible = false
     }
 
-    /** Copies the chosen photos into the folder and checks every photo in the folder. */
+    /** Copies the chosen photos into the folder without their metadata and checks every photo in the folder. */
     private fun choosePhotos() {
         val target = folder ?: return
         val descriptor =
@@ -864,11 +867,30 @@ private class PhotosStep(
                 .withFileFilter { file -> file.extension?.lowercase() in PHOTO_EXTENSIONS }
         val chosen = FileChooser.chooseFiles(descriptor, project, null)
         if (chosen.isEmpty()) return
+        val unreadable = mutableListOf<Path>()
         try {
             Files.createDirectories(target)
+            // Photos and control images stay local by default; the original files are not touched.
+            ScanRoughFiles.ensureIgnoreFile(target)
             for (file in chosen) {
                 val dest = target.resolve(file.name)
-                if (!Files.exists(dest)) Files.copy(file.toNioPath(), dest)
+                if (Files.exists(dest)) continue
+                // Strip EXIF/XMP before saving, so the recording location does not end up in git (Aufgabe 24).
+                val clean =
+                    try {
+                        PhotoMetadata.strip(file.toNioPath().readBytes())
+                    } catch (_: IllegalArgumentException) {
+                        // Broken structure: reject the photo, never save it unchanged.
+                        unreadable.add(dest)
+                        continue
+                    }
+                try {
+                    Files.write(dest, clean)
+                } catch (error: IOException) {
+                    // A write error (e.g. disk full) must not leave half a photo in the folder.
+                    Files.deleteIfExists(dest)
+                    throw error
+                }
             }
             errorLabel.text = ""
         } catch (error: IOException) {
@@ -876,6 +898,12 @@ private class PhotosStep(
         }
         LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target)?.refresh(false, true)
         checkAll()
+        for (dest in unreadable) {
+            val check = PhotoCheckResult(false, 0, "Bild kann nicht gelesen werden.")
+            checks[dest] = check
+            listModel.addElement("✗ ${dest.fileName} – ${check.message}")
+        }
+        updateCounter()
     }
 
     /** Checks every photo in the folder in the background, the ones already there included. */

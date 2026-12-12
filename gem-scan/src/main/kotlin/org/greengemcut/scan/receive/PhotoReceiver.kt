@@ -7,17 +7,21 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import org.greengemcut.scan.PhotoCheck
 import org.greengemcut.scan.PhotoCheckResult
+import org.greengemcut.scan.PhotoMetadata
+import org.greengemcut.scan.RoughFiles
 import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.awt.image.DataBufferByte
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -84,9 +88,26 @@ class PhotoReceiver private constructor(
         executor.shutdownNow()
     }
 
+    /** Photos saved in this session; at most [MAX_PHOTOS]. */
+    private var photoCount = 0
+
     private fun handle(exchange: HttpExchange) {
         try {
-            val suffix = exchange.requestURI.path.removePrefix("/$token/")
+            exchange.responseHeaders.add("X-Content-Type-Options", "nosniff")
+            exchange.responseHeaders.add("Referrer-Policy", "no-referrer")
+            if (!isAllowedSender(exchange.remoteAddress.address)) {
+                exchange.sendResponseHeaders(403, -1)
+                exchange.close()
+                return
+            }
+            // The token is the first path segment, compared time-constant; anything else is 404.
+            val path = exchange.requestURI.path.removePrefix("/")
+            val first = path.substringBefore('/')
+            if (!MessageDigest.isEqual(first.toByteArray(Charsets.UTF_8), token.toByteArray(Charsets.UTF_8))) {
+                notFound(exchange)
+                return
+            }
+            val suffix = path.removePrefix(first).removePrefix("/")
             when {
                 suffix.isEmpty() && exchange.requestMethod == "GET" -> sendPage(exchange)
                 suffix == "foto" && exchange.requestMethod == "POST" -> handleUpload(exchange)
@@ -101,11 +122,16 @@ class PhotoReceiver private constructor(
     private fun sendPage(exchange: HttpExchange) {
         exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
         exchange.responseHeaders.add("Cache-Control", "no-store")
+        exchange.responseHeaders.add("Content-Security-Policy", PAGE_CSP)
         exchange.sendResponseHeaders(200, page.size.toLong())
         exchange.responseBody.use { it.write(page) }
     }
 
     private fun handleUpload(exchange: HttpExchange) {
+        if (synchronized(this) { photoCount >= MAX_PHOTOS }) {
+            sendJson(exchange, 409, """{"meldung":"Genug Fotos – höchstens $MAX_PHOTOS pro Stein."}""")
+            return
+        }
         val declared = exchange.requestHeaders.getFirst("Content-Length")?.toLongOrNull()
         if (declared != null && declared > MAX_UPLOAD_BYTES) {
             exchange.responseHeaders.add("Connection", "close")
@@ -152,33 +178,58 @@ class PhotoReceiver private constructor(
             exchange.close()
             return
         }
+        // Strip EXIF/XMP/IPTC before saving: the photos must not carry the recording location into git (Aufgabe 24).
+        val clean =
+            try {
+                PhotoMetadata.strip(body)
+            } catch (_: IllegalArgumentException) {
+                sendJson(exchange, 415, """{"meldung":"Bild kann nicht gelesen werden."}""")
+                return
+            }
         val file =
             synchronized(this) {
+                if (photoCount >= MAX_PHOTOS) return@synchronized null
                 var index = 1
                 while (Files.exists(folder.resolve("foto-%03d.$kind".format(index)))) index++
                 val name = "foto-%03d.$kind".format(index)
                 // No image extension: a file left over after a crash must not be read as a photo by PhotoSource.folder.
                 val temp = Files.createTempFile(folder, ".upload-", ".part")
                 try {
-                    Files.write(temp, body)
+                    Files.write(temp, clean)
                     Files.move(temp, folder.resolve(name), StandardCopyOption.ATOMIC_MOVE)
                 } finally {
                     Files.deleteIfExists(temp)
                 }
+                photoCount++
                 folder.resolve(name)
             }
+        if (file == null) {
+            sendJson(exchange, 409, """{"meldung":"Genug Fotos – höchstens $MAX_PHOTOS pro Stein."}""")
+            return
+        }
         val check = PhotoCheck.check(file)
         try {
             listener(ReceivedPhoto(file, check))
         } catch (e: Exception) {
             LOG.log(Level.WARNING, "Photo receiver: listener failed for $file", e)
         }
-        val json = """{"datei":"${jsonEscape(
-            file.fileName.toString(),
-        )}","brauchbar":${check.usable},"meldung":"${jsonEscape(check.message)}"}"""
+        sendJson(
+            exchange,
+            200,
+            """{"datei":"${jsonEscape(
+                file.fileName.toString(),
+            )}","brauchbar":${check.usable},"meldung":"${jsonEscape(check.message)}"}""",
+        )
+    }
+
+    private fun sendJson(
+        exchange: HttpExchange,
+        status: Int,
+        json: String,
+    ) {
         val bytes = json.toByteArray(Charsets.UTF_8)
         exchange.responseHeaders.add("Content-Type", "application/json; charset=utf-8")
-        exchange.sendResponseHeaders(200, bytes.size.toLong())
+        exchange.sendResponseHeaders(status, bytes.size.toLong())
         exchange.responseBody.use { it.write(bytes) }
     }
 
@@ -193,6 +244,26 @@ class PhotoReceiver private constructor(
         /** At most this many bytes per uploaded photo (30 MB). */
         const val MAX_UPLOAD_BYTES = 30L * 1024 * 1024
 
+        /** At most this many photos per session; afterwards the receiver answers 409. */
+        const val MAX_PHOTOS = 100
+
+        /** Content Security Policy of the receive page, as HTTP header and as meta tag in index.html. */
+        const val PAGE_CSP =
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'"
+
+        /**
+         * Whether a request from [address] is accepted: loopback or a private IPv4 address
+         * (10/8, 172.16/12, 192.168/16 – the same ranges [localAddresses] shows), nothing else.
+         */
+        internal fun isAllowedSender(address: InetAddress): Boolean {
+            if (address.isLoopbackAddress) return true
+            if (address !is Inet4Address) return false
+            val b = address.address
+            return b[0] == 10.toByte() ||
+                (b[0] == 172.toByte() && b[1] in 16..31) ||
+                (b[0] == 192.toByte() && b[1] == 168.toByte())
+        }
+
         /**
          * Starts the receiver for photos into [folder] on all network addresses (port 0 = a free port).
          * [listener] is called for every saved photo, on a server thread.
@@ -203,12 +274,15 @@ class PhotoReceiver private constructor(
             listener: (ReceivedPhoto) -> Unit,
         ): PhotoReceiver {
             Files.createDirectories(folder)
+            // Photos and control images stay local by default (size, privacy); the model is checked in.
+            RoughFiles.ensureIgnoreFile(folder)
             val token = newToken()
             val server = HttpServer.create(InetSocketAddress(port), 0)
             val executor = Executors.newFixedThreadPool(2)
             val receiver = PhotoReceiver(folder, token, server, executor, listener)
             server.executor = executor
-            server.createContext("/$token/", receiver::handle)
+            // The token is checked in handle(), time-constant, against the first path segment.
+            server.createContext("/", receiver::handle)
             server.start()
             return receiver
         }

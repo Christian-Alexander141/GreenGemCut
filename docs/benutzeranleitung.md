@@ -131,6 +131,8 @@ Beim Commit gibt es im Dialog das Häkchen **„Bilder der Schliffe aktualisiere
 
 Den Token wie ein Passwort behandeln: nie in Dateien des Projekts speichern, nicht weitergeben, bei Verdacht neu erzeugen und das alte löschen. Pull Requests lassen sich danach im Werkzeugfenster *Pull Requests* der IDE ansehen und bearbeiten.
 
+**Fotos von Rohsteinen bleiben standardmäßig lokal:** Im Steinordner (`rohsteine/<name>/`) legt GreenGemCut eine `.gitignore` an, die Fotos und Kontrollbilder vom Commit ausschließt – geteilt wird nur das Rohsteinmodell (`*.rough.json`). Beim Empfang vom Handy und beim Kopieren im Assistenten werden die Fotos außerdem ohne EXIF/XMP gespeichert, also ohne Aufnahmeort. Wer die Fotos doch teilen will, löscht die `.gitignore` im Steinordner.
+
 ## 10. Kommandozeile
 
 Aus dem Terminal (Ausgabe von `greencode --help`):

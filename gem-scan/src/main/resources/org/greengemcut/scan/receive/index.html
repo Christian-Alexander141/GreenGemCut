@@ -65,13 +65,14 @@ h1 { font-size: 22px; }
         };
         xhr.onload = function () {
             var antwort = null;
-            if (xhr.status === 200) {
-                try { antwort = JSON.parse(xhr.responseText); } catch (e) { antwort = null; }
-            }
-            if (antwort) {
+            try { antwort = JSON.parse(xhr.responseText); } catch (e) { antwort = null; }
+            if (xhr.status === 200 && antwort) {
                 angekommen += 1;
                 if (antwort.brauchbar) { brauchbar += 1; }
                 zeile(antwort.datei + " – " + antwort.meldung, antwort.brauchbar);
+            } else if (antwort && antwort.meldung) {
+                // e.g. 415 "Bild kann nicht gelesen werden." or 409 "Genug Fotos …"
+                zeile(file.name + " – " + antwort.meldung, false);
             } else {
                 zeile(file.name + " – " + fehlertext(xhr.status), false);
             }

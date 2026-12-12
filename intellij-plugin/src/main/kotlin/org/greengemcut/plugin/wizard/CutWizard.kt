@@ -1,12 +1,9 @@
 package org.greengemcut.plugin.wizard
 
-import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
-import com.intellij.openapi.startup.StartupManager
 import com.intellij.openapi.util.ThrowableComputable
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VfsUtilCore
@@ -336,23 +333,6 @@ object CutWizard {
             CutWizardDialog(project, state.answers).show()
         } finally {
             state.running = false
-        }
-    }
-
-    /** Opens the wizard once the project is open, e.g. right after it was created. */
-    fun startWhenOpened(project: Project) {
-        val state = CutWizardState.getInstance(project)
-        if (state.running) return
-        state.running = true
-        StartupManager.getInstance(project).runAfterOpened {
-            ApplicationManager.getApplication().invokeLater(
-                {
-                    state.running = false
-                    start(project)
-                },
-                ModalityState.nonModal(),
-                project.disposed,
-            )
         }
     }
 

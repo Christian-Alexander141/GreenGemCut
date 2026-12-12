@@ -48,13 +48,21 @@ class CutWizardTest : BasePlatformTestCase() {
     override fun setUp() {
         super.setUp()
         PluginTestLocale.useGerman()
-        CutWizardState.getInstance(project).loadState(CutWizardState.Data())
+        resetState()
+    }
+
+    /** Resets the saved answers and the session flags; the light test project and its services outlive one test. */
+    private fun resetState() {
+        val state = CutWizardState.getInstance(project)
+        state.loadState(CutWizardState.Data())
+        state.pendingStart = false
+        state.autoStarted = false
     }
 
     override fun tearDown() {
         try {
             WriteAction.runAndWait<Throwable> { created.filter { it.isValid }.forEach { it.delete(this) } }
-            CutWizardState.getInstance(project).loadState(CutWizardState.Data())
+            resetState()
         } catch (error: Throwable) {
             addSuppressedException(error)
         } finally {
@@ -204,6 +212,32 @@ class CutWizardTest : BasePlatformTestCase() {
         assertTrue(generators.any { it is GreencodeProjectGenerator })
         // Only this extension is created: the list of startup activities also holds older kinds of activity.
         assertNotNull(ExtensionPointName<ProjectActivity>("com.intellij.postStartupActivity").findExtension(CutWizardStartup::class.java))
+    }
+
+    fun testMarkedByTheGeneratorTheWizardStartsExactlyOnce() {
+        val state = CutWizardState.getInstance(project)
+        state.cancelled(answers) // handled: no automatic start in a non-empty project
+        assertFalse(CutWizard.shouldStartAutomatically(project))
+
+        var starts = 0
+        val startup = CutWizardStartup()
+        // The platform opens the project before it calls the generator, so the startup activity may come first:
+        // nothing is marked yet, so nothing starts.
+        startup.startIfRequested(project) { starts++ }
+        assertEquals(0, starts)
+
+        // The generator marks the start (in tests it does not open the dialog itself).
+        GreencodeProjectGenerator().generateProject(project, project.guessProjectDir() ?: error("no project dir"), Any(), myFixture.module)
+        assertTrue(state.pendingStart)
+        assertFalse(state.running)
+
+        startup.startIfRequested(project) { starts++ }
+        assertEquals(1, starts)
+        assertFalse(state.pendingStart)
+        // Whoever comes second, the wizard opens only once per session.
+        state.pendingStart = true
+        startup.startIfRequested(project) { starts++ }
+        assertEquals(1, starts)
     }
 
     fun testTheToolWindowShowsTheLastResult() {

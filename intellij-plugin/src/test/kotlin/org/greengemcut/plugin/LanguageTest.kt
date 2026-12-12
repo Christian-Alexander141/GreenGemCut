@@ -97,7 +97,7 @@ class LanguageTest : BasePlatformTestCase() {
             PluginTestLocale.useEnglish()
             PropertiesComponent.getInstance().unsetValue(GermanHint.SUGGESTED_KEY)
 
-            GermanHint.maybeSuggest()
+            GermanHint.maybeSuggest(project)
 
             assertEquals("shown", PropertiesComponent.getInstance().getValue(GermanHint.SUGGESTED_KEY))
         } finally {
@@ -112,7 +112,7 @@ class LanguageTest : BasePlatformTestCase() {
             PluginTestLocale.useGerman()
             PropertiesComponent.getInstance().unsetValue(GermanHint.SUGGESTED_KEY)
 
-            GermanHint.maybeSuggest()
+            GermanHint.maybeSuggest(project)
 
             assertNull(PropertiesComponent.getInstance().getValue(GermanHint.SUGGESTED_KEY))
         } finally {

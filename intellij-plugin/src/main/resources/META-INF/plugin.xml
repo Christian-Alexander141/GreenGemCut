@@ -65,6 +65,7 @@
                     icon="/icons/wizard.svg"
                     factoryClass="org.greengemcut.plugin.wizard.CutWizardToolWindowFactory"/>
         <postStartupActivity implementation="org.greengemcut.plugin.wizard.CutWizardStartup"/>
+        <postStartupActivity implementation="org.greengemcut.plugin.GermanHintStartup"/>
         <directoryProjectGenerator implementation="org.greengemcut.plugin.wizard.GreencodeProjectGenerator"/>
 
         <!-- Errors in GreenGemCut: pre-filled GitHub issue in the browser, nothing is sent by the IDE -->

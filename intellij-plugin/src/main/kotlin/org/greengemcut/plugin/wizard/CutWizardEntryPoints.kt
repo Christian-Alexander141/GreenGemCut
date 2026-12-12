@@ -4,6 +4,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.project.DumbAware
@@ -42,12 +43,34 @@ class StartCutWizardAction : DumbAwareAction() {
     }
 }
 
-/** Opens the wizard in a new, still empty project. */
+/** Opens the wizard in a new, still empty project, or in one created with the Greencode project generator. */
 class CutWizardStartup : ProjectActivity {
     override suspend fun execute(project: Project) {
         val application = ApplicationManager.getApplication()
         if (application.isUnitTestMode || application.isHeadlessEnvironment) return
-        if (CutWizard.shouldStartAutomatically(project)) CutWizard.startWhenOpened(project)
+        startIfRequested(project)
+    }
+
+    /**
+     * Starts the wizard at most once per opened project ([CutWizardState.autoStarted]) if it was requested
+     * ([CutWizardState.pendingStart], set by [GreencodeProjectGenerator]) or the project is new and empty.
+     * Called from this activity and from the generator: which of the two comes first is not fixed (see
+     * [GreencodeProjectGenerator.generateProject]). Without internal API: `StartupManager.runAfterOpened` is
+     * internal; both callers run once the project is open, so the wizard only needs an `invokeLater`.
+     * [start] is replaceable for tests.
+     */
+    internal fun startIfRequested(
+        project: Project,
+        start: (Project) -> Unit = { p ->
+            ApplicationManager.getApplication().invokeLater({ CutWizard.start(p) }, ModalityState.nonModal(), p.disposed)
+        },
+    ) {
+        val state = CutWizardState.getInstance(project)
+        if (state.running || state.autoStarted) return
+        if (!state.pendingStart && !CutWizard.shouldStartAutomatically(project)) return
+        state.pendingStart = false
+        state.autoStarted = true
+        start(project)
     }
 }
 
@@ -65,7 +88,13 @@ class GreencodeProjectGenerator : DirectoryProjectGeneratorBase<Any>() {
         settings: Any,
         module: Module,
     ) {
-        CutWizard.startWhenOpened(project)
+        // The platform calls this only after the project is open (AbstractNewProjectStep.doGenerateProject: first
+        // openProject, then generateProject), and CutWizardStartup may already have run by then, e.g. in a
+        // folder that already holds files. So mark the start and ask right away; the wizard opens once.
+        CutWizardState.getInstance(project).pendingStart = true
+        val application = ApplicationManager.getApplication()
+        if (application.isUnitTestMode || application.isHeadlessEnvironment) return
+        CutWizardStartup().startIfRequested(project)
     }
 }
 

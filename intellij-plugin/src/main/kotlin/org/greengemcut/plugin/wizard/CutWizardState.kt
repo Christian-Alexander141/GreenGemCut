@@ -56,6 +56,17 @@ class CutWizardState : SimplePersistentStateComponent<CutWizardState.Data>(Data(
     @Volatile
     var running = false
 
+    /**
+     * Set by [GreencodeProjectGenerator] when a new project is created: the wizard starts once the project is
+     * open (from [CutWizardStartup]). Not persisted – only relevant between project creation and startup.
+     */
+    @Volatile
+    var pendingStart = false
+
+    /** The automatic start ([CutWizardStartup.startIfRequested]) happened in this session; at most once per project. */
+    @Volatile
+    var autoStarted = false
+
     var answers: WizardAnswers
         get() =
             WizardAnswers(

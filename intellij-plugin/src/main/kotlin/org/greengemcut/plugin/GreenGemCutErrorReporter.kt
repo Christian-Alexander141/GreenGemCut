@@ -1,12 +1,10 @@
 package org.greengemcut.plugin
 
 import com.intellij.ide.BrowserUtil
-import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.diagnostic.ErrorReportSubmitter
 import com.intellij.openapi.diagnostic.IdeaLoggingEvent
 import com.intellij.openapi.diagnostic.SubmittedReportInfo
-import com.intellij.openapi.extensions.PluginId
 import com.intellij.util.Consumer
 import java.awt.Component
 import java.net.URLEncoder
@@ -31,7 +29,8 @@ class GreenGemCutErrorReporter : ErrorReportSubmitter() {
     ): Boolean {
         val versions =
             listOf(
-                "GreenGemCut " + (PluginManagerCore.getPlugin(PluginId.getId(PLUGIN_ID))?.version ?: "?"),
+                // getPluginDescriptor() is public API (PluginManagerCore.getPlugin is internal).
+                "GreenGemCut " + (pluginDescriptor?.version ?: "?"),
                 ApplicationInfo.getInstance().fullApplicationName + " (" + ApplicationInfo.getInstance().build.asString() + ")",
                 System.getProperty("os.name") + " " + System.getProperty("os.version"),
                 "Java " + System.getProperty("java.runtime.version"),
@@ -46,10 +45,6 @@ class GreenGemCutErrorReporter : ErrorReportSubmitter() {
         BrowserUtil.browse(report.issueUrl(System.getProperty("user.home")))
         consumer.consume(SubmittedReportInfo(SubmittedReportInfo.SubmissionStatus.NEW_ISSUE))
         return true
-    }
-
-    private companion object {
-        const val PLUGIN_ID = "org.greengemcut"
     }
 }
 

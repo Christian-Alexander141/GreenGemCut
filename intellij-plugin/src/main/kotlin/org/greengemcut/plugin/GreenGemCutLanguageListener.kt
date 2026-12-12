@@ -6,8 +6,11 @@ import com.intellij.ide.util.PropertiesComponent
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.options.SearchableConfigurable
 import com.intellij.openapi.options.ShowSettingsUtil
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.startup.ProjectActivity
 import org.greengemcut.texts.Texts
 import org.greengemcut.texts.UiLanguage
 import java.util.Locale
@@ -22,9 +25,17 @@ internal class GreenGemCutLanguageListener : AppLifecycleListener {
     override fun appFrameCreated(commandLineArgs: List<String>) {
         Texts.source = { UiLanguage.fromLocale(DynamicBundle.getLocale()) }
     }
+}
 
-    override fun appStarted() {
-        GermanHint.maybeSuggest()
+/**
+ * Shows the German-language hint once when a project opens. Registered as `postStartupActivity`:
+ * `AppLifecycleListener.appStarted` is internal API (verifyPlugin), a [ProjectActivity] is not.
+ */
+class GermanHintStartup : ProjectActivity {
+    override suspend fun execute(project: Project) {
+        val application = ApplicationManager.getApplication()
+        if (application.isUnitTestMode || application.isHeadlessEnvironment) return
+        GermanHint.maybeSuggest(project)
     }
 }
 
@@ -53,7 +64,7 @@ internal object GermanHint {
         return systemLocale.language == "de" && ideLanguage == "en" && !alreadySuggested
     }
 
-    fun maybeSuggest() {
+    fun maybeSuggest(project: Project) {
         val properties = PropertiesComponent.getInstance()
         val alreadySuggested = properties.getValue(SUGGESTED_KEY) != null
         if (!shouldSuggest(Locale.getDefault(), DynamicBundle.getLocale().language, alreadySuggested)) return
@@ -80,6 +91,6 @@ internal object GermanHint {
             },
         )
         notification.addAction(NotificationAction.createSimpleExpiring("Englisch behalten") {})
-        notification.notify(null)
+        notification.notify(project)
     }
 }
